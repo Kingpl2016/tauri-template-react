@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "project": ["src/**/*.{ts,tsx}"],
+  "ignore": [
+    "src/components/ui/**",
+    "**/index.ts",
+    "src/shared/lib/platform-strings.ts"
+  ],
+  "ignoreDependencies": [
+    "@tauri-apps/*",
+    "@radix-ui/*",
+    "tailwindcss",
+    "tw-animate-css",
+    "react-day-picker",
+    "@testing-library/*",
+    "zod-validation-error"
+  ],
+  "ignoreExportsUsedInFile": true
+}

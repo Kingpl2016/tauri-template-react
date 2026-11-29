@@ -1,0 +1,99 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { useUIStore } from '../ui-store'
+
+describe('UIStore', () => {
+  beforeEach(() => {
+    // Reset store state before each test
+    useUIStore.setState({
+      leftSidebarVisible: true,
+      rightSidebarVisible: false,
+      focusMode: false,
+      canvasStyle: 'floating',
+      activitySection: 'workspace',
+      commandPaletteOpen: false,
+      preferencesOpen: false,
+    })
+  })
+
+  it('has correct initial state', () => {
+    const state = useUIStore.getState()
+    expect(state.leftSidebarVisible).toBe(true)
+    expect(state.rightSidebarVisible).toBe(false)
+    expect(state.focusMode).toBe(false)
+    expect(state.canvasStyle).toBe('floating')
+    expect(state.activitySection).toBe('workspace')
+    expect(state.commandPaletteOpen).toBe(false)
+    expect(state.preferencesOpen).toBe(false)
+  })
+
+  it('toggles left sidebar visibility', () => {
+    const { toggleLeftSidebar } = useUIStore.getState()
+
+    toggleLeftSidebar()
+    expect(useUIStore.getState().leftSidebarVisible).toBe(false)
+
+    toggleLeftSidebar()
+    expect(useUIStore.getState().leftSidebarVisible).toBe(true)
+  })
+
+  it('sets left sidebar visibility directly', () => {
+    const { setLeftSidebarVisible } = useUIStore.getState()
+
+    setLeftSidebarVisible(false)
+    expect(useUIStore.getState().leftSidebarVisible).toBe(false)
+
+    setLeftSidebarVisible(true)
+    expect(useUIStore.getState().leftSidebarVisible).toBe(true)
+  })
+
+  it('toggles preferences dialog', () => {
+    const { togglePreferences } = useUIStore.getState()
+
+    togglePreferences()
+    expect(useUIStore.getState().preferencesOpen).toBe(true)
+
+    togglePreferences()
+    expect(useUIStore.getState().preferencesOpen).toBe(false)
+  })
+
+  it('toggles command palette', () => {
+    const { toggleCommandPalette } = useUIStore.getState()
+
+    toggleCommandPalette()
+    expect(useUIStore.getState().commandPaletteOpen).toBe(true)
+
+    toggleCommandPalette()
+    expect(useUIStore.getState().commandPaletteOpen).toBe(false)
+  })
+
+  it('toggles focus mode and exits focus mode when opening a sidebar', () => {
+    const { toggleFocusMode, toggleLeftSidebar, setRightSidebarVisible } =
+      useUIStore.getState()
+
+    toggleFocusMode()
+    expect(useUIStore.getState().focusMode).toBe(true)
+
+    toggleLeftSidebar()
+    expect(useUIStore.getState().focusMode).toBe(false)
+    expect(useUIStore.getState().leftSidebarVisible).toBe(true)
+
+    toggleFocusMode()
+    setRightSidebarVisible(true)
+    expect(useUIStore.getState().focusMode).toBe(false)
+    expect(useUIStore.getState().rightSidebarVisible).toBe(true)
+  })
+
+  it('switches canvas style and activity section', () => {
+    const { toggleCanvasStyle, setActivitySection } = useUIStore.getState()
+
+    toggleCanvasStyle()
+    expect(useUIStore.getState().canvasStyle).toBe('flush')
+
+    toggleCanvasStyle()
+    expect(useUIStore.getState().canvasStyle).toBe('floating')
+
+    setActivitySection('plugins')
+    expect(useUIStore.getState().activitySection).toBe('plugins')
+    expect(useUIStore.getState().leftSidebarVisible).toBe(true)
+  })
+})
