@@ -59,6 +59,20 @@ export const commands = {
 	pluginStorageSet: (pluginId: string, key: string, value: Value, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin_storage_set", { pluginId, key, value }, options),
 	/**  Removes a key from `<data_dir>/plugins/<plugin_id>.json`. */
 	pluginStorageRemove: (pluginId: string, key: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin_storage_remove", { pluginId, key }, options),
+	/**  Reads `<config_dir>/<name>.json`. */
+	readConfigFile: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<Value | null>("read_config_file", { name }, options),
+	/**  Atomically writes `<config_dir>/<name>.json`. */
+	writeConfigFile: (name: string, value: Value, options?: InvokeOptions) => __TAURI_INVOKE<null>("write_config_file", { name, value }, options),
+	/**  Opens the `<config_dir>` folder in the OS file manager. */
+	openConfigDir: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_config_dir", undefined, options),
+	/**  Lists all `SKILL.md` files in `<skills_dir>` and enabled external plugins' `skills/` folders. */
+	listSkills: (options?: InvokeOptions) => __TAURI_INVOKE<SkillFileEntry[]>("list_skills", undefined, options),
+	/**  Creates or updates `<skills_dir>/<dir_name>/SKILL.md`. */
+	saveSkill: (dirName: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillFileEntry>("save_skill", { dirName, content }, options),
+	/**  Deletes `<skills_dir>/<dir_name>`. */
+	deleteSkill: (dirName: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_skill", { dirName }, options),
+	/**  Opens `<skills_dir>` in the OS file manager. */
+	openSkillsDir: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_skills_dir", undefined, options),
 };
 
 /* Types */
@@ -67,6 +81,7 @@ export type AppPathsInfo = {
 	root_dir: string,
 	plugins_dir: string,
 	bundled_plugins_dir: string | null,
+	skills_dir: string,
 	config_dir: string,
 	data_dir: string,
 	plugin_data_dir: string,
@@ -133,5 +148,14 @@ export type RecoveryError =
 { type: "IoError"; message: string } | 
 /**  JSON serialization/deserialization error */
 { type: "ParseError"; message: string };
+
+/**  Discovered `SKILL.md` entry in `<skills_dir>` or an enabled plugin's `skills/` directory. */
+export type SkillFileEntry = {
+	dirName: string,
+	rawContent: string,
+	source: string,
+	dirPath: string,
+	pluginId: string | null,
+};
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };

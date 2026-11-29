@@ -1,7 +1,7 @@
 use tauri_specta::{collect_commands, Builder};
 
 pub fn generate_bindings() -> Builder<tauri::Wry> {
-    use crate::commands::{notifications, plugins, preferences, recovery};
+    use crate::commands::{notifications, plugins, preferences, recovery, workspace};
 
     Builder::<tauri::Wry>::new().commands(collect_commands![
         preferences::greet,
@@ -20,6 +20,13 @@ pub fn generate_bindings() -> Builder<tauri::Wry> {
         plugins::plugin_storage_get,
         plugins::plugin_storage_set,
         plugins::plugin_storage_remove,
+        workspace::read_config_file,
+        workspace::write_config_file,
+        workspace::open_config_dir,
+        workspace::list_skills,
+        workspace::save_skill,
+        workspace::delete_skill,
+        workspace::open_skills_dir,
     ])
 }
 

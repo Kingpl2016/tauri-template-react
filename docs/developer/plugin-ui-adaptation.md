@@ -146,3 +146,31 @@ const html = await app.services.call<{ text: string }, string>(
   - `window.AppPlugin.state.get/set/subscribe` 与 `sharedGet/sharedSet/sharedSubscribe`
   - `window.AppPlugin.services.call(name, args)`
   - `window.AppPlugin.ui.openRightSidebar()` / `closeRightSidebar()` / `openLeftSidebar()` / `setFocusMode(bool)`
+
+---
+
+## 四、接入内置 AI 副驾与新插件自动识别
+
+内置 `ai-assistant` 插件驻留在 `right-sidebar`，并会自动发现新插件的能力：
+
+1. **零配置发现**：通过 `app.commands.add(...)` 与 `app.ui.page(...)` 注册的命令与页面会被 AI 实时枚举和执行。
+2. **参数化原生 Tool 映射**：在 `app.services.provide` 传入标准 JSON Schema 元数据，即可自动被 AI 识别为带强类型参数的服务工具：
+   ```ts
+   app.services.provide(
+     'notes:create',
+     async ({ title }: { title: string }) => ({ id: title }),
+     {
+       description: '创建一篇新笔记',
+       inputSchema: {
+         type: 'object',
+         properties: { title: { type: 'string' } },
+         required: ['title'],
+       },
+       requiresConfirmation: true,
+     }
+   )
+   ```
+3. **唤起 AI 副驾与共享上下文**：
+   - 发布上下文胶囊：`app.state.sharedSet('ai:context', { id: 'doc-1', pluginId: 'notes', title: 'README.md', content })`
+   - 主动发起提问：`await app.services.call('ai:askWithContext', { prompt: '总结当前文档' })`
+4. **目录规范**：AI 配置持久化在 `<AppRoot>/config/ai.json`，全局技能位于 `<AppRoot>/skills/<name>/SKILL.md`（外部插件自带的 `plugins/<id>/skills/*/SKILL.md` 也会自动扫描加载）。

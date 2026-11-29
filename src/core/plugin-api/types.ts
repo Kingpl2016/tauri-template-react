@@ -112,13 +112,34 @@ export interface PluginPageHandle {
   dispose: () => void
 }
 
+export interface PluginLayoutState {
+  leftSidebarVisible: boolean
+  rightSidebarVisible: boolean
+  focusMode: boolean
+  canvasStyle: 'floating' | 'flush'
+  activitySection: string
+  theme: 'light' | 'dark' | 'system'
+}
+
+export interface PluginLayoutPageSummary {
+  key: string
+  pluginId: string
+  target: PluginPageTarget
+  title: string
+  active: boolean
+}
+
 export interface PluginLayoutController {
   openLeftSidebar: () => void
   closeLeftSidebar: () => void
   openRightSidebar: () => void
   closeRightSidebar: () => void
   setFocusMode: (enabled: boolean) => void
+  setCanvasStyle: (style: 'floating' | 'flush') => void
+  setTheme: (theme: 'light' | 'dark' | 'system') => void
   activatePage: (target: PluginPageTarget, key: string) => void
+  listPages: (target?: PluginPageTarget) => PluginLayoutPageSummary[]
+  getState: () => PluginLayoutState
 }
 
 export interface PluginStateChannel {
@@ -144,15 +165,58 @@ export interface PluginStateChannel {
   ) => Disposer
 }
 
+export interface PluginServiceOptions {
+  description?: string
+  /** Standard JSON Schema (Draft-07) describing expected arguments */
+  inputSchema?: Record<string, unknown>
+  /** Whether AI agents should ask user confirmation before invoking (default: true) */
+  requiresConfirmation?: boolean
+}
+
+export interface PluginServiceDescriptor {
+  name: string
+  pluginId: string
+  description?: string
+  inputSchema?: Record<string, unknown>
+  requiresConfirmation: boolean
+}
+
 export interface PluginServicesClient {
   provide: <TArgs = unknown, TResult = unknown>(
     serviceName: string,
-    handler: (args: TArgs) => TResult | Promise<TResult>
+    handler: (args: TArgs) => TResult | Promise<TResult>,
+    options?: PluginServiceOptions
   ) => Disposer
   call: <TArgs = unknown, TResult = unknown>(
     serviceName: string,
     args?: TArgs
   ) => Promise<TResult>
+  list: () => PluginServiceDescriptor[]
+}
+
+export interface PluginCommandSummary {
+  id: string
+  label: string
+  description?: string
+  group?: string
+  shortcut?: string
+}
+
+export interface PluginSkillEntry {
+  dirName: string
+  rawContent: string
+  source: string
+  dirPath: string
+  pluginId: string | null
+}
+
+export interface PluginSummary {
+  id: string
+  name: string
+  version: string
+  status: string
+  source: string
+  description?: string
 }
 
 export interface PluginApp {
@@ -205,12 +269,36 @@ export interface PluginApp {
     ) => Disposer
     /** Batch-register legacy AppCommand objects */
     addMany: (commands: AppCommand[]) => Disposer
+    /** List all currently available application and plugin commands */
+    list: () => PluginCommandSummary[]
+    /** Execute a registered command by ID */
+    execute: (id: string) => Promise<{ success: boolean; error?: string }>
   }
 
   storage: {
     get: <T = unknown>(key: string, defaultValue?: T) => Promise<T | null>
     set: (key: string, value: unknown) => Promise<void>
     remove: (key: string) => Promise<void>
+  }
+
+  /** Portable JSON config files under `<AppRoot>/config/<name>.json` */
+  config: {
+    get: <T = unknown>(name: string, defaultValue?: T) => Promise<T | null>
+    set: (name: string, value: unknown) => Promise<void>
+    openDir: () => Promise<void>
+  }
+
+  /** Agent Skills (`SKILL.md`) under `<AppRoot>/skills/` and enabled plugin `skills/` */
+  skills: {
+    list: () => Promise<PluginSkillEntry[]>
+    save: (dirName: string, content: string) => Promise<PluginSkillEntry>
+    remove: (dirName: string) => Promise<void>
+    openDir: () => Promise<void>
+  }
+
+  /** Read-only summary of discovered plugins */
+  plugins: {
+    list: () => PluginSummary[]
   }
 
   events: {

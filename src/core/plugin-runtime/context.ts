@@ -2,8 +2,15 @@ import { createElement } from 'react'
 import { listen } from '@tauri-apps/api/event'
 import { Puzzle } from 'lucide-react'
 import i18n from '@/core/i18n/config'
-import { registerCommands, unregisterCommands } from '@/core/commands/registry'
-import type { AppCommand } from '@/core/commands/types'
+import {
+  executeCommand,
+  getAllCommands,
+  getCommandDescription,
+  getCommandLabel,
+  registerCommands,
+  unregisterCommands,
+} from '@/core/commands/registry'
+import type { AppCommand, CommandContext } from '@/core/commands/types'
 import { logger } from '@/core/tauri/logger'
 import { notify } from '@/core/tauri/notifications'
 import { commands as tauriCommands } from '@/core/tauri/tauri-bindings'
@@ -20,6 +27,7 @@ import type {
   PluginPageTarget,
   PluginReactComponent,
   PluginRuntimeType,
+  PluginServiceOptions,
   PluginView,
 } from '@/core/plugin-api'
 import { NativeMountHost } from './NativeMountHost'
@@ -71,6 +79,13 @@ export function createPluginApp(
 
   const scopedStateKey = (key: string) => `${pluginId}:${key}`
 
+  const buildCommandContext = (): CommandContext => ({
+    openPreferences: () => useUIStore.getState().setPreferencesOpen(true),
+    showToast: (message, type = 'info') => {
+      void notify(message, undefined, { type })
+    },
+  })
+
   const layoutController: PluginLayoutController = {
     openLeftSidebar: () => {
       assertPluginPermission(pluginId, declared, 'ui:slots')
@@ -92,11 +107,48 @@ export function createPluginApp(
       assertPluginPermission(pluginId, declared, 'ui:slots')
       useUIStore.getState().setFocusMode(enabled)
     },
+    setCanvasStyle: style => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setCanvasStyle(style)
+    },
+    setTheme: theme => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      window.dispatchEvent(new CustomEvent('app:theme-set', { detail: theme }))
+    },
     activatePage: (target, key) => {
       assertPluginPermission(pluginId, declared, 'ui:slots')
       usePluginStore.getState().setActivePageKey(target, key)
       if (target === 'right-sidebar') {
         useUIStore.getState().setRightSidebarVisible(true)
+      }
+    },
+    listPages: target => {
+      const store = usePluginStore.getState()
+      const targets: PluginPageTarget[] = target
+        ? [target]
+        : ['main-content', 'right-sidebar']
+      return targets.flatMap(t =>
+        store.pages[t].map(page => ({
+          key: page.key,
+          pluginId: page.pluginId,
+          target: page.target,
+          title: page.title,
+          active: store.activePageKeys[t] === page.key,
+        }))
+      )
+    },
+    getState: () => {
+      const ui = useUIStore.getState()
+      const savedTheme = window.localStorage.getItem('ui-theme')
+      const theme: 'light' | 'dark' | 'system' =
+        savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'system'
+      return {
+        leftSidebarVisible: ui.leftSidebarVisible,
+        rightSidebarVisible: ui.rightSidebarVisible,
+        focusMode: ui.focusMode,
+        canvasStyle: ui.canvasStyle,
+        activitySection: ui.activitySection,
+        theme,
       }
     },
   }
@@ -312,14 +364,16 @@ export function createPluginApp(
     services: {
       provide: <TArgs = unknown, TResult = unknown>(
         serviceName: string,
-        handler: (args: TArgs) => TResult | Promise<TResult>
+        handler: (args: TArgs) => TResult | Promise<TResult>,
+        options?: PluginServiceOptions
       ) => {
         assertPluginPermission(pluginId, declared, 'services:provide')
         return track(
           pluginServiceRegistry.provide(
             pluginId,
             serviceName,
-            handler as (args: unknown) => unknown | Promise<unknown>
+            handler as (args: unknown) => unknown | Promise<unknown>,
+            options
           )
         )
       },
@@ -330,6 +384,11 @@ export function createPluginApp(
       ) => {
         assertPluginPermission(pluginId, declared, 'services:call')
         return pluginServiceRegistry.call<TArgs, TResult>(serviceName, args)
+      },
+
+      list: () => {
+        assertPluginPermission(pluginId, declared, 'services:call')
+        return pluginServiceRegistry.list()
       },
     },
 
@@ -380,6 +439,24 @@ export function createPluginApp(
           unregisterCommands(ids)
         })
       },
+
+      list: () => {
+        assertPluginPermission(pluginId, declared, 'commands:execute')
+        const ctx = buildCommandContext()
+        const t = i18n.t.bind(i18n)
+        return getAllCommands(ctx, '', t).map(cmd => ({
+          id: cmd.id,
+          label: getCommandLabel(cmd, t),
+          description: getCommandDescription(cmd, t) || undefined,
+          group: cmd.group,
+          shortcut: cmd.shortcut,
+        }))
+      },
+
+      execute: async id => {
+        assertPluginPermission(pluginId, declared, 'commands:execute')
+        return executeCommand(id, buildCommandContext())
+      },
     },
 
     storage: {
@@ -400,6 +477,63 @@ export function createPluginApp(
       remove: async (key: string) => {
         assertPluginPermission(pluginId, declared, 'storage:local')
         await tauriCommands.pluginStorageRemove(pluginId, key)
+      },
+    },
+
+    config: {
+      get: async <T = unknown>(name: string, defaultValue?: T) => {
+        assertPluginPermission(pluginId, declared, 'storage:local')
+        const value = await tauriCommands.readConfigFile(name)
+        if (value === null || value === undefined) {
+          return defaultValue !== undefined ? defaultValue : null
+        }
+        return value as T
+      },
+
+      set: async (name: string, value: unknown) => {
+        assertPluginPermission(pluginId, declared, 'storage:local')
+        await tauriCommands.writeConfigFile(name, value as never)
+      },
+
+      openDir: async () => {
+        assertPluginPermission(pluginId, declared, 'storage:local')
+        await tauriCommands.openConfigDir()
+      },
+    },
+
+    skills: {
+      list: async () => {
+        assertPluginPermission(pluginId, declared, 'storage:local')
+        return tauriCommands.listSkills()
+      },
+
+      save: async (dirName: string, content: string) => {
+        assertPluginPermission(pluginId, declared, 'storage:local')
+        return tauriCommands.saveSkill(dirName, content)
+      },
+
+      remove: async (dirName: string) => {
+        assertPluginPermission(pluginId, declared, 'storage:local')
+        await tauriCommands.deleteSkill(dirName)
+      },
+
+      openDir: async () => {
+        assertPluginPermission(pluginId, declared, 'storage:local')
+        await tauriCommands.openSkillsDir()
+      },
+    },
+
+    plugins: {
+      list: () => {
+        const records = usePluginStore.getState().records
+        return Object.values(records).map(record => ({
+          id: record.manifest.id,
+          name: record.manifest.name,
+          version: record.manifest.version,
+          status: record.status,
+          source: record.source,
+          description: record.manifest.description,
+        }))
       },
     },
 

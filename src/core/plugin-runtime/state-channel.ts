@@ -1,16 +1,23 @@
-import type { Disposer } from '@/core/plugin-api'
+import type {
+  Disposer,
+  PluginServiceDescriptor,
+  PluginServiceOptions,
+} from '@/core/plugin-api'
 
 type StateListener = (value: unknown) => void
 type ServiceHandler = (args: unknown) => unknown | Promise<unknown>
+
+interface RegisteredServiceEntry {
+  pluginId: string
+  handler: ServiceHandler
+  options?: PluginServiceOptions
+}
 
 const stateValues = new Map<string, unknown>()
 const stateListeners = new Map<string, Set<StateListener>>()
 const globalStateListeners = new Set<(key: string, value: unknown) => void>()
 
-const registeredServices = new Map<
-  string,
-  { pluginId: string; handler: ServiceHandler }
->()
+const registeredServices = new Map<string, RegisteredServiceEntry>()
 
 export const pluginStateChannel = {
   get<T = unknown>(key: string, defaultValue?: T): T | undefined {
@@ -92,9 +99,10 @@ export const pluginServiceRegistry = {
   provide(
     pluginId: string,
     serviceName: string,
-    handler: ServiceHandler
+    handler: ServiceHandler,
+    options?: PluginServiceOptions
   ): Disposer {
-    registeredServices.set(serviceName, { pluginId, handler })
+    registeredServices.set(serviceName, { pluginId, handler, options })
     return () => {
       const current = registeredServices.get(serviceName)
       if (current && current.pluginId === pluginId) {
@@ -112,6 +120,16 @@ export const pluginServiceRegistry = {
       throw new Error(`Plugin service "${serviceName}" is not registered`)
     }
     return (await entry.handler(args)) as TResult
+  },
+
+  list(): PluginServiceDescriptor[] {
+    return Array.from(registeredServices.entries()).map(([name, entry]) => ({
+      name,
+      pluginId: entry.pluginId,
+      description: entry.options?.description,
+      inputSchema: entry.options?.inputSchema,
+      requiresConfirmation: entry.options?.requiresConfirmation ?? true,
+    }))
   },
 
   clear(): void {

@@ -17,6 +17,7 @@ pub struct AppPathsInfo {
     pub root_dir: String,
     pub plugins_dir: String,
     pub bundled_plugins_dir: Option<String>,
+    pub skills_dir: String,
     pub config_dir: String,
     pub data_dir: String,
     pub plugin_data_dir: String,
@@ -30,6 +31,7 @@ pub struct AppPaths {
     pub root_dir: PathBuf,
     pub plugins_dir: PathBuf,
     pub bundled_plugins_dir: Option<PathBuf>,
+    pub skills_dir: PathBuf,
     pub config_dir: PathBuf,
     pub data_dir: PathBuf,
     pub plugin_data_dir: PathBuf,
@@ -86,6 +88,7 @@ impl AppPaths {
         is_portable: bool,
     ) -> Self {
         let plugins_dir = root_dir.join("plugins");
+        let skills_dir = root_dir.join("skills");
         let config_dir = root_dir.join("config");
         let data_dir = root_dir.join("data");
         let plugin_data_dir = data_dir.join("plugins");
@@ -96,6 +99,7 @@ impl AppPaths {
             root_dir,
             plugins_dir,
             bundled_plugins_dir,
+            skills_dir,
             config_dir,
             data_dir,
             plugin_data_dir,
@@ -109,6 +113,7 @@ impl AppPaths {
     pub fn ensure_dirs(&self) -> Result<(), String> {
         for dir in [
             &self.plugins_dir,
+            &self.skills_dir,
             &self.config_dir,
             &self.data_dir,
             &self.plugin_data_dir,
@@ -130,6 +135,7 @@ impl AppPaths {
                 .bundled_plugins_dir
                 .as_ref()
                 .map(|p| p.to_string_lossy().into_owned()),
+            skills_dir: self.skills_dir.to_string_lossy().into_owned(),
             config_dir: self.config_dir.to_string_lossy().into_owned(),
             data_dir: self.data_dir.to_string_lossy().into_owned(),
             plugin_data_dir: self.plugin_data_dir.to_string_lossy().into_owned(),
@@ -207,6 +213,7 @@ mod tests {
         assert!(paths.is_portable);
         assert_eq!(paths.root_dir, exe_dir);
         assert_eq!(paths.plugins_dir, exe_dir.join("plugins"));
+        assert_eq!(paths.skills_dir, exe_dir.join("skills"));
         assert_eq!(paths.config_dir, exe_dir.join("config"));
         assert_eq!(paths.data_dir, exe_dir.join("data"));
         assert_eq!(paths.plugin_data_dir, exe_dir.join("data").join("plugins"));
@@ -215,6 +222,7 @@ mod tests {
 
         paths.ensure_dirs().expect("ensure dirs");
         assert!(paths.plugins_dir.is_dir());
+        assert!(paths.skills_dir.is_dir());
         assert!(paths.config_dir.is_dir());
         assert!(paths.plugin_data_dir.is_dir());
 

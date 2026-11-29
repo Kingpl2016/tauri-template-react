@@ -43,6 +43,7 @@ vi.mock('@/core/tauri/tauri-bindings', () => ({
       root_dir: '/tmp/.app-local',
       plugins_dir: '/tmp/.app-local/plugins',
       bundled_plugins_dir: null,
+      skills_dir: '/tmp/.app-local/skills',
       config_dir: '/tmp/.app-local/config',
       data_dir: '/tmp/.app-local/data',
       plugin_data_dir: '/tmp/.app-local/data/plugins',
@@ -57,5 +58,20 @@ vi.mock('@/core/tauri/tauri-bindings', () => ({
     pluginStorageGet: vi.fn().mockResolvedValue(null),
     pluginStorageSet: vi.fn().mockResolvedValue(null),
     pluginStorageRemove: vi.fn().mockResolvedValue(null),
+    readConfigFile: vi.fn().mockResolvedValue(null),
+    writeConfigFile: vi.fn().mockResolvedValue(null),
+    openConfigDir: vi.fn().mockResolvedValue(null),
+    listSkills: vi.fn().mockResolvedValue([]),
+    saveSkill: vi
+      .fn()
+      .mockImplementation(async (dirName: string, content: string) => ({
+        dirName,
+        rawContent: content,
+        source: 'user',
+        dirPath: `/tmp/.app-local/skills/${dirName}`,
+        pluginId: null,
+      })),
+    deleteSkill: vi.fn().mockResolvedValue(null),
+    openSkillsDir: vi.fn().mockResolvedValue(null),
   },
 }))

@@ -430,4 +430,45 @@ describe('Plugin runtime', () => {
 
     session.dispose()
   })
+
+  it('exposes commands.list/execute, services metadata, config, and skills APIs with permissions', async () => {
+    const fn = vi.fn().mockResolvedValue('ok')
+    let serviceListCount = 0
+    let cmdExecuted = false
+
+    await registerPlugin({
+      id: 'provider-meta',
+      name: 'Provider Meta',
+      version: '1.0.0',
+      setup(app) {
+        app.commands.add('meta:ping', 'Meta Ping', () => {
+          cmdExecuted = true
+        })
+        app.services.provide('meta:do', fn, {
+          description: 'Do something',
+          inputSchema: { type: 'object', properties: {} },
+          requiresConfirmation: false,
+        })
+      },
+    })
+
+    await registerPlugin({
+      id: 'caller-meta',
+      name: 'Caller Meta',
+      version: '1.0.0',
+      setup: async app => {
+        const services = app.services.list()
+        serviceListCount = services.length
+        const cmds = app.commands.list()
+        expect(cmds.some(c => c.id === 'meta:ping')).toBe(true)
+        const res = await app.commands.execute('meta:ping')
+        expect(res.success).toBe(true)
+        await app.config.set('sample', { enabled: true })
+        await app.skills.list()
+      },
+    })
+
+    expect(serviceListCount).toBe(1)
+    expect(cmdExecuted).toBe(true)
+  })
 })

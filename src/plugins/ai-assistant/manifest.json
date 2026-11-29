@@ -1,0 +1,18 @@
+{
+  "id": "ai-assistant",
+  "name": "AI Assistant",
+  "version": "1.0.0",
+  "description": "Right-sidebar AI Copilot with Vercel AI SDK, App Control, Agent Skills, and MCP support.",
+  "permissions": [
+    "storage:local",
+    "commands:register",
+    "commands:execute",
+    "notifications:send",
+    "events:emit",
+    "events:listen",
+    "ui:slots",
+    "ui:settings",
+    "services:provide",
+    "services:call"
+  ]
+}

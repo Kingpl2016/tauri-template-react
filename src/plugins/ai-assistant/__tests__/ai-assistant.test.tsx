@@ -1,0 +1,303 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import {
+  pluginEventBus,
+  pluginServiceRegistry,
+  pluginStateChannel,
+  registerPlugin,
+  unregisterPlugin,
+  usePluginStore,
+} from '@/core/plugin-runtime'
+import { useUIStore } from '@/core/store/ui-store'
+import { commands as tauriCommands } from '@/core/tauri/tauri-bindings'
+import aiPlugin from '../index'
+import { createThinkStreamParser } from '../services/think-parser'
+import {
+  buildSkillsPromptSection,
+  type loadAllSkills,
+  parseSkillMarkdown,
+  serializeSkillMarkdown,
+} from '../services/skills-manager'
+import { buildMcpToolKey, collectActiveMcpTools } from '../services/mcp-manager'
+import { buildAppAndSkillTools } from '../tools/app-tools'
+import { Reasoning } from '../components/ai/Reasoning'
+import { AiCopilotView } from '../views/AiCopilotView'
+import { resetAiSessionApprovalsForTest, useAiStore } from '../store'
+
+const mockCreateMCPClient = vi.fn()
+
+vi.mock('@ai-sdk/mcp', () => ({
+  createMCPClient: (...args: unknown[]) => mockCreateMCPClient(...args),
+}))
+
+describe('AI Assistant Plugin', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    resetAiSessionApprovalsForTest()
+    pluginEventBus.clear()
+    pluginStateChannel.clear()
+    pluginServiceRegistry.clear()
+    useUIStore.setState({
+      leftSidebarVisible: true,
+      rightSidebarVisible: false,
+      focusMode: false,
+      canvasStyle: 'floating',
+      activitySection: 'workspace',
+    })
+    const ids = Object.keys(usePluginStore.getState().records)
+    for (const id of ids) {
+      await unregisterPlugin(id)
+    }
+    const convId = useAiStore.getState().createConversation()
+    useAiStore.setState(state => ({
+      conversations: state.conversations.filter(c => c.id === convId),
+      activeConversationId: convId,
+      isStreaming: false,
+      pendingApprovals: [],
+      attachedContexts: [],
+      warnings: [],
+    }))
+  })
+
+  it('splits <think> blocks cleanly across arbitrary stream chunk boundaries', () => {
+    const parser = createThinkStreamParser()
+    const chunks = ['<thi', 'nk>step 1', '\nstep 2</th', 'ink>Final ', 'answer']
+    let reasoning = ''
+    let text = ''
+    for (const c of chunks) {
+      const out = parser.push(c)
+      reasoning += out.reasoningDelta
+      text += out.textDelta
+    }
+    const tail = parser.flush()
+    reasoning += tail.reasoningDelta
+    text += tail.textDelta
+
+    expect(reasoning).toBe('step 1\nstep 2')
+    expect(text).toBe('Final answer')
+  })
+
+  it('parses SKILL.md frontmatter and merges disk skills over builtins', async () => {
+    const raw = serializeSkillMarkdown(
+      'Release Notes',
+      '生成版本发布日志',
+      '# Steps\n1. Read git log'
+    )
+    const parsed = parseSkillMarkdown(raw, 'fallback')
+    expect(parsed.name).toBe('release-notes')
+    expect(parsed.description).toBe('生成版本发布日志')
+    expect(parsed.body).toContain('# Steps')
+
+    vi.mocked(tauriCommands.listSkills).mockResolvedValueOnce([
+      {
+        dirName: 'custom-disk-skill',
+        rawContent: raw,
+        source: 'user',
+        dirPath: '/tmp/.app-local/skills/custom-disk-skill',
+        pluginId: null,
+      },
+    ])
+
+    await registerPlugin({
+      id: 'ai-assistant',
+      name: 'AI Assistant',
+      version: '1.0.0',
+      ...aiPlugin,
+    })
+    await waitFor(() => {
+      expect(
+        useAiStore
+          .getState()
+          .skills.some(s => s.dirName === 'custom-disk-skill')
+      ).toBe(true)
+    })
+
+    const promptBlock = buildSkillsPromptSection(useAiStore.getState().skills)
+    expect(promptBlock).toContain('`release-notes`')
+    expect(promptBlock).toContain('`app-controller`')
+  })
+
+  it('discovers future plugin services with JSON Schema and gates execution', async () => {
+    const noteCreateSpy = vi.fn().mockResolvedValue({ id: 'n-1' })
+
+    await registerPlugin({
+      id: 'future-notes',
+      name: 'Notes',
+      version: '1.0.0',
+      setup(app) {
+        app.services.provide('notes:create', noteCreateSpy, {
+          description: 'Create a note in Notes plugin',
+          inputSchema: {
+            type: 'object',
+            properties: { title: { type: 'string' } },
+            required: ['title'],
+          },
+          requiresConfirmation: true,
+        })
+      },
+    })
+
+    let capturedTools: ReturnType<typeof buildAppAndSkillTools> | null = null
+    const gateApproval = vi.fn().mockResolvedValue(true)
+    const reportTool = vi.fn()
+
+    await registerPlugin({
+      id: 'ai-tester',
+      name: 'AI Tester',
+      version: '1.0.0',
+      setup(app) {
+        capturedTools = buildAppAndSkillTools({
+          app,
+          skills: [],
+          autoApproveSafeUi: true,
+          autoApproveCommands: false,
+          gateApproval,
+          reportTool,
+        })
+      },
+    })
+
+    expect(capturedTools).not.toBeNull()
+    const svcTool = (capturedTools as Record<string, unknown> | null)?.[
+      'svc__notes_create'
+    ] as
+      | {
+          description?: string
+          execute?: (
+            input: unknown,
+            opts: { toolCallId: string; messages: never[]; context: object }
+          ) => Promise<unknown>
+        }
+      | undefined
+    expect(svcTool).toBeDefined()
+    expect(svcTool?.description).toContain('Create a note in Notes plugin')
+
+    const result = await svcTool?.execute?.(
+      { title: 'Hello' },
+      { toolCallId: 'tc-1', messages: [], context: {} }
+    )
+    expect(gateApproval).toHaveBeenCalledTimes(1)
+    expect(noteCreateSpy).toHaveBeenCalledWith({ title: 'Hello' })
+    expect(result).toEqual({ id: 'n-1' })
+
+    // Verify denial skips service execution
+    gateApproval.mockResolvedValueOnce(false)
+    const denied = await svcTool?.execute?.(
+      { title: 'Blocked' },
+      { toolCallId: 'tc-2', messages: [], context: {} }
+    )
+    expect(denied).toEqual({
+      denied: true,
+      reason: 'User denied tool execution',
+    })
+    expect(noteCreateSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('connects HTTP/SSE MCP servers and namespaces tools safely', async () => {
+    const remoteExec = vi.fn().mockResolvedValue({ items: [1, 2] })
+    const closeMock = vi.fn().mockResolvedValue(undefined)
+    mockCreateMCPClient.mockResolvedValueOnce({
+      tools: vi.fn().mockResolvedValue({
+        search_docs: {
+          description: 'Search documentation',
+          inputSchema: {},
+          execute: remoteExec,
+        },
+      }),
+      close: closeMock,
+    })
+
+    expect(buildMcpToolKey('My GitHub', 'search-docs')).toBe(
+      'mcp__my_github__search_docs'
+    )
+
+    const collected = await collectActiveMcpTools(
+      [
+        {
+          id: 'm1',
+          name: 'My GitHub',
+          transport: 'http',
+          url: 'https://example.com/mcp',
+          headers: {},
+          enabled: true,
+        },
+      ],
+      async () => true,
+      vi.fn()
+    )
+
+    const key = 'mcp__my_github__search_docs'
+    expect(collected.tools[key]).toBeDefined()
+    const out = await collected.tools[key]?.execute?.(
+      { q: 'tauri' },
+      { toolCallId: 'mcp-1', messages: [], context: {} }
+    )
+    expect(remoteExec).toHaveBeenCalledWith(
+      { q: 'tauri' },
+      { toolCallId: 'mcp-1', messages: [], context: {} }
+    )
+    expect(out).toEqual({ items: [1, 2] })
+
+    await collected.cleanup()
+    expect(closeMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('auto-expands Reasoning while thinking and collapses when answer starts', () => {
+    const { rerender } = render(
+      <Reasoning content="Step 1 thinking" isStreaming hasAnswer={false} />
+    )
+    expect(screen.getByText('正在深度思考…')).toBeInTheDocument()
+    expect(screen.getByText('Step 1 thinking')).toBeInTheDocument()
+
+    rerender(
+      <Reasoning
+        content="Step 1 thinking"
+        isStreaming={false}
+        hasAnswer
+        durationMs={1500}
+      />
+    )
+    expect(screen.getByText('已思考 1.5s')).toBeInTheDocument()
+    expect(screen.queryByText('Step 1 thinking')).toBeNull()
+  })
+
+  it('registers only right-sidebar page (no ActivityRail) and supports ai:askWithContext', async () => {
+    await registerPlugin({
+      id: 'ai-assistant',
+      name: 'AI Assistant',
+      version: '1.0.0',
+      ...aiPlugin,
+    })
+
+    const store = usePluginStore.getState()
+    expect(store.activityItems).toHaveLength(0)
+    expect(store.pages['main-content']).toHaveLength(0)
+    expect(store.pages['right-sidebar']).toHaveLength(1)
+    expect(store.pages['right-sidebar'][0]?.title).toBe('AI 助手')
+
+    // Render CopilotView directly via a stub PluginApp from a helper plugin
+    let helperApp: Parameters<typeof loadAllSkills>[0] = null
+    await registerPlugin({
+      id: 'helper',
+      name: 'Helper',
+      version: '1.0.0',
+      setup(app) {
+        helperApp = app
+      },
+    })
+    expect(helperApp).not.toBeNull()
+    if (!helperApp) return
+
+    render(<AiCopilotView app={helperApp} />)
+    const textarea = screen.getByPlaceholderText(/输入问题/)
+    fireEvent.change(textarea, { target: { value: '切换到深色模式' } })
+    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+
+    await waitFor(
+      () => {
+        expect(screen.getByText(/深色主题/)).toBeInTheDocument()
+      },
+      { timeout: 3000 }
+    )
+  })
+})

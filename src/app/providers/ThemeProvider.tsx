@@ -53,6 +53,19 @@ export function ThemeProvider({
     applyTheme(theme === 'dark')
   }, [theme])
 
+  useEffect(() => {
+    const handleExternalTheme = (event: Event) => {
+      const next = (event as CustomEvent<Theme>).detail
+      if (next === 'light' || next === 'dark' || next === 'system') {
+        localStorage.setItem(storageKey, next)
+        setTheme(next)
+      }
+    }
+    window.addEventListener('app:theme-set', handleExternalTheme)
+    return () =>
+      window.removeEventListener('app:theme-set', handleExternalTheme)
+  }, [storageKey])
+
   const value = {
     theme,
     setTheme: (newTheme: Theme) => {

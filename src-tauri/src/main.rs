@@ -37,6 +37,7 @@ mod tests {
         paths.ensure_dirs().expect("ensure dirs");
 
         assert!(paths.plugins_dir.is_dir());
+        assert!(paths.skills_dir.is_dir());
         assert!(paths.config_dir.is_dir());
         assert!(paths.plugin_data_dir.is_dir());
 
