@@ -1,9 +1,12 @@
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import type {
+  ActivityContribution,
   Disposer,
+  PageContribution,
   PluginDefinition,
   PluginManifest,
+  PluginPageTarget,
   PluginRuntimeType,
   PreferencePaneContribution,
   ShortcutContribution,
@@ -55,16 +58,50 @@ function createEmptySlots(): Record<SlotName, SlotContribution[]> {
   }
 }
 
+function createEmptyPages(): Record<PluginPageTarget, PageContribution[]> {
+  return {
+    'main-content': [],
+    'right-sidebar': [],
+  }
+}
+
 function stripPluginContributions(
   state: PluginState,
   pluginId: string
-): Pick<PluginState, 'slots' | 'preferencePanes' | 'shortcuts'> {
+): Pick<
+  PluginState,
+  | 'slots'
+  | 'preferencePanes'
+  | 'shortcuts'
+  | 'activityItems'
+  | 'pages'
+  | 'activePageKeys'
+> {
   const nextSlots = { ...state.slots }
   for (const slotName of SLOT_NAMES) {
     nextSlots[slotName] = nextSlots[slotName].filter(
       item => item.pluginId !== pluginId
     )
   }
+
+  const nextMainPages = state.pages['main-content'].filter(
+    page => page.pluginId !== pluginId
+  )
+  const nextRightPages = state.pages['right-sidebar'].filter(
+    page => page.pluginId !== pluginId
+  )
+
+  const resolveActiveKey = (
+    target: PluginPageTarget,
+    remaining: PageContribution[]
+  ): string | null => {
+    const current = state.activePageKeys[target]
+    if (!current) return remaining[0]?.key ?? null
+    return remaining.some(page => page.key === current)
+      ? current
+      : (remaining[0]?.key ?? null)
+  }
+
   return {
     slots: nextSlots,
     preferencePanes: state.preferencePanes.filter(
@@ -73,6 +110,17 @@ function stripPluginContributions(
     shortcuts: state.shortcuts.filter(
       shortcut => shortcut.pluginId !== pluginId
     ),
+    activityItems: state.activityItems.filter(
+      item => item.pluginId !== pluginId
+    ),
+    pages: {
+      'main-content': nextMainPages,
+      'right-sidebar': nextRightPages,
+    },
+    activePageKeys: {
+      'main-content': resolveActiveKey('main-content', nextMainPages),
+      'right-sidebar': resolveActiveKey('right-sidebar', nextRightPages),
+    },
   }
 }
 
@@ -83,6 +131,9 @@ interface PluginState {
   slots: Record<SlotName, SlotContribution[]>
   preferencePanes: PreferencePaneContribution[]
   shortcuts: ShortcutContribution[]
+  activityItems: ActivityContribution[]
+  pages: Record<PluginPageTarget, PageContribution[]>
+  activePageKeys: Record<PluginPageTarget, string | null>
   appPaths: AppPathsInfo | null
   commandsVersion: number
 
@@ -108,6 +159,11 @@ interface PluginState {
   removePreferencePane: (id: string) => void
   addShortcut: (shortcut: ShortcutContribution) => void
   removeShortcut: (id: string) => void
+  addActivityContribution: (item: ActivityContribution) => void
+  removeActivityContribution: (key: string) => void
+  addPageContribution: (page: PageContribution, activate?: boolean) => void
+  removePageContribution: (target: PluginPageTarget, key: string) => void
+  setActivePageKey: (target: PluginPageTarget, key: string | null) => void
   bumpCommandsVersion: () => void
 }
 
@@ -120,6 +176,12 @@ export const usePluginStore = create<PluginState>()(
       slots: createEmptySlots(),
       preferencePanes: [],
       shortcuts: [],
+      activityItems: [],
+      pages: createEmptyPages(),
+      activePageKeys: {
+        'main-content': null,
+        'right-sidebar': null,
+      },
       appPaths: null,
       commandsVersion: 0,
 
@@ -349,6 +411,89 @@ export const usePluginStore = create<PluginState>()(
           }),
           undefined,
           'removeShortcut'
+        ),
+
+      addActivityContribution: item =>
+        set(
+          state => {
+            const filtered = state.activityItems.filter(
+              existing => existing.key !== item.key
+            )
+            const next = [...filtered, item].sort((a, b) => a.order - b.order)
+            return { activityItems: next }
+          },
+          undefined,
+          'addActivityContribution'
+        ),
+
+      removeActivityContribution: key =>
+        set(
+          state => ({
+            activityItems: state.activityItems.filter(item => item.key !== key),
+          }),
+          undefined,
+          'removeActivityContribution'
+        ),
+
+      addPageContribution: (page, activate = false) =>
+        set(
+          state => {
+            const currentList = state.pages[page.target]
+            const filtered = currentList.filter(item => item.key !== page.key)
+            const nextList = [...filtered, page].sort(
+              (a, b) => a.order - b.order
+            )
+            const currentActive = state.activePageKeys[page.target]
+            const nextActive = activate ? page.key : (currentActive ?? page.key)
+            return {
+              pages: {
+                ...state.pages,
+                [page.target]: nextList,
+              },
+              activePageKeys: {
+                ...state.activePageKeys,
+                [page.target]: nextActive,
+              },
+            }
+          },
+          undefined,
+          'addPageContribution'
+        ),
+
+      removePageContribution: (target, key) =>
+        set(
+          state => {
+            const nextList = state.pages[target].filter(
+              item => item.key !== key
+            )
+            const currentActive = state.activePageKeys[target]
+            const nextActive =
+              currentActive === key ? (nextList[0]?.key ?? null) : currentActive
+            return {
+              pages: {
+                ...state.pages,
+                [target]: nextList,
+              },
+              activePageKeys: {
+                ...state.activePageKeys,
+                [target]: nextActive,
+              },
+            }
+          },
+          undefined,
+          'removePageContribution'
+        ),
+
+      setActivePageKey: (target, key) =>
+        set(
+          state => ({
+            activePageKeys: {
+              ...state.activePageKeys,
+              [target]: key,
+            },
+          }),
+          undefined,
+          'setActivePageKey'
         ),
 
       bumpCommandsVersion: () =>

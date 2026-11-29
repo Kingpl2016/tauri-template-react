@@ -1,10 +1,15 @@
+import { Suspense } from 'react'
 import { Command, Layers, Puzzle, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Kbd } from '@/components/ui/kbd'
 import { cn } from '@/shared/lib/utils'
 import { usePlatform } from '@/shared/hooks/use-platform'
 import { formatShortcut } from '@/shared/lib/platform-strings'
-import { PluginSlot, usePluginStore } from '@/core/plugin-runtime'
+import {
+  PluginBoundary,
+  PluginSlot,
+  usePluginStore,
+} from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
 
 interface LeftSideBarProps {
@@ -182,7 +187,13 @@ export function LeftSideBar({ children, className }: LeftSideBarProps) {
   const activitySection = useUIStore(state => state.activitySection)
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const focusMode = useUIStore(state => state.focusMode)
+  const activityItems = usePluginStore(state => state.activityItems)
   const isFloating = canvasStyle === 'floating' && !focusMode
+
+  const activePluginActivity = activitySection.startsWith('plugin:')
+    ? activityItems.find(item => `plugin:${item.key}` === activitySection)
+    : undefined
+  const PluginSidebarView = activePluginActivity?.sidebarComponent
 
   return (
     <div
@@ -207,6 +218,18 @@ export function LeftSideBar({ children, className }: LeftSideBarProps) {
           </div>
           {activitySection === 'plugins' && <LeftSidebarPluginsView />}
           {activitySection === 'shortcuts' && <LeftSidebarShortcutsView />}
+          {activePluginActivity && PluginSidebarView && (
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <PluginBoundary
+                key={activePluginActivity.key}
+                pluginId={activePluginActivity.pluginId}
+              >
+                <Suspense fallback={null}>
+                  <PluginSidebarView />
+                </Suspense>
+              </PluginBoundary>
+            </div>
+          )}
         </>
       )}
     </div>

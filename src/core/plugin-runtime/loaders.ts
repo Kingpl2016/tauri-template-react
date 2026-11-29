@@ -7,7 +7,7 @@ import type {
 import { SandboxedIframeView } from './SandboxedIframeView'
 import {
   buildPluginAssetUrl,
-  handlePluginRpcRequest,
+  createSandboxBridgeSession,
   type RpcRequestPayload,
 } from './rpc-bridge'
 import type { PluginRecord } from './plugin-store'
@@ -101,31 +101,22 @@ export async function createWorkerDefinition(
     version: record.manifest.version,
     setup() {
       const worker = new Worker(blobUrl, { type: 'module' })
+      const session = createSandboxBridgeSession(
+        pluginId,
+        permissions,
+        message => {
+          worker.postMessage(message)
+        }
+      )
 
-      worker.onmessage = async (event: MessageEvent) => {
+      worker.onmessage = (event: MessageEvent) => {
         const payload = event.data as RpcRequestPayload | undefined
         if (!payload || payload.__bridgeType !== 'rpc-request') return
-        try {
-          const result = await handlePluginRpcRequest(
-            pluginId,
-            permissions,
-            payload
-          )
-          worker.postMessage({
-            __bridgeType: 'rpc-response',
-            id: payload.id,
-            result,
-          })
-        } catch (error) {
-          worker.postMessage({
-            __bridgeType: 'rpc-response',
-            id: payload.id,
-            error: error instanceof Error ? error.message : String(error),
-          })
-        }
+        void session.handleMessage(payload)
       }
 
       return () => {
+        session.dispose()
         worker.terminate()
         URL.revokeObjectURL(blobUrl)
       }

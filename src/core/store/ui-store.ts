@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 
 export type CanvasStyle = 'floating' | 'flush'
-export type ActivitySection = 'workspace' | 'plugins' | 'shortcuts'
+export type ActivitySection =
+  'workspace' | 'plugins' | 'shortcuts' | `plugin:${string}`
 
 const CANVAS_STYLE_STORAGE_KEY = 'app.canvasStyle'
 

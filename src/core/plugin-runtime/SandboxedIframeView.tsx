@@ -3,7 +3,7 @@ import type { PluginPermission } from '@/core/plugin-api'
 import { useTheme } from '@/core/hooks/use-theme'
 import {
   buildPluginAssetUrl,
-  handlePluginRpcRequest,
+  createSandboxBridgeSession,
   type RpcRequestPayload,
 } from './rpc-bridge'
 
@@ -16,6 +16,13 @@ interface SandboxedIframeViewProps {
 const THEME_CSS_VARS = [
   '--background',
   '--foreground',
+  '--shell',
+  '--shell-foreground',
+  '--canvas',
+  '--canvas-foreground',
+  '--brand',
+  '--brand-foreground',
+  '--brand-soft',
   '--card',
   '--card-foreground',
   '--primary',
@@ -85,37 +92,28 @@ export function SandboxedIframeView({
   })
 
   useEffect(() => {
-    const onMessage = async (event: MessageEvent) => {
+    const session = createSandboxBridgeSession(
+      pluginId,
+      permissions,
+      message => {
+        iframeRef.current?.contentWindow?.postMessage(message, '*')
+      }
+    )
+
+    const onMessage = (event: MessageEvent) => {
       const targetWindow = iframeRef.current?.contentWindow
       if (!targetWindow || event.source !== targetWindow) return
 
       const payload = event.data as RpcRequestPayload | undefined
       if (!payload || payload.__bridgeType !== 'rpc-request') return
-
-      try {
-        const result = await handlePluginRpcRequest(
-          pluginId,
-          permissions,
-          payload
-        )
-        targetWindow.postMessage(
-          { __bridgeType: 'rpc-response', id: payload.id, result },
-          '*'
-        )
-      } catch (error) {
-        targetWindow.postMessage(
-          {
-            __bridgeType: 'rpc-response',
-            id: payload.id,
-            error: error instanceof Error ? error.message : String(error),
-          },
-          '*'
-        )
-      }
+      void session.handleMessage(payload)
     }
 
     window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
+    return () => {
+      window.removeEventListener('message', onMessage)
+      session.dispose()
+    }
   }, [pluginId, permissions])
 
   return (

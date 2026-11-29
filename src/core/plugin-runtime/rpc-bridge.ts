@@ -1,9 +1,10 @@
-import type { PluginPermission } from '@/core/plugin-api'
+import type { Disposer, PluginPermission } from '@/core/plugin-api'
 import { executeCommand } from '@/core/commands/registry'
 import { useUIStore } from '@/core/store/ui-store'
 import { notify } from '@/core/tauri/notifications'
 import { commands } from '@/core/tauri/tauri-bindings'
 import { pluginEventBus } from './event-bus'
+import { pluginServiceRegistry, pluginStateChannel } from './state-channel'
 
 const DEFAULT_PERMISSIONS: readonly PluginPermission[] = [
   'storage:local',
@@ -14,6 +15,8 @@ const DEFAULT_PERMISSIONS: readonly PluginPermission[] = [
   'events:listen',
   'ui:slots',
   'ui:settings',
+  'services:provide',
+  'services:call',
 ]
 
 /**
@@ -124,7 +127,177 @@ export async function handlePluginRpcRequest(
       return true
     }
 
+    case 'state.get': {
+      assertPluginPermission(pluginId, declaredPermissions, 'events:listen')
+      const rawKey = String(args[0] ?? '')
+      const scope = args[1] === 'shared' ? 'shared' : 'scoped'
+      const fullKey = scope === 'shared' ? rawKey : `${pluginId}:${rawKey}`
+      return pluginStateChannel.get(fullKey)
+    }
+
+    case 'state.set': {
+      assertPluginPermission(pluginId, declaredPermissions, 'events:emit')
+      const rawKey = String(args[0] ?? '')
+      const scope = args[2] === 'shared' ? 'shared' : 'scoped'
+      const fullKey = scope === 'shared' ? rawKey : `${pluginId}:${rawKey}`
+      pluginStateChannel.set(fullKey, args[1])
+      return true
+    }
+
+    case 'services.call': {
+      assertPluginPermission(pluginId, declaredPermissions, 'services:call')
+      const serviceName = String(args[0] ?? '')
+      return pluginServiceRegistry.call(serviceName, args[1])
+    }
+
+    case 'ui.openLeftSidebar': {
+      assertPluginPermission(pluginId, declaredPermissions, 'ui:slots')
+      useUIStore.getState().setLeftSidebarVisible(true)
+      return true
+    }
+
+    case 'ui.closeLeftSidebar': {
+      assertPluginPermission(pluginId, declaredPermissions, 'ui:slots')
+      useUIStore.getState().setLeftSidebarVisible(false)
+      return true
+    }
+
+    case 'ui.openRightSidebar': {
+      assertPluginPermission(pluginId, declaredPermissions, 'ui:slots')
+      useUIStore.getState().setRightSidebarVisible(true)
+      return true
+    }
+
+    case 'ui.closeRightSidebar': {
+      assertPluginPermission(pluginId, declaredPermissions, 'ui:slots')
+      useUIStore.getState().setRightSidebarVisible(false)
+      return true
+    }
+
+    case 'ui.setFocusMode': {
+      assertPluginPermission(pluginId, declaredPermissions, 'ui:slots')
+      useUIStore.getState().setFocusMode(Boolean(args[0]))
+      return true
+    }
+
     default:
       throw new Error(`Unsupported RPC method: ${request.method}`)
+  }
+}
+
+export interface SandboxBridgeSession {
+  handleMessage: (payload: RpcRequestPayload) => Promise<void>
+  dispose: Disposer
+}
+
+/**
+ * Shared bidirectional RPC + event/state subscription session for sandboxed iframe and Web Worker plugins.
+ */
+export function createSandboxBridgeSession(
+  pluginId: string,
+  declaredPermissions: readonly PluginPermission[] | undefined,
+  postMessage: (message: unknown) => void
+): SandboxBridgeSession {
+  const subscribedEvents = new Set<string>()
+  const subscribedStateMap = new Map<
+    string,
+    { rawKey: string; scope: 'scoped' | 'shared' }
+  >()
+
+  const unsubEvents = pluginEventBus.onAny((eventName, payload) => {
+    if (!subscribedEvents.has(eventName)) return
+    postMessage({
+      __bridgeType: 'event-dispatch',
+      eventName,
+      payload,
+    })
+  })
+
+  const unsubState = pluginStateChannel.onAnyChange((fullKey, value) => {
+    const meta = subscribedStateMap.get(fullKey)
+    if (!meta) return
+    postMessage({
+      __bridgeType: 'state-dispatch',
+      key: meta.rawKey,
+      scope: meta.scope,
+      value,
+    })
+  })
+
+  return {
+    handleMessage: async payload => {
+      const args = payload.args ?? []
+      try {
+        if (payload.method === 'events.subscribe') {
+          assertPluginPermission(pluginId, declaredPermissions, 'events:listen')
+          subscribedEvents.add(String(args[0] ?? ''))
+          postMessage({
+            __bridgeType: 'rpc-response',
+            id: payload.id,
+            result: true,
+          })
+          return
+        }
+
+        if (payload.method === 'events.unsubscribe') {
+          subscribedEvents.delete(String(args[0] ?? ''))
+          postMessage({
+            __bridgeType: 'rpc-response',
+            id: payload.id,
+            result: true,
+          })
+          return
+        }
+
+        if (payload.method === 'state.subscribe') {
+          assertPluginPermission(pluginId, declaredPermissions, 'events:listen')
+          const rawKey = String(args[0] ?? '')
+          const scope = args[1] === 'shared' ? 'shared' : 'scoped'
+          const fullKey = scope === 'shared' ? rawKey : `${pluginId}:${rawKey}`
+          subscribedStateMap.set(fullKey, { rawKey, scope })
+
+          const current = pluginStateChannel.get(fullKey)
+          if (current !== undefined) {
+            postMessage({
+              __bridgeType: 'state-dispatch',
+              key: rawKey,
+              scope,
+              value: current,
+            })
+          }
+
+          postMessage({
+            __bridgeType: 'rpc-response',
+            id: payload.id,
+            result: true,
+          })
+          return
+        }
+
+        const result = await handlePluginRpcRequest(
+          pluginId,
+          declaredPermissions,
+          payload
+        )
+        postMessage({
+          __bridgeType: 'rpc-response',
+          id: payload.id,
+          result,
+        })
+      } catch (error) {
+        postMessage({
+          __bridgeType: 'rpc-response',
+          id: payload.id,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    },
+
+    dispose: () => {
+      unsubEvents()
+      unsubState()
+      subscribedEvents.clear()
+      subscribedStateMap.clear()
+    },
   }
 }

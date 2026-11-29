@@ -1,0 +1,77 @@
+import { Suspense } from 'react'
+import type { PluginPageTarget } from '@/core/plugin-api'
+import {
+  PluginBoundary,
+  PluginSlot,
+  usePluginStore,
+} from '@/core/plugin-runtime'
+import { cn } from '@/shared/lib/utils'
+
+interface PluginPageHostProps {
+  target: PluginPageTarget
+  slotFallback?: React.ReactNode
+}
+
+/**
+ * Renders switchable named plugin pages (`app.ui.page`) for `main-content` or `right-sidebar`.
+ * Falls back transparently to `<PluginSlot>` when no named page is registered.
+ */
+export function PluginPageHost({ target, slotFallback }: PluginPageHostProps) {
+  const pages = usePluginStore(state => state.pages[target])
+  const activeKey = usePluginStore(state => state.activePageKeys[target])
+
+  if (pages.length === 0) {
+    return <PluginSlot name={target} fallback={slotFallback} />
+  }
+
+  const activePage = pages.find(page => page.key === activeKey) ?? pages[0]
+  if (!activePage) {
+    return <PluginSlot name={target} fallback={slotFallback} />
+  }
+
+  const ActiveComponent = activePage.component
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {pages.length >= 2 && (
+        <div
+          role="tablist"
+          className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto border-b border-border/60 px-2"
+        >
+          {pages.map(page => {
+            const isActive = page.key === activePage.key
+            const Icon = page.icon
+            return (
+              <button
+                key={page.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() =>
+                  usePluginStore.getState().setActivePageKey(target, page.key)
+                }
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
+                  isActive
+                    ? 'bg-brand-soft font-medium text-brand'
+                    : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
+                )}
+              >
+                {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+                <span className="truncate">{page.title}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <PluginBoundary key={activePage.key} pluginId={activePage.pluginId}>
+          <Suspense fallback={null}>
+            <ActiveComponent />
+          </Suspense>
+        </PluginBoundary>
+      </div>
+    </div>
+  )
+}

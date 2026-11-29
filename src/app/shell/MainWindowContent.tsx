@@ -1,6 +1,6 @@
 import { cn } from '@/shared/lib/utils'
-import { PluginSlot } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
+import { PluginPageHost } from './PluginPageHost'
 import { WorkspaceStarter } from './WorkspaceStarter'
 
 interface MainWindowContentProps {
@@ -31,7 +31,10 @@ export function MainWindowContent({
         )}
       >
         {children ?? (
-          <PluginSlot name="main-content" fallback={<WorkspaceStarter />} />
+          <PluginPageHost
+            target="main-content"
+            slotFallback={<WorkspaceStarter />}
+          />
         )}
       </div>
     </div>

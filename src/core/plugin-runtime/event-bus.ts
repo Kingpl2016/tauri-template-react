@@ -14,6 +14,12 @@ export const pluginEventBus = {
     emitter.emit(eventName, payload)
   },
 
+  onAny(handler: (eventName: string, payload: unknown) => void): Disposer {
+    const wrapped = (type: string, payload: unknown) => handler(type, payload)
+    emitter.on('*', wrapped)
+    return () => emitter.off('*', wrapped)
+  },
+
   clear(): void {
     emitter.all.clear()
   },

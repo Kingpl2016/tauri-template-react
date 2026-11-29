@@ -18,6 +18,12 @@ const BRIDGE_SCRIPT: &str = r#"
   const instanceId = params.get('__instance') || '';
   let seq = 0;
   const pending = new Map();
+  const eventListeners = new Map();
+  const stateListeners = new Map();
+
+  function stateBucketKey(key, scope) {
+    return (scope === 'shared' ? 'shared:' : 'scoped:') + key;
+  }
 
   window.addEventListener('message', function(event) {
     const data = event.data;
@@ -29,6 +35,20 @@ const BRIDGE_SCRIPT: &str = r#"
       Object.keys(data.vars).forEach(function(k) {
         root.style.setProperty(k, data.vars[k]);
       });
+      return;
+    }
+    if (data.__bridgeType === 'event-dispatch') {
+      const set = eventListeners.get(data.eventName);
+      if (set) {
+        set.forEach(function(fn) { try { fn(data.payload); } catch (_) {} });
+      }
+      return;
+    }
+    if (data.__bridgeType === 'state-dispatch') {
+      const set = stateListeners.get(stateBucketKey(data.key, data.scope));
+      if (set) {
+        set.forEach(function(fn) { try { fn(data.value); } catch (_) {} });
+      }
       return;
     }
     if (data.__bridgeType === 'rpc-response' && pending.has(data.id)) {
@@ -53,6 +73,21 @@ const BRIDGE_SCRIPT: &str = r#"
     });
   }
 
+  function addStateListener(key, scope, handler) {
+    const bucketKey = stateBucketKey(key, scope);
+    let set = stateListeners.get(bucketKey);
+    if (!set) {
+      set = new Set();
+      stateListeners.set(bucketKey, set);
+      void call('state.subscribe', [key, scope]);
+    }
+    set.add(handler);
+    return function() {
+      const cur = stateListeners.get(bucketKey);
+      if (cur) cur.delete(handler);
+    };
+  }
+
   window.AppPlugin = {
     toast: function(message, type) {
       return call('toast', [message, type || 'info']);
@@ -73,7 +108,61 @@ const BRIDGE_SCRIPT: &str = r#"
     events: {
       emit: function(eventName, payload) {
         return call('events.emit', [eventName, payload]);
+      },
+      on: function(eventName, handler) {
+        let set = eventListeners.get(eventName);
+        if (!set) {
+          set = new Set();
+          eventListeners.set(eventName, set);
+          void call('events.subscribe', [eventName]);
+        }
+        set.add(handler);
+        return function() {
+          const cur = eventListeners.get(eventName);
+          if (!cur) return;
+          cur.delete(handler);
+          if (cur.size === 0) {
+            eventListeners.delete(eventName);
+            void call('events.unsubscribe', [eventName]);
+          }
+        };
       }
+    },
+    state: {
+      get: function(key, defaultValue) {
+        return call('state.get', [key, 'scoped']).then(function(val) {
+          return val === undefined ? defaultValue : val;
+        });
+      },
+      set: function(key, value) {
+        return call('state.set', [key, value, 'scoped']);
+      },
+      subscribe: function(key, handler) {
+        return addStateListener(key, 'scoped', handler);
+      },
+      sharedGet: function(key, defaultValue) {
+        return call('state.get', [key, 'shared']).then(function(val) {
+          return val === undefined ? defaultValue : val;
+        });
+      },
+      sharedSet: function(key, value) {
+        return call('state.set', [key, value, 'shared']);
+      },
+      sharedSubscribe: function(key, handler) {
+        return addStateListener(key, 'shared', handler);
+      }
+    },
+    services: {
+      call: function(serviceName, args) {
+        return call('services.call', [serviceName, args]);
+      }
+    },
+    ui: {
+      openLeftSidebar: function() { return call('ui.openLeftSidebar', []); },
+      closeLeftSidebar: function() { return call('ui.closeLeftSidebar', []); },
+      openRightSidebar: function() { return call('ui.openRightSidebar', []); },
+      closeRightSidebar: function() { return call('ui.closeRightSidebar', []); },
+      setFocusMode: function(enabled) { return call('ui.setFocusMode', [Boolean(enabled)]); }
     },
     commands: {
       execute: function(commandId) {

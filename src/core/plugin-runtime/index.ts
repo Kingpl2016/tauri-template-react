@@ -1,4 +1,5 @@
 export * from './event-bus'
+export * from './state-channel'
 export * from './plugin-store'
 export * from './lifecycle'
 export * from './PluginSlot'

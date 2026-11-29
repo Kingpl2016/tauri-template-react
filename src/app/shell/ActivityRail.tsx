@@ -32,6 +32,7 @@ export function ActivityRail({ className }: { className?: string }) {
   const activitySection = useUIStore(state => state.activitySection)
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const pluginCount = usePluginStore(state => Object.keys(state.records).length)
+  const pluginActivities = usePluginStore(state => state.activityItems)
 
   const handleSelectSection = (section: ActivitySection) => {
     const store = useUIStore.getState()
@@ -92,6 +93,49 @@ export function ActivityRail({ className }: { className?: string }) {
               <Icon className="h-4 w-4" />
               {item.id === 'plugins' && pluginCount > 0 && (
                 <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-brand" />
+              )}
+            </button>
+          )
+        })}
+
+        {pluginActivities.length > 0 && (
+          <div className="my-1 h-px w-5 bg-border/70" />
+        )}
+
+        {pluginActivities.map(item => {
+          const sectionId = `plugin:${item.key}`
+          const isActive = leftSidebarVisible && activitySection === sectionId
+          const Icon = item.icon
+
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={item.onActivate}
+              title={item.label}
+              aria-label={item.label}
+              aria-pressed={isActive}
+              className={cn(
+                'relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
+                isActive
+                  ? 'bg-brand-soft text-brand'
+                  : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
+              )}
+            >
+              {isActive && (
+                <span className="absolute -left-2 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-brand" />
+              )}
+              {Icon ? (
+                <Icon className="h-4 w-4" />
+              ) : (
+                <span className="text-[11px] font-semibold uppercase">
+                  {item.iconText ?? item.label.slice(0, 2)}
+                </span>
+              )}
+              {item.badge !== undefined && (
+                <span className="absolute -right-0.5 -top-0.5 flex min-w-3.5 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-semibold text-brand-foreground">
+                  {item.badge}
+                </span>
               )}
             </button>
           )

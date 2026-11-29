@@ -57,6 +57,13 @@ export default definePlugin(app => {
 
 若 `entry` 指向 `index.html`，运行时会自动以**沙箱 `<iframe>`** 加载并注入 `window.AppPlugin` 与深浅色主题变量；若为 `*.worker.js`，则自动运行在独立 Web Worker。
 
+## 新壳层界面适配与通讯联动
+
+- 左侧 `ActivityRail` 加按钮：`app.ui.activity({ id, label, icon, sidebarView, mainView, inspectorView })`
+- 主画布 / 右侧检查器切页：`const page = app.ui.page('right-sidebar', { title, view })`，点击按钮调用 `page.activate()` 自动展开右侧栏并切页
+- 左右联动状态同步：`app.state.set/subscribe`（粘性快照，后挂载不丢上下文）、`app.events.on/emit`、`app.services.provide/call`
+- 详见开发者文档：[docs/developer/plugin-ui-adaptation.md](../../docs/developer/plugin-ui-adaptation.md)
+
 ## 依赖边界
 
 - **允许**：`@app/plugin`、`@/components/ui/*`、`@/shared/*`、外部 npm 包。

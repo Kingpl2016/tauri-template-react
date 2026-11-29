@@ -1,8 +1,9 @@
 import { Layers, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/shared/lib/utils'
-import { PluginSlot, usePluginStore } from '@/core/plugin-runtime'
+import { usePluginStore } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
+import { PluginPageHost } from './PluginPageHost'
 
 interface RightSideBarProps {
   children?: React.ReactNode
@@ -107,9 +108,9 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
         )}
       >
         {children ?? (
-          <PluginSlot
-            name="right-sidebar"
-            fallback={<RightSidebarInspectorFallback />}
+          <PluginPageHost
+            target="right-sidebar"
+            slotFallback={<RightSidebarInspectorFallback />}
           />
         )}
       </div>

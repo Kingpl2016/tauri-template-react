@@ -7,11 +7,17 @@ import type { AppCommand } from '@/core/commands/types'
 import { logger } from '@/core/tauri/logger'
 import { notify } from '@/core/tauri/notifications'
 import { commands as tauriCommands } from '@/core/tauri/tauri-bindings'
+import { useUIStore } from '@/core/store/ui-store'
 import type {
   Disposer,
+  PluginActivityOptions,
   PluginApp,
+  PluginLayoutController,
   PluginManifest,
   PluginMountFn,
+  PluginPageHandle,
+  PluginPageOptions,
+  PluginPageTarget,
   PluginReactComponent,
   PluginRuntimeType,
   PluginView,
@@ -20,6 +26,7 @@ import { NativeMountHost } from './NativeMountHost'
 import { pluginEventBus } from './event-bus'
 import { usePluginStore } from './plugin-store'
 import { assertPluginPermission } from './rpc-bridge'
+import { pluginServiceRegistry, pluginStateChannel } from './state-channel'
 
 function isLikelyReactClass(view: unknown): boolean {
   return Boolean(
@@ -60,6 +67,142 @@ export function createPluginApp(
   const track = (dispose: Disposer): Disposer => {
     disposers.push(dispose)
     return dispose
+  }
+
+  const scopedStateKey = (key: string) => `${pluginId}:${key}`
+
+  const layoutController: PluginLayoutController = {
+    openLeftSidebar: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setLeftSidebarVisible(true)
+    },
+    closeLeftSidebar: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setLeftSidebarVisible(false)
+    },
+    openRightSidebar: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setRightSidebarVisible(true)
+    },
+    closeRightSidebar: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setRightSidebarVisible(false)
+    },
+    setFocusMode: enabled => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setFocusMode(enabled)
+    },
+    activatePage: (target, key) => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      usePluginStore.getState().setActivePageKey(target, key)
+      if (target === 'right-sidebar') {
+        useUIStore.getState().setRightSidebarVisible(true)
+      }
+    },
+  }
+
+  const registerNamedPage = (
+    target: PluginPageTarget,
+    options: PluginPageOptions
+  ): PluginPageHandle => {
+    assertPluginPermission(pluginId, declared, 'ui:slots')
+    const key = options.id
+      ? `${pluginId}:${options.id}`
+      : nextKey(`page:${target}`)
+    const component = toReactComponent(options.view, runtime, false)
+
+    usePluginStore.getState().addPageContribution(
+      {
+        key,
+        pluginId,
+        target,
+        title: options.title,
+        icon: options.icon,
+        component,
+        order: options.order ?? 100,
+      },
+      Boolean(options.activateOnMount)
+    )
+
+    const dispose = track(() => {
+      usePluginStore.getState().removePageContribution(target, key)
+    })
+
+    return {
+      key,
+      activate: () => {
+        layoutController.activatePage(target, key)
+      },
+      dispose,
+    }
+  }
+
+  const registerActivityItem = (options: PluginActivityOptions): Disposer => {
+    assertPluginPermission(pluginId, declared, 'ui:slots')
+    const key = options.id
+      ? `${pluginId}:activity:${options.id}`
+      : nextKey('activity')
+    const sectionId = `plugin:${key}` as const
+    const sidebarComponent = options.sidebarView
+      ? toReactComponent(options.sidebarView, runtime, false)
+      : undefined
+
+    const mainHandle = options.mainView
+      ? registerNamedPage('main-content', {
+          id: `${options.id ?? key}:main`,
+          title: options.label,
+          icon: options.icon,
+          view: options.mainView,
+          order: options.order,
+        })
+      : null
+
+    const inspectorHandle = options.inspectorView
+      ? registerNamedPage('right-sidebar', {
+          id: `${options.id ?? key}:inspector`,
+          title: options.label,
+          icon: options.icon,
+          view: options.inspectorView,
+          order: options.order,
+        })
+      : null
+
+    usePluginStore.getState().addActivityContribution({
+      key,
+      pluginId,
+      label: options.label,
+      icon: options.icon,
+      iconText: options.iconText,
+      badge: options.badge,
+      order: options.order ?? 100,
+      sidebarComponent,
+      onActivate: () => {
+        if (sidebarComponent) {
+          const ui = useUIStore.getState()
+          if (ui.activitySection === sectionId && ui.leftSidebarVisible) {
+            ui.setLeftSidebarVisible(false)
+          } else {
+            ui.setActivitySection(sectionId)
+          }
+        }
+        if (mainHandle) {
+          mainHandle.activate()
+        }
+        if (inspectorHandle) {
+          inspectorHandle.activate()
+        }
+        options.onClick?.()
+      },
+    })
+
+    return track(() => {
+      usePluginStore.getState().removeActivityContribution(key)
+      if (useUIStore.getState().activitySection === sectionId) {
+        useUIStore.setState({ activitySection: 'workspace' })
+      }
+      mainHandle?.dispose()
+      inspectorHandle?.dispose()
+    })
   }
 
   const registerSlotView = (
@@ -115,6 +258,78 @@ export function createPluginApp(
         return track(() => {
           usePluginStore.getState().removePreferencePane(id)
         })
+      },
+
+      activity: registerActivityItem,
+
+      page: registerNamedPage,
+
+      layout: layoutController,
+    },
+
+    state: {
+      get: <T = unknown>(key: string, defaultValue?: T) => {
+        assertPluginPermission(pluginId, declared, 'events:listen')
+        return pluginStateChannel.get<T>(scopedStateKey(key), defaultValue)
+      },
+
+      set: <T = unknown>(key: string, value: T) => {
+        assertPluginPermission(pluginId, declared, 'events:emit')
+        pluginStateChannel.set(scopedStateKey(key), value)
+      },
+
+      subscribe: <T = unknown>(
+        key: string,
+        handler: (value: T | undefined) => void,
+        options?: { immediate?: boolean }
+      ) => {
+        assertPluginPermission(pluginId, declared, 'events:listen')
+        return track(
+          pluginStateChannel.subscribe<T>(scopedStateKey(key), handler, options)
+        )
+      },
+
+      sharedGet: <T = unknown>(key: string, defaultValue?: T) => {
+        assertPluginPermission(pluginId, declared, 'events:listen')
+        return pluginStateChannel.get<T>(key, defaultValue)
+      },
+
+      sharedSet: <T = unknown>(key: string, value: T) => {
+        assertPluginPermission(pluginId, declared, 'events:emit')
+        pluginStateChannel.set(key, value)
+      },
+
+      sharedSubscribe: <T = unknown>(
+        key: string,
+        handler: (value: T | undefined) => void,
+        options?: { immediate?: boolean }
+      ) => {
+        assertPluginPermission(pluginId, declared, 'events:listen')
+        return track(pluginStateChannel.subscribe<T>(key, handler, options))
+      },
+    },
+
+    services: {
+      provide: <TArgs = unknown, TResult = unknown>(
+        serviceName: string,
+        handler: (args: TArgs) => TResult | Promise<TResult>
+      ) => {
+        assertPluginPermission(pluginId, declared, 'services:provide')
+        return track(
+          pluginServiceRegistry.provide(
+            pluginId,
+            serviceName,
+            handler as (args: unknown) => unknown | Promise<unknown>
+          )
+        )
+      },
+
+      call: <TArgs = unknown, TResult = unknown>(
+        serviceName: string,
+        args?: TArgs
+      ) => {
+        assertPluginPermission(pluginId, declared, 'services:call')
+        return pluginServiceRegistry.call<TArgs, TResult>(serviceName, args)
       },
     },
 
