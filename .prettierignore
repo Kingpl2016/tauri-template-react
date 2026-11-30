@@ -17,7 +17,7 @@ vite.config.ts
 # Generated files
 package-lock.json
 .git/
-src/lib/bindings.ts
+src/core/tauri/bindings.ts
 
 # Logs
 *.log

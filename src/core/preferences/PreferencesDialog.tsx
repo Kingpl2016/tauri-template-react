@@ -51,6 +51,53 @@ const builtinPanes = [
   },
 ]
 
+function PreferenceNavList({
+  items,
+  activeId,
+  getTitle,
+  onSelect,
+}: {
+  items: readonly {
+    id: string
+    icon: typeof Settings
+    pluginId?: string
+    labelKey?: string
+    label?: string
+  }[]
+  activeId?: string
+  getTitle: (pane?: {
+    pluginId?: string
+    labelKey?: string
+    label?: string
+  }) => string
+  onSelect: (id: string) => void
+}) {
+  return (
+    <>
+      {items.map(item => {
+        const Icon = item.icon
+        const isActive = activeId === item.id
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onSelect(item.id)}
+            className={cn(
+              'flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors',
+              isActive
+                ? 'bg-brand-soft font-medium text-brand'
+                : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
+            )}
+          >
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{getTitle(item)}</span>
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
 export function PreferencesDialog() {
   const { t } = useTranslation()
   const [searchQuery, setSearchQuery] = useState('')
@@ -128,26 +175,12 @@ export function PreferencesDialog() {
             aria-label={t('preferences.title')}
             className="flex gap-1 overflow-x-auto md:flex-col md:overflow-x-visible md:overflow-y-auto"
           >
-            {filteredBuiltins.map(item => {
-              const Icon = item.icon
-              const isActive = currentPane?.id === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setPreferencesTab(item.id)}
-                  className={cn(
-                    'flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors',
-                    isActive
-                      ? 'bg-brand-soft font-medium text-brand'
-                      : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{getPaneTitle(item)}</span>
-                </button>
-              )
-            })}
+            <PreferenceNavList
+              items={filteredBuiltins}
+              activeId={currentPane?.id}
+              getTitle={getPaneTitle}
+              onSelect={setPreferencesTab}
+            />
 
             {filteredPlugins.length > 0 && (
               <>
@@ -158,26 +191,12 @@ export function PreferencesDialog() {
               </>
             )}
 
-            {filteredPlugins.map(item => {
-              const Icon = item.icon
-              const isActive = currentPane?.id === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setPreferencesTab(item.id)}
-                  className={cn(
-                    'flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors',
-                    isActive
-                      ? 'bg-brand-soft font-medium text-brand'
-                      : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{getPaneTitle(item)}</span>
-                </button>
-              )
-            })}
+            <PreferenceNavList
+              items={filteredPlugins}
+              activeId={currentPane?.id}
+              getTitle={getPaneTitle}
+              onSelect={setPreferencesTab}
+            />
 
             {filteredBuiltins.length === 0 && filteredPlugins.length === 0 && (
               <div className="px-2 py-3 text-[11px] text-muted-foreground">

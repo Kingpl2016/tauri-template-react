@@ -1,5 +1,9 @@
 import { Sparkles } from 'lucide-react'
-import { definePlugin, type PluginPageViewProps } from '@app/plugin'
+import {
+  definePlugin,
+  type PluginApp,
+  type PluginPageViewProps,
+} from '@app/plugin'
 import en from './locales/en.json'
 import zh from './locales/zh.json'
 import { listEnabledModels, resolveModelTarget } from './services/model-catalog'
@@ -27,6 +31,22 @@ interface StructuredArgs {
   system?: string
   role?: AiModelRole
   modelRef?: AiModelRef
+}
+
+async function resolveServiceTarget(
+  app: PluginApp,
+  args: { role?: AiModelRole; modelRef?: AiModelRef }
+) {
+  await useAiStore.getState().hydrate(app)
+  const { config } = useAiStore.getState()
+  const target = resolveModelTarget(
+    config,
+    args.modelRef ?? args.role ?? 'serviceDefault'
+  )
+  if (!target) {
+    throw new Error('No enabled AI model configured')
+  }
+  return target
 }
 
 export default definePlugin(app => {
@@ -143,15 +163,7 @@ export default definePlugin(app => {
   app.services.provide<CompleteArgs, string>(
     'ai:complete',
     async args => {
-      await useAiStore.getState().hydrate(app)
-      const { config } = useAiStore.getState()
-      const target = resolveModelTarget(
-        config,
-        args.modelRef ?? args.role ?? 'serviceDefault'
-      )
-      if (!target) {
-        throw new Error('No enabled AI model configured')
-      }
+      const target = await resolveServiceTarget(app, args)
       const { runSimpleCompletion } = await import('./services/ai-client')
       return runSimpleCompletion(
         target.provider,
@@ -182,15 +194,7 @@ export default definePlugin(app => {
   app.services.provide<StructuredArgs, unknown>(
     'ai:structured',
     async args => {
-      await useAiStore.getState().hydrate(app)
-      const { config } = useAiStore.getState()
-      const target = resolveModelTarget(
-        config,
-        args.modelRef ?? args.role ?? 'serviceDefault'
-      )
-      if (!target) {
-        throw new Error('No enabled AI model configured')
-      }
+      const target = await resolveServiceTarget(app, args)
       const { runStructuredCompletion } = await import('./services/ai-client')
       return runStructuredCompletion(
         target.provider,

@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { resolvePluginText } from '@/core/i18n'
 import type { AppCommand, CommandContext } from './types'
 
 const commandRegistry = new Map<string, AppCommand>()
@@ -49,32 +50,9 @@ export function unregisterCommands(commandIds: string[]): void {
   }
 }
 
-function translateWithOptionalPlugin(
-  t: TFunction,
-  key: string,
-  pluginId?: string
-): string | null {
-  if (pluginId) {
-    const namespacedKey = `${pluginId}:${key}`
-    const namespaced = t(namespacedKey)
-    if (namespaced && namespaced !== namespacedKey && namespaced !== key) {
-      return namespaced
-    }
-  }
-  const translated = t(key)
-  if (translated && translated !== key) {
-    return translated
-  }
-  return null
-}
-
 export function getCommandLabel(cmd: AppCommand, t?: TFunction): string {
   if (cmd.labelKey && t) {
-    const translated = translateWithOptionalPlugin(
-      t,
-      cmd.labelKey,
-      cmd.pluginId
-    )
+    const translated = resolvePluginText(t, cmd.pluginId, cmd.labelKey, '')
     if (translated) return translated
   }
   return cmd.label ?? cmd.labelKey
@@ -82,10 +60,11 @@ export function getCommandLabel(cmd: AppCommand, t?: TFunction): string {
 
 export function getCommandDescription(cmd: AppCommand, t?: TFunction): string {
   if (cmd.descriptionKey && t) {
-    const translated = translateWithOptionalPlugin(
+    const translated = resolvePluginText(
       t,
+      cmd.pluginId,
       cmd.descriptionKey,
-      cmd.pluginId
+      ''
     )
     if (translated) return translated
   }

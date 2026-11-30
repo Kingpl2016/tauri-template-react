@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react'
 import { LayoutGrid, Puzzle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { resolvePluginText } from '@/core/i18n'
-import { cn } from '@/shared/lib/utils'
-import { useUIStore, type ActivitySection } from '@/core/store/ui-store'
 import { usePluginStore } from '@/core/plugin-runtime'
+import { useUIStore, type ActivitySection } from '@/core/store/ui-store'
+import { cn } from '@/shared/lib/utils'
 import { SidebarUtilityActions } from './SidebarUtilityActions'
 
 interface RailItem {
@@ -16,6 +17,50 @@ const RAIL_ITEMS: readonly RailItem[] = [
   { id: 'workspace', labelKey: 'rail.workspace', icon: LayoutGrid },
   { id: 'plugins', labelKey: 'rail.plugins', icon: Puzzle },
 ] as const
+
+function ActivityRailButton({
+  label,
+  isActive,
+  isHorizontal,
+  side,
+  onClick,
+  children,
+}: {
+  label: string
+  isActive: boolean
+  isHorizontal: boolean
+  side: 'left' | 'right'
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      aria-pressed={isActive}
+      className={cn(
+        'relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
+        isActive
+          ? 'bg-brand-soft text-brand'
+          : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
+      )}
+    >
+      {isActive && !isHorizontal && (
+        <span
+          className={cn(
+            'absolute top-1.5 bottom-1.5 w-0.5 bg-brand',
+            side === 'left'
+              ? '-left-2 rounded-r-full'
+              : '-right-2 rounded-l-full'
+          )}
+        />
+      )}
+      {children}
+    </button>
+  )
+}
 
 export function ActivityRail({
   className,
@@ -72,35 +117,19 @@ export function ActivityRail({
           const label = t(item.labelKey)
 
           return (
-            <button
+            <ActivityRailButton
               key={item.id}
-              type="button"
+              label={label}
+              isActive={isActive}
+              isHorizontal={isHorizontal}
+              side={side}
               onClick={() => handleSelectSection(item.id)}
-              title={label}
-              aria-label={label}
-              aria-pressed={isActive}
-              className={cn(
-                'relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
-                isActive
-                  ? 'bg-brand-soft text-brand'
-                  : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
-              )}
             >
-              {isActive && !isHorizontal && (
-                <span
-                  className={cn(
-                    'absolute top-1.5 bottom-1.5 w-0.5 bg-brand',
-                    side === 'left'
-                      ? '-left-2 rounded-r-full'
-                      : '-right-2 rounded-l-full'
-                  )}
-                />
-              )}
               <Icon className="h-4 w-4" />
               {item.id === 'plugins' && pluginCount > 0 && (
                 <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-brand" />
               )}
-            </button>
+            </ActivityRailButton>
           )
         })}
 
@@ -125,30 +154,14 @@ export function ActivityRail({
           )
 
           return (
-            <button
+            <ActivityRailButton
               key={item.key}
-              type="button"
+              label={itemLabel}
+              isActive={isActive}
+              isHorizontal={isHorizontal}
+              side={side}
               onClick={item.onActivate}
-              title={itemLabel}
-              aria-label={itemLabel}
-              aria-pressed={isActive}
-              className={cn(
-                'relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
-                isActive
-                  ? 'bg-brand-soft text-brand'
-                  : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
-              )}
             >
-              {isActive && !isHorizontal && (
-                <span
-                  className={cn(
-                    'absolute top-1.5 bottom-1.5 w-0.5 bg-brand',
-                    side === 'left'
-                      ? '-left-2 rounded-r-full'
-                      : '-right-2 rounded-l-full'
-                  )}
-                />
-              )}
               {Icon ? (
                 <Icon className="h-4 w-4" />
               ) : (
@@ -161,7 +174,7 @@ export function ActivityRail({
                   {item.badge}
                 </span>
               )}
-            </button>
+            </ActivityRailButton>
           )
         })}
       </div>

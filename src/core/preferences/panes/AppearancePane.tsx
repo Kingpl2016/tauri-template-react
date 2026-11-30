@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { SegmentedRadioGroup } from '@/shared/components/SegmentedRadioGroup'
 import { cn } from '@/shared/lib/utils'
 import { useTheme } from '@/core/hooks/use-theme'
 import {
@@ -158,35 +159,13 @@ export function AppearancePane() {
           label={t('preferences.appearance.colorTheme')}
           description={t('preferences.appearance.colorThemeDescription')}
         >
-          <div
-            role="radiogroup"
-            aria-label={t('preferences.appearance.colorTheme')}
-            className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5"
-          >
-            {themeOptions.map(opt => {
-              const Icon = opt.icon
-              const active = theme === opt.value
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  disabled={savePreferences.isPending}
-                  onClick={() => handleThemeChange(opt.value)}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-all',
-                    active
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <Icon className="h-3 w-3" />
-                  <span>{opt.label}</span>
-                </button>
-              )
-            })}
-          </div>
+          <SegmentedRadioGroup
+            ariaLabel={t('preferences.appearance.colorTheme')}
+            value={theme}
+            options={themeOptions}
+            disabled={savePreferences.isPending}
+            onChange={handleThemeChange}
+          />
         </SettingsRow>
 
         <SettingsRow
@@ -255,66 +234,24 @@ export function AppearancePane() {
           label={t('preferences.appearance.canvasStyle')}
           description={t('preferences.appearance.canvasStyleDescription')}
         >
-          <div
-            role="radiogroup"
-            aria-label={t('preferences.appearance.canvasStyle')}
-            className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5"
-          >
-            {canvasOptions.map(opt => {
-              const Icon = opt.icon
-              const active = canvasStyle === opt.value
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => handleCanvasStyleChange(opt.value)}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-all',
-                    active
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <Icon className="h-3 w-3" />
-                  <span>{opt.label}</span>
-                </button>
-              )
-            })}
-          </div>
+          <SegmentedRadioGroup
+            ariaLabel={t('preferences.appearance.canvasStyle')}
+            value={canvasStyle}
+            options={canvasOptions}
+            onChange={handleCanvasStyleChange}
+          />
         </SettingsRow>
 
         <SettingsRow
           label={t('preferences.appearance.density')}
           description={t('preferences.appearance.densityDescription')}
         >
-          <div
-            role="radiogroup"
-            aria-label={t('preferences.appearance.density')}
-            className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5"
-          >
-            {densityOptions.map(opt => {
-              const active = uiDensity === opt.value
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => handleDensityChange(opt.value)}
-                  className={cn(
-                    'rounded-md px-2.5 py-1 text-xs transition-all',
-                    active
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {opt.label}
-                </button>
-              )
-            })}
-          </div>
+          <SegmentedRadioGroup
+            ariaLabel={t('preferences.appearance.density')}
+            value={uiDensity}
+            options={densityOptions}
+            onChange={handleDensityChange}
+          />
         </SettingsRow>
 
         <SettingsRow

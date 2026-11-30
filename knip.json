@@ -4,7 +4,7 @@
   "ignore": [
     "src/components/ui/**",
     "**/index.ts",
-    "src/shared/lib/platform-strings.ts"
+    "src/shared/hooks/use-mobile.ts"
   ],
   "ignoreDependencies": [
     "@tauri-apps/*",

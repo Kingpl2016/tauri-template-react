@@ -9,9 +9,6 @@ export { commands } from './bindings'
 export type {
   AppPathsInfo,
   AppPreferences,
-  ExternalPluginManifest,
-  ExternalPluginMeta,
   RecoveryError,
-  SkillFileEntry,
   Value as JsonValue,
 } from './bindings'

@@ -107,35 +107,3 @@ export function TitleBarRightActions() {
     </div>
   )
 }
-
-interface TitleBarTitleProps {
-  title?: string
-}
-
-/**
- * Centered title for the title bar (kept for custom title bar compositions).
- */
-export function TitleBarTitle({ title }: TitleBarTitleProps) {
-  const { t } = useTranslation()
-  return (
-    <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-      <span className="text-sm font-medium text-foreground/80">
-        {title ?? t('app.name')}
-      </span>
-    </div>
-  )
-}
-
-/**
- * Combined toolbar content for simple layouts.
- */
-export function TitleBarContent({ title }: TitleBarTitleProps) {
-  const { t } = useTranslation()
-  return (
-    <>
-      <TitleBarLeftActions title={title ?? t('app.name')} />
-      <TitleBarCommandPill />
-      <TitleBarRightActions />
-    </>
-  )
-}

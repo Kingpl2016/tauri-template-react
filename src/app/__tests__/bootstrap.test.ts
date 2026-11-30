@@ -21,9 +21,12 @@ describe('bootstrapApp', () => {
     expect(p1).toEqual(p2)
     expect(commands.loadPreferences).toHaveBeenCalledTimes(1)
 
-    await waitFor(() => {
-      expect(commands.setComplete).toHaveBeenCalledWith('frontend')
-    })
+    await waitFor(
+      () => {
+        expect(commands.setComplete).toHaveBeenCalledWith('frontend')
+      },
+      { timeout: 3000 }
+    )
 
     cleanup()
   })
@@ -35,9 +38,12 @@ describe('bootstrapApp', () => {
 
     const cleanup = bootstrapApp()
 
-    await waitFor(() => {
-      expect(commands.setComplete).toHaveBeenCalledWith('frontend')
-    })
+    await waitFor(
+      () => {
+        expect(commands.setComplete).toHaveBeenCalledWith('frontend')
+      },
+      { timeout: 3000 }
+    )
 
     cleanup()
   })

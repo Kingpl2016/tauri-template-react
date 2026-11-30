@@ -1,11 +1,5 @@
 import { useState } from 'react'
-import {
-  ChevronDown,
-  LayoutPanelLeft,
-  Plus,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react'
+import { ChevronDown, LayoutPanelLeft, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type {
   ActivityBarPosition,
@@ -13,22 +7,57 @@ import type {
   LeftNavMode,
   PrimarySideBarPosition,
 } from '@/core/plugin-api'
-import { BUILTIN_LAYOUT_PRESETS } from '@/core/layout/layout-presets'
-import { useUIStore } from '@/core/store/ui-store'
+import { useUIStore, type CanvasStyle } from '@/core/store/ui-store'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import {
+  SegmentedRadioGroup,
+  type SegmentedOption,
+} from '@/shared/components/SegmentedRadioGroup'
 import { cn } from '@/shared/lib/utils'
+import { LayoutPresetSection } from './LayoutPresetSection'
+
+function LayoutOptionRow<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+}: {
+  label: string
+  value: T
+  options: readonly SegmentedOption<T>[]
+  onChange: (next: T) => void
+  disabled?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        'flex items-center justify-between gap-2',
+        disabled && 'pointer-events-none opacity-45'
+      )}
+    >
+      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <SegmentedRadioGroup
+        ariaLabel={label}
+        value={value}
+        options={options}
+        disabled={disabled}
+        onChange={onChange}
+        className="rounded-md"
+        itemClassName="rounded px-1.5 py-0.5 text-[11px]"
+      />
+    </div>
+  )
+}
 
 export function WorkspaceLayoutPopover() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const [savingPreset, setSavingPreset] = useState(false)
-  const [presetName, setPresetName] = useState('')
 
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const leftNavMode = useUIStore(state => state.leftNavMode)
@@ -49,48 +78,37 @@ export function WorkspaceLayoutPopover() {
 
   const hasMovedViews = Object.keys(viewLocations).length > 0
 
-  const handleSavePreset = () => {
-    const trimmed = presetName.trim()
-    if (!trimmed) return
-    useUIStore.getState().saveCustomLayoutPreset(trimmed)
-    setPresetName('')
-    setSavingPreset(false)
-  }
-
-  const leftNavModeOptions: readonly {
-    value: LeftNavMode
-    label: string
-  }[] = [
+  const leftNavModeOptions: readonly SegmentedOption<LeftNavMode>[] = [
     { value: 'dual', label: t('layout.leftNavMode.dual') },
     { value: 'tree', label: t('layout.leftNavMode.tree') },
     { value: 'compact', label: t('layout.leftNavMode.compact') },
   ]
 
-  const activityOptions: readonly {
-    value: ActivityBarPosition
-    label: string
-  }[] = [
+  const activityOptions: readonly SegmentedOption<ActivityBarPosition>[] = [
     { value: 'side', label: t('layout.activityBar.side') },
     { value: 'top', label: t('layout.activityBar.top') },
     { value: 'hidden', label: t('layout.activityBar.hidden') },
   ]
 
-  const primaryPosOptions: readonly {
-    value: PrimarySideBarPosition
-    label: string
-  }[] = [
-    { value: 'left', label: t('layout.position.left') },
-    { value: 'right', label: t('layout.position.right') },
-  ]
+  const primaryPosOptions: readonly SegmentedOption<PrimarySideBarPosition>[] =
+    [
+      { value: 'left', label: t('layout.position.left') },
+      { value: 'right', label: t('layout.position.right') },
+    ]
 
-  const bottomAlignOptions: readonly {
-    value: BottomPanelAlignment
-    label: string
-  }[] = [
+  const bottomAlignOptions: readonly SegmentedOption<BottomPanelAlignment>[] = [
     { value: 'center', label: t('layout.alignment.center') },
     { value: 'justify', label: t('layout.alignment.justify') },
     { value: 'left', label: t('layout.alignment.left') },
     { value: 'right', label: t('layout.alignment.right') },
+  ]
+
+  const canvasStyleOptions: readonly SegmentedOption<CanvasStyle>[] = [
+    {
+      value: 'floating',
+      label: t('preferences.appearance.canvasStyle.floating'),
+    },
+    { value: 'flush', label: t('preferences.appearance.canvasStyle.flush') },
   ]
 
   const visibilityToggles = [
@@ -151,9 +169,8 @@ export function WorkspaceLayoutPopover() {
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-84 max-h-[82vh] overflow-y-auto p-3 text-xs space-y-3"
+        className="max-h-[82vh] w-84 space-y-3 overflow-y-auto p-3 text-xs"
       >
-        {/* Customize Layout */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-foreground">
@@ -169,104 +186,11 @@ export function WorkspaceLayoutPopover() {
             </button>
           </div>
 
-          {/* Layout Presets */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>{t('layout.presets')}</span>
-              <button
-                type="button"
-                onClick={() => setSavingPreset(prev => !prev)}
-                className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] text-brand hover:bg-brand-soft"
-              >
-                <Plus className="h-3 w-3" />
-                <span>{t('layout.savePreset')}</span>
-              </button>
-            </div>
+          <LayoutPresetSection
+            activeLayoutPresetId={activeLayoutPresetId}
+            customLayoutPresets={customLayoutPresets}
+          />
 
-            {savingPreset && (
-              <div className="flex items-center gap-1.5">
-                <Input
-                  value={presetName}
-                  onChange={e => setPresetName(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') handleSavePreset()
-                  }}
-                  placeholder={t('layout.presetNamePlaceholder')}
-                  className="h-7 text-xs"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  className="h-7 px-2 text-xs"
-                  onClick={handleSavePreset}
-                >
-                  {t('common.save')}
-                </Button>
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-1">
-              {BUILTIN_LAYOUT_PRESETS.map(preset => {
-                const active = activeLayoutPresetId === preset.id
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() =>
-                      useUIStore.getState().applyLayoutPreset(preset.id)
-                    }
-                    className={cn(
-                      'rounded-md border px-2 py-1 text-[11px] transition-colors',
-                      active
-                        ? 'border-brand/30 bg-brand-soft font-medium text-brand'
-                        : 'border-border/70 text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
-                    )}
-                  >
-                    {preset.name}
-                  </button>
-                )
-              })}
-
-              {customLayoutPresets.map(preset => {
-                const active = activeLayoutPresetId === preset.id
-                return (
-                  <div
-                    key={preset.id}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px]',
-                      active
-                        ? 'border-brand/30 bg-brand-soft font-medium text-brand'
-                        : 'border-border/70 text-muted-foreground'
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        useUIStore.getState().applyLayoutPreset(preset.id)
-                      }
-                      className="hover:text-foreground"
-                    >
-                      {preset.name}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${t('common.delete')} ${preset.name}`}
-                      onClick={() =>
-                        useUIStore
-                          .getState()
-                          .deleteCustomLayoutPreset(preset.id)
-                      }
-                      className="opacity-60 hover:text-destructive hover:opacity-100"
-                    >
-                      <Trash2 className="h-2.5 w-2.5" />
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Visibility Toggles */}
           <div className="grid grid-cols-2 gap-1.5">
             {visibilityToggles.map(item => (
               <button
@@ -288,139 +212,45 @@ export function WorkspaceLayoutPopover() {
             ))}
           </div>
 
-          {/* Left Navigation Mode */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">
-              {t('layout.leftNavMode')}
-            </span>
-            <div className="inline-flex rounded-md border border-border/70 bg-muted/50 p-0.5">
-              {leftNavModeOptions.map(opt => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() =>
-                    useUIStore.getState().setLeftNavMode(opt.value)
-                  }
-                  className={cn(
-                    'rounded px-1.5 py-0.5 text-[11px] transition-colors',
-                    leftNavMode === opt.value
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <LayoutOptionRow
+            label={t('layout.leftNavMode')}
+            value={leftNavMode}
+            options={leftNavModeOptions}
+            onChange={mode => useUIStore.getState().setLeftNavMode(mode)}
+          />
 
-          {/* Activity Bar Position */}
-          <div
-            className={cn(
-              'flex items-center justify-between gap-2',
-              leftNavMode !== 'dual' && 'pointer-events-none opacity-45'
-            )}
-          >
-            <span className="text-[11px] text-muted-foreground">
-              {t('layout.activityBarLabel')}
-            </span>
-            <div className="inline-flex rounded-md border border-border/70 bg-muted/50 p-0.5">
-              {activityOptions.map(opt => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  disabled={leftNavMode !== 'dual'}
-                  onClick={() =>
-                    useUIStore.getState().setActivityBarPosition(opt.value)
-                  }
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[11px] transition-colors',
-                    activityBarPosition === opt.value
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <LayoutOptionRow
+            label={t('layout.activityBarLabel')}
+            value={activityBarPosition}
+            options={activityOptions}
+            disabled={leftNavMode !== 'dual'}
+            onChange={pos => useUIStore.getState().setActivityBarPosition(pos)}
+          />
 
-          {/* Primary Side Bar Position */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">
-              {t('layout.primarySideBarPosition')}
-            </span>
-            <div className="inline-flex rounded-md border border-border/70 bg-muted/50 p-0.5">
-              {primaryPosOptions.map(opt => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() =>
-                    useUIStore.getState().setPrimarySideBarPosition(opt.value)
-                  }
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[11px] transition-colors',
-                    primarySideBarPosition === opt.value
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <LayoutOptionRow
+            label={t('layout.primarySideBarPosition')}
+            value={primarySideBarPosition}
+            options={primaryPosOptions}
+            onChange={pos =>
+              useUIStore.getState().setPrimarySideBarPosition(pos)
+            }
+          />
 
-          {/* Bottom Panel Alignment */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">
-              {t('layout.bottomPanelAlignment')}
-            </span>
-            <div className="inline-flex rounded-md border border-border/70 bg-muted/50 p-0.5">
-              {bottomAlignOptions.map(opt => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() =>
-                    useUIStore.getState().setBottomPanelAlignment(opt.value)
-                  }
-                  className={cn(
-                    'rounded px-1.5 py-0.5 text-[11px] transition-colors',
-                    bottomPanelAlignment === opt.value
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <LayoutOptionRow
+            label={t('layout.bottomPanelAlignment')}
+            value={bottomPanelAlignment}
+            options={bottomAlignOptions}
+            onChange={align =>
+              useUIStore.getState().setBottomPanelAlignment(align)
+            }
+          />
 
-          {/* Canvas Style */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">
-              {t('preferences.appearance.canvasStyle')}
-            </span>
-            <div className="inline-flex rounded-md border border-border/70 bg-muted/50 p-0.5">
-              {(['floating', 'flush'] as const).map(style => (
-                <button
-                  key={style}
-                  type="button"
-                  onClick={() => useUIStore.getState().setCanvasStyle(style)}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[11px] transition-colors',
-                    canvasStyle === style
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {t(`preferences.appearance.canvasStyle.${style}`)}
-                </button>
-              ))}
-            </div>
-          </div>
+          <LayoutOptionRow
+            label={t('preferences.appearance.canvasStyle')}
+            value={canvasStyle}
+            options={canvasStyleOptions}
+            onChange={style => useUIStore.getState().setCanvasStyle(style)}
+          />
 
           {hasMovedViews && (
             <button

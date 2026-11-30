@@ -1,23 +1,16 @@
 import { useState } from 'react'
 import {
   AppWindow,
-  Check,
   ChevronDown,
   Columns2,
-  CopyPlus,
   ListCollapse,
-  PanelBottom,
-  PanelLeft,
   PanelRight,
   PanelRightOpen,
-  PictureInPicture2,
-  Puzzle,
   Rows2,
   X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { RightDockMode } from '@/core/plugin-api'
-import { resolvePluginText } from '@/core/i18n'
 import { usePluginStore } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
 import { Button } from '@/components/ui/button'
@@ -28,6 +21,7 @@ import {
 } from '@/components/ui/popover'
 import { cn } from '@/shared/lib/utils'
 import { buildAllDockItems, useZoneCatalog } from '../view-routing'
+import { MovedPanelRow, RightPanelItemRow } from './RightPanelRows'
 
 const RIGHT_PANEL_MODES: readonly {
   mode: RightDockMode
@@ -142,9 +136,8 @@ export function RightPanelsPopover() {
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-84 max-h-[80vh] space-y-3 overflow-y-auto p-3 text-xs"
+        className="max-h-[80vh] w-84 space-y-3 overflow-y-auto p-3 text-xs"
       >
-        {/* Header */}
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-foreground">
             {t('layout.rightPanelsTitle')}
@@ -161,7 +154,6 @@ export function RightPanelsPopover() {
           )}
         </div>
 
-        {/* Panel Form / Mode Selector */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
             <span>{t('layout.rightDockMode')}</span>
@@ -205,132 +197,25 @@ export function RightPanelsPopover() {
           </div>
         </div>
 
-        {/* Right-zone Panels Multi-select + Actions */}
         {rightCatalog.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border/70 px-2.5 py-2 text-[11px] text-muted-foreground">
             {t('layout.noRightPanels')}
           </div>
         ) : (
           <div className="space-y-1.5">
-            {rightCatalog.map(item => {
-              const checked = openRightKeys.has(item.key)
-              const isFloating = floatingModalPageKeys.includes(item.key)
-              const count = instanceCounts.get(item.key) ?? 0
-              const Icon = item.icon ?? Puzzle
-              const title =
-                item.isBuiltin && item.titleKey
-                  ? t(item.titleKey)
-                  : resolvePluginText(
-                      t,
-                      item.pluginId,
-                      item.titleKey,
-                      item.title
-                    )
-
-              return (
-                <div
-                  key={item.key}
-                  className={cn(
-                    'flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 transition-colors',
-                    checked
-                      ? 'border-brand/30 bg-brand-soft/60 text-foreground'
-                      : 'border-border/60 bg-canvas/50 text-foreground hover:bg-accent/50'
-                  )}
-                >
-                  <button
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={checked}
-                    onClick={() =>
-                      useUIStore.getState().toggleRightPaneByKey(item.key)
-                    }
-                    className="flex min-w-0 flex-1 items-center gap-2 text-start"
-                  >
-                    <span
-                      className={cn(
-                        'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors',
-                        checked
-                          ? 'border-brand bg-brand text-brand-foreground'
-                          : 'border-border/80 bg-transparent'
-                      )}
-                    >
-                      {checked && <Check className="h-3 w-3" />}
-                    </span>
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-brand" />
-                    <span className="truncate font-medium">{title}</span>
-                    {count > 1 && (
-                      <span className="shrink-0 rounded bg-brand-soft px-1 font-mono text-[10px] text-brand">
-                        ×{count}
-                      </span>
-                    )}
-                  </button>
-
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    {item.allowMultiple && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          useUIStore.getState().openRightPane(item.key, {
-                            split: true,
-                            duplicate: true,
-                          })
-                        }
-                        title={t('dock.duplicatePane')}
-                        aria-label={`${t('dock.duplicatePane')} ${title}`}
-                        className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
-                      >
-                        <CopyPlus className="h-3 w-3" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        useUIStore.getState().toggleFloatingPane(item.key)
-                        setOpen(false)
-                      }}
-                      title={t('dock.popoutPane')}
-                      aria-label={`${t('dock.popoutPane')} ${title}`}
-                      className={cn(
-                        'flex h-6 w-6 items-center justify-center rounded transition-colors hover:bg-foreground/8 hover:text-foreground',
-                        isFloating ? 'text-brand' : 'text-muted-foreground'
-                      )}
-                    >
-                      <PictureInPicture2 className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        useUIStore
-                          .getState()
-                          .moveViewToZone(item.key, 'bottom-panel')
-                      }
-                      title={t('layout.moveToBottomPanel')}
-                      aria-label={`${t('layout.moveToBottomPanel')} ${title}`}
-                      className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
-                    >
-                      <PanelBottom className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        useUIStore
-                          .getState()
-                          .moveViewToZone(item.key, 'left-sidebar')
-                      }
-                      title={t('layout.moveToPrimarySidebar')}
-                      aria-label={`${t('layout.moveToPrimarySidebar')} ${title}`}
-                      className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
-                    >
-                      <PanelLeft className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
+            {rightCatalog.map(item => (
+              <RightPanelItemRow
+                key={item.key}
+                item={item}
+                checked={openRightKeys.has(item.key)}
+                isFloating={floatingModalPageKeys.includes(item.key)}
+                instanceCount={instanceCounts.get(item.key) ?? 0}
+                onClosePopover={() => setOpen(false)}
+              />
+            ))}
           </div>
         )}
 
-        {/* Moved-away Views Section */}
         {movedAwayItems.length > 0 && (
           <>
             <div className="h-px bg-border/60" />
@@ -338,66 +223,13 @@ export function RightPanelsPopover() {
               <div className="text-[11px] font-medium text-muted-foreground">
                 {t('panels.movedElsewhere')}
               </div>
-              {movedAwayItems.map(item => {
-                const Icon = item.icon ?? Puzzle
-                const title =
-                  item.isBuiltin && item.titleKey
-                    ? t(item.titleKey)
-                    : resolvePluginText(
-                        t,
-                        item.pluginId,
-                        item.titleKey,
-                        item.title
-                      )
-                const zoneLabel =
-                  item.currentZone === 'bottom-panel'
-                    ? t('layout.moveToBottomPanel')
-                    : t('layout.moveToPrimarySidebar')
-
-                return (
-                  <div
-                    key={item.key}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/30 px-2 py-1.5"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      <span className="truncate font-medium text-foreground">
-                        {title}
-                      </span>
-                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                        {zoneLabel}
-                      </span>
-                    </span>
-                    <div className="flex shrink-0 items-center gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          useUIStore.getState().openFloatingPane(item.key)
-                          setOpen(false)
-                        }}
-                        title={t('dock.popoutPane')}
-                        aria-label={`${t('dock.popoutPane')} ${title}`}
-                        className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-                      >
-                        <PictureInPicture2 className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          useUIStore
-                            .getState()
-                            .moveViewToZone(item.key, 'right-sidebar')
-                        }
-                        title={t('dock.dockBackRight')}
-                        aria-label={`${t('dock.dockBackRight')} ${title}`}
-                        className="flex h-6 w-6 items-center justify-center rounded text-brand hover:bg-brand-soft"
-                      >
-                        <PanelRight className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
+              {movedAwayItems.map(item => (
+                <MovedPanelRow
+                  key={item.key}
+                  item={item}
+                  onClosePopover={() => setOpen(false)}
+                />
+              ))}
             </div>
           </>
         )}

@@ -4,10 +4,8 @@ export { TitleBar } from './TitleBar'
 // Shared content components
 export {
   TitleBarCommandPill,
-  TitleBarContent,
   TitleBarLeftActions,
   TitleBarRightActions,
-  TitleBarTitle,
 } from './TitleBarContent'
 
 // Platform-specific components (generally not needed externally)

@@ -1,12 +1,6 @@
 import type { ReactNode } from 'react'
 import { Label } from '@/components/ui/label'
 
-interface SettingsFieldProps {
-  label: string
-  children: ReactNode
-  description?: string
-}
-
 interface SettingsRowProps {
   label: string
   description?: string
@@ -36,24 +30,6 @@ export function SettingsRow({
         )}
       </div>
       <div className="shrink-0">{children}</div>
-    </div>
-  )
-}
-
-export function SettingsField({
-  label,
-  children,
-  description,
-}: SettingsFieldProps) {
-  return (
-    <div className="space-y-2 p-3.5">
-      <Label className="text-xs font-medium text-foreground">{label}</Label>
-      {children}
-      {description && (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          {description}
-        </p>
-      )}
     </div>
   )
 }

@@ -39,19 +39,19 @@ A production-ready desktop application template built with **Tauri v2**, **React
 
 ```text
 src/
-├── app/                   # App bootstrap, providers, slot-based window shell, styles
+├── app/                   # App bootstrap, providers, shell (dock/, sidebar/, starter/, titlebar/), styles
 ├── core/
 │   ├── plugin-api/        # Public plugin contracts (@app/plugin)
-│   ├── plugin-runtime/    # Lifecycle, loaders, ErrorBoundary, EventBus, RPC bridge
+│   ├── plugin-runtime/    # Lifecycle, loaders, context/ bridges, plugin-store, ErrorBoundary, EventBus, RPC bridge
 │   ├── commands/          # Reactive command registry & core commands
 │   ├── command-palette/   # Cmd+K launcher
-│   ├── preferences/       # Preferences dialog & built-in panes (General, Appearance, Plugins, Advanced)
-│   ├── store/             # Global UI Zustand store
+│   ├── preferences/       # Preferences dialog & built-in panes (General, Appearance, Plugins, Advanced, About)
+│   ├── store/             # Sliced Zustand UI store (ui-store.ts + ui/slices/)
 │   ├── i18n/              # i18next config & language init
 │   └── tauri/             # Generated bindings, logger, menu, notifications, recovery
-├── plugins/               # Auto-discovered built-in micro-plugins
-├── shared/                # Domain-agnostic hooks, helpers, and Vitest setup
-└── components/ui/         # shadcn/ui primitives
+├── plugins/               # Auto-discovered built-in micro-plugins (ai-assistant/, personalization/)
+├── shared/                # Domain-agnostic components (SegmentedRadioGroup), hooks, helpers, Vitest setup
+└── components/ui/         # shadcn/ui primitives (React 19 ref props & use())
 
 src-tauri/src/
 ├── commands/              # Tauri commands (preferences, notifications, recovery, plugins)
@@ -77,6 +77,8 @@ In development, runtime folders (`plugins/`, `config/`, `data/`, `logs/`) are cr
 npm run dev            # Frontend dev server only
 npm run tauri dev      # Full Tauri desktop app
 npm run test:run       # Run frontend unit/component tests
+npm run knip           # Check unused files, exports, and dependencies
+npm run jscpd          # Check code duplication (0% threshold)
 npm run check:all      # Full quality gate (TS, ESLint, ast-grep, Prettier, Rust, tests)
 ```
 

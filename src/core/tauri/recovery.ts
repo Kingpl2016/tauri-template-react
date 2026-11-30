@@ -75,28 +75,6 @@ function isRecoveryError(error: unknown): error is RecoveryError {
   return typeof error === 'object' && error !== null && 'type' in error
 }
 
-export async function loadEmergencyData<T = unknown>(
-  filename: string
-): Promise<T | null> {
-  logger.debug('Loading emergency data', { filename })
-
-  try {
-    const data = await commands.loadEmergencyData(filename)
-    logger.info('Emergency data loaded successfully', { filename })
-    return data as T
-  } catch (error) {
-    if (isRecoveryError(error) && error.type === 'FileNotFound') {
-      logger.debug('Recovery file not found', { filename })
-      return null
-    }
-    const message = isRecoveryError(error)
-      ? formatRecoveryError(error)
-      : String(error)
-    logger.error('Failed to load emergency data', { filename, error })
-    throw new Error(message)
-  }
-}
-
 export async function cleanupOldFiles(): Promise<number> {
   logger.debug('Starting recovery file cleanup')
 

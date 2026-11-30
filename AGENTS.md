@@ -9,18 +9,22 @@ This repository is a reusable micro-plugin Tauri v2 + React 19 template with str
 ```text
 src/
 ├── app/                   # Application assembly (bootstrap, providers, window shell, styles)
+│   ├── providers/         # AppProviders, ThemeProvider (batched preference sync), ErrorBoundary
+│   └── shell/             # MainWindow, WorkbenchLayoutGrid, StatusBar, dock/, sidebar/, starter/, titlebar/
 ├── core/
 │   ├── plugin-api/        # Public plugin SDK (@app/plugin)
-│   ├── plugin-runtime/    # PluginManager, loaders, ErrorBoundary, EventBus, RPC bridge
+│   ├── plugin-runtime/    # Lifecycle, loaders, context/ bridges, plugin-store, ErrorBoundary, EventBus, RPC bridge
 │   ├── commands/          # Reactive command registry & core commands
 │   ├── command-palette/   # Cmd+K command palette
-│   ├── preferences/       # PreferencesDialog & built-in panes (incl. PluginsPane)
-│   ├── store/             # Zustand UI store
-│   ├── i18n/              # i18next config & locale init
+│   ├── preferences/       # PreferencesDialog & built-in panes (General, Appearance, Plugins, Advanced, About)
+│   ├── store/             # Sliced Zustand UI store (ui-store.ts + ui/slices/, ui/dock-helpers.ts)
+│   ├── i18n/              # i18next config, resolvePluginText, locale init
 │   └── tauri/             # tauri-specta bindings, menu, logger, notifications, recovery
 ├── plugins/               # Auto-discovered built-in plugins (src/plugins/<name>/index.{ts,tsx})
-├── shared/                # Domain-agnostic hooks, utilities, and test setup
-└── components/ui/         # shadcn/ui primitives
+│   ├── ai-assistant/      # Copilot view, modular settings/ tabs, state/ runner, model & MCP services
+│   └── personalization/   # Theme packs, presets, modular panel/ tabs
+├── shared/                # Domain-agnostic components (SegmentedRadioGroup), hooks, utilities, test setup
+└── components/ui/         # shadcn/ui primitives (React 19 ref props & use())
 
 src-tauri/src/
 ├── commands/              # Tauri commands (preferences, notifications, recovery, plugins)
@@ -97,11 +101,18 @@ const handleAction = () => {
 }
 ```
 
+### React 19 & Modularity Conventions
+
+- **React 19 APIs**: Pass `ref` directly as a prop (no `React.forwardRef`) and prefer `use(Context)` over `useContext`
+- **Component & Store Decomposition**: Split large views by tab/mode into focused modules (e.g., `dock/`, `sidebar/`, `views/settings/`, `views/panel/`) and split large Zustand stores into slices (`src/core/store/ui/slices/`), keeping single files concise
+- **Composition Over Inline Renderers**: Extract reusable components instead of inline `render*` helpers so React Compiler can optimize render boundaries cleanly
+- **Shared UI Primitives**: Place domain-agnostic controls (e.g., `SegmentedRadioGroup`) in `src/shared/components/`
+
 ### Static Analysis
 
 - **React Compiler**: Handles memoization automatically — no manual `useMemo`/`useCallback` needed
 - **ast-grep**: Enforces architecture patterns (e.g., no Zustand destructuring). See `docs/developer/static-analysis.md`
-- **Knip / jscpd**: Run `npm run knip` / `npm run jscpd` for dead-code and duplication checks
+- **Knip / jscpd**: Run `npm run knip` and `npm run jscpd` — keep dead code and duplication at zero (`threshold: 0`)
 
 ### Tauri Command Pattern (`tauri-specta`)
 

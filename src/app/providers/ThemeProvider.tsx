@@ -39,24 +39,27 @@ export function ThemeProvider({
     if (!preferences || hasSyncedPreferences.current) return
     hasSyncedPreferences.current = true
     const ui = useUIStore.getState()
-    if (
-      preferences.canvasStyle === 'floating' ||
-      preferences.canvasStyle === 'flush'
-    ) {
-      ui.setCanvasStyle(preferences.canvasStyle as CanvasStyle)
-    }
-    if (preferences.accentColor) {
-      ui.setAccentColor(preferences.accentColor as AccentColor)
-    }
-    if (preferences.uiDensity) {
-      ui.setUiDensity(preferences.uiDensity as UIDensity)
-    }
-    if (typeof preferences.squareCorners === 'boolean') {
-      ui.setSquareCornersPreference(preferences.squareCorners)
-    }
-    if (typeof preferences.developerMode === 'boolean') {
-      ui.setDeveloperMode(preferences.developerMode)
-    }
+    ui.hydrateAppearanceFromPreferences({
+      canvasStyle:
+        preferences.canvasStyle === 'floating' ||
+        preferences.canvasStyle === 'flush'
+          ? (preferences.canvasStyle as CanvasStyle)
+          : undefined,
+      accentColor: preferences.accentColor
+        ? (preferences.accentColor as AccentColor)
+        : undefined,
+      uiDensity: preferences.uiDensity
+        ? (preferences.uiDensity as UIDensity)
+        : undefined,
+      squareCorners:
+        typeof preferences.squareCorners === 'boolean'
+          ? preferences.squareCorners
+          : undefined,
+      developerMode:
+        typeof preferences.developerMode === 'boolean'
+          ? preferences.developerMode
+          : undefined,
+    })
     if (typeof preferences.notificationsEnabled === 'boolean') {
       setNotificationsEnabled(preferences.notificationsEnabled)
     }

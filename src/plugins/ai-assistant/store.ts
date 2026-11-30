@@ -4,13 +4,11 @@ import type {
   AiConfigFile,
   AiContextItem,
   AiConversation,
-  AiMessage,
   AiModelCapabilities,
   AiModelEntry,
   AiModelRef,
   AiModelRole,
   AiProviderConfig,
-  AiToolCallRecord,
   ApprovalDecision,
   ParsedSkill,
   PendingApprovalRequest,
@@ -21,38 +19,20 @@ import {
   createModelEntry,
   makeModelRef,
   migrateAiConfig,
-  resolveModelTarget,
 } from './services/model-catalog'
 import { loadAllSkills } from './services/skills-manager'
+import { executeChatTurn } from './state/chat-runner'
+import {
+  ACTIVE_CONVERSATION_KEY,
+  CONFIG_FILE_NAME,
+  CONVERSATIONS_STORAGE_KEY,
+  MAX_CONVERSATIONS,
+  createEmptyConversation,
+  makeId,
+  scheduleConversationsSave,
+} from './state/store-helpers'
 
 export { DEFAULT_AI_CONFIG, PROVIDER_PRESET_TEMPLATES }
-
-const CONFIG_FILE_NAME = 'ai'
-const CONVERSATIONS_STORAGE_KEY = 'conversations'
-const ACTIVE_CONVERSATION_KEY = 'activeConversationId'
-const MAX_CONVERSATIONS = 50
-
-function makeId(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-}
-
-function createEmptyConversation(modelRef?: AiModelRef): AiConversation {
-  const now = Date.now()
-  return {
-    id: makeId('conv'),
-    title: '新对话',
-    modelRef,
-    createdAt: now,
-    updatedAt: now,
-    messages: [],
-  }
-}
-
-function deriveTitle(text: string): string {
-  const clean = text.replace(/\s+/g, ' ').trim()
-  if (!clean) return '新对话'
-  return clean.length > 26 ? `${clean.slice(0, 26)}…` : clean
-}
 
 let pluginAppRef: PluginApp | null = null
 let activeAbortController: AbortController | null = null
@@ -61,29 +41,9 @@ const approvalResolvers = new Map<
   (decision: ApprovalDecision) => void
 >()
 const sessionApprovedTools = new Set<string>()
-let persistTimer: number | null = null
 let activeHydratePromise: Promise<void> | null = null
 let configEpoch = 0
 let conversationsEpoch = 0
-
-function scheduleConversationsSave(
-  conversations: AiConversation[],
-  activeId: string
-): void {
-  if (!pluginAppRef) return
-  if (persistTimer !== null) {
-    window.clearTimeout(persistTimer)
-  }
-  const app = pluginAppRef
-  persistTimer = window.setTimeout(() => {
-    persistTimer = null
-    void app.storage.set(
-      CONVERSATIONS_STORAGE_KEY,
-      conversations.slice(0, MAX_CONVERSATIONS)
-    )
-    void app.storage.set(ACTIVE_CONVERSATION_KEY, activeId)
-  }, 250)
-}
 
 interface AiStoreState {
   hydrated: boolean
@@ -361,7 +321,7 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
       const next = state.conversations.map(c =>
         c.id === conversationId ? { ...c, modelRef } : c
       )
-      scheduleConversationsSave(next, state.activeConversationId)
+      scheduleConversationsSave(pluginAppRef, next, state.activeConversationId)
       return { conversations: next }
     })
   },
@@ -378,7 +338,7 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
     const conv = createEmptyConversation(get().config.roles.chat)
     set(state => {
       const next = [conv, ...state.conversations].slice(0, MAX_CONVERSATIONS)
-      scheduleConversationsSave(next, conv.id)
+      scheduleConversationsSave(pluginAppRef, next, conv.id)
       return {
         conversations: next,
         activeConversationId: instanceId ? state.activeConversationId : conv.id,
@@ -401,7 +361,7 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
           },
         }
       }
-      scheduleConversationsSave(state.conversations, id)
+      scheduleConversationsSave(pluginAppRef, state.conversations, id)
       return { activeConversationId: id }
     })
   },
@@ -422,7 +382,7 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
       )) {
         nextInstMap[instId] = convId === id ? nextActive : convId
       }
-      scheduleConversationsSave(nextConvs, nextActive)
+      scheduleConversationsSave(pluginAppRef, nextConvs, nextActive)
       return {
         conversations: nextConvs,
         activeConversationId: nextActive,
@@ -440,7 +400,7 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
           ? { ...c, title: '新对话', messages: [], updatedAt: Date.now() }
           : c
       )
-      scheduleConversationsSave(next, state.activeConversationId)
+      scheduleConversationsSave(pluginAppRef, next, state.activeConversationId)
       return { conversations: next }
     })
   },
@@ -453,7 +413,7 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
       const next = state.conversations.map(c =>
         c.id === id ? { ...c, title: trimmed, updatedAt: Date.now() } : c
       )
-      scheduleConversationsSave(next, state.activeConversationId)
+      scheduleConversationsSave(pluginAppRef, next, state.activeConversationId)
       return { conversations: next }
     })
   },
@@ -550,225 +510,38 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
         ? extraContexts
         : state.attachedContexts
 
-    const userMsg: AiMessage = {
-      id: makeId('msg-u'),
-      role: 'user',
-      content: text,
-      contextChips: contexts.length > 0 ? [...contexts] : undefined,
-      status: 'done',
-      createdAt: Date.now(),
-    }
-
-    const assistantMsgId = makeId('msg-a')
-    const assistantMsg: AiMessage = {
-      id: assistantMsgId,
-      role: 'assistant',
-      content: '',
-      reasoning: '',
-      toolCalls: [],
-      status: 'streaming',
-      createdAt: Date.now(),
-    }
-
-    const resolved = resolveModelTarget(
-      state.config,
-      options?.modelRef ?? conv.modelRef ?? 'chat'
-    )
-    const fallbackProvider = DEFAULT_AI_CONFIG.providers[0] ?? {
-      id: 'mock-demo',
-      name: '内置演示引擎',
-      protocol: 'mock' as const,
-      baseUrl: '',
-      apiKey: '',
-      enabled: true,
-      models: [createModelEntry('mock-copilot-v1', { source: 'preset' })],
-    }
-    const activeProvider = resolved?.provider ?? fallbackProvider
-    const activeModelId =
-      resolved?.model.id ?? activeProvider.models[0]?.id ?? 'mock-copilot-v1'
-    const activeModelRef =
-      resolved?.ref ?? makeModelRef(activeProvider.id, activeModelId)
-
-    const historySnapshot = [...conv.messages, userMsg]
-    const isFirstMessage = conv.messages.length === 0
-    const updatedTitle = isFirstMessage ? deriveTitle(text) : conv.title
-
     conversationsEpoch++
-    set(prev => ({
-      isStreaming: true,
-      warnings: [],
-      attachedContexts: [],
-      conversations: prev.conversations.map(c =>
-        c.id === conv.id
-          ? {
-              ...c,
-              title: updatedTitle,
-              modelRef: activeModelRef,
-              providerId: activeProvider.id,
-              model: activeModelId,
-              updatedAt: Date.now(),
-              messages: [...c.messages, userMsg, assistantMsg],
-            }
-          : c
-      ),
-    }))
-
-    const controller = new AbortController()
-    activeAbortController = controller
-    const reasoningStartedAt = { value: 0 }
-
-    const patchAssistant = (updater: (msg: AiMessage) => AiMessage) => {
-      set(prev => ({
-        conversations: prev.conversations.map(c =>
-          c.id === conv.id
-            ? {
-                ...c,
-                updatedAt: Date.now(),
-                messages: c.messages.map(m =>
-                  m.id === assistantMsgId ? updater(m) : m
-                ),
-              }
-            : c
-        ),
-      }))
-    }
-
-    const upsertToolCall = (record: AiToolCallRecord) => {
-      patchAssistant(msg => {
-        const list = msg.toolCalls ?? []
-        const exists = list.some(t => t.id === record.id)
-        const nextList = exists
-          ? list.map(t => (t.id === record.id ? record : t))
-          : [...list, record]
-        return { ...msg, toolCalls: nextList }
-      })
-    }
-
-    const gateApproval = async (req: {
-      toolCallId: string
-      toolName: string
-      description: string
-      input: unknown
-      source: AiToolCallRecord['source']
-      requiresConfirmation: boolean
-    }): Promise<boolean> => {
-      if (!req.requiresConfirmation || sessionApprovedTools.has(req.toolName)) {
-        return true
-      }
-
-      upsertToolCall({
-        id: req.toolCallId,
-        toolName: req.toolName,
-        displayName: req.description,
-        input: req.input,
-        status: 'pending-approval',
-        source: req.source,
-      })
-
-      const decision = await new Promise<ApprovalDecision>(resolve => {
-        approvalResolvers.set(req.toolCallId, resolve)
-        set(prev => ({
-          pendingApprovals: [
-            ...prev.pendingApprovals,
-            {
-              toolCallId: req.toolCallId,
-              toolName: req.toolName,
-              description: req.description,
-              input: req.input,
-              source: req.source,
-            },
-          ],
-        }))
-      })
-
-      if (decision === 'allow-session') {
-        sessionApprovedTools.add(req.toolName)
-        return true
-      }
-      return decision === 'allow'
-    }
-
-    try {
-      const { runAiTurn, runSimpleCompletion } =
-        await import('./services/ai-client')
-      await runAiTurn({
-        app: pluginAppRef,
-        provider: activeProvider,
-        modelId: activeModelId,
-        config: get().config,
-        skills: get().skills,
-        history: historySnapshot,
-        extraContexts: contexts,
-        signal: controller.signal,
-        gateApproval,
-        reportTool: upsertToolCall,
-        onReasoningDelta: delta => {
-          if (reasoningStartedAt.value === 0) {
-            reasoningStartedAt.value = Date.now()
-          }
-          patchAssistant(msg => ({
-            ...msg,
-            reasoning: (msg.reasoning ?? '') + delta,
-            reasoningDurationMs: Date.now() - reasoningStartedAt.value,
-          }))
+    await executeChatTurn({
+      conv,
+      text,
+      contexts,
+      modelRef: options?.modelRef,
+      bridge: {
+        getConfig: () => get().config,
+        getSkills: () => get().skills,
+        getApp: () => pluginAppRef,
+        sessionApprovedTools,
+        approvalResolvers,
+        setActiveAbortController: ctrl => {
+          activeAbortController = ctrl
         },
-        onTextDelta: delta => {
-          patchAssistant(msg => ({
-            ...msg,
-            content: msg.content + delta,
-          }))
-        },
-        onWarning: warning => {
-          set(prev => ({ warnings: [...prev.warnings, warning] }))
-        },
-        onFinish: usage => {
-          patchAssistant(msg => ({
-            ...msg,
-            status: 'done',
-            usage,
-          }))
-        },
-      })
-
-      // Optional fast-model background title naming on first turn
-      if (isFirstMessage && get().config.autoTitleWithFastModel) {
-        const fastTarget = resolveModelTarget(get().config, 'fast')
-        if (fastTarget && fastTarget.provider.protocol !== 'mock') {
-          void runSimpleCompletion(
-            fastTarget.provider,
-            fastTarget.model.id,
-            `Summarize this user message into a concise 4-10 word title without quotes:\n${text}`,
-            'Return only the title text.'
-          )
-            .then(title => {
-              const cleaned = title.replace(/["'《》「」\r\n]/g, '').trim()
-              if (cleaned) {
-                get().renameConversation(conv.id, cleaned.slice(0, 32))
-              }
-            })
-            .catch(() => {
-              // Silent fallback to derived title
-            })
-        }
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        patchAssistant(msg => ({ ...msg, status: 'aborted' }))
-      } else {
-        const message = error instanceof Error ? error.message : String(error)
-        patchAssistant(msg => ({
-          ...msg,
-          status: 'error',
-          error: message,
-        }))
-      }
-    } finally {
-      if (activeAbortController === controller) {
-        activeAbortController = null
-      }
-      set({ isStreaming: false })
-      scheduleConversationsSave(get().conversations, get().activeConversationId)
-    }
+        isCurrentAbortController: ctrl => activeAbortController === ctrl,
+        updateConversations: updater =>
+          set(prev => ({ conversations: updater(prev.conversations) })),
+        setStreamingState: patch => set(patch),
+        appendWarning: warning =>
+          set(prev => ({ warnings: [...prev.warnings, warning] })),
+        enqueueApproval: req =>
+          set(prev => ({ pendingApprovals: [...prev.pendingApprovals, req] })),
+        renameConversation: (id, title) => get().renameConversation(id, title),
+        persistConversations: () =>
+          scheduleConversationsSave(
+            pluginAppRef,
+            get().conversations,
+            get().activeConversationId
+          ),
+      },
+    })
   },
 
   regenerateLast: async conversationId => {
