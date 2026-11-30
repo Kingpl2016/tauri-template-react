@@ -20,6 +20,7 @@ export const SLOT_NAMES: readonly SlotName[] = [
   'titlebar-right',
   'left-sidebar',
   'right-sidebar',
+  'bottom-panel',
   'main-content',
   'statusbar-left',
   'statusbar-right',
@@ -51,6 +52,7 @@ function createEmptySlots(): Record<SlotName, SlotContribution[]> {
     'titlebar-right': [],
     'left-sidebar': [],
     'right-sidebar': [],
+    'bottom-panel': [],
     'main-content': [],
     'statusbar-left': [],
     'statusbar-right': [],
@@ -62,6 +64,7 @@ function createEmptyPages(): Record<PluginPageTarget, PageContribution[]> {
   return {
     'main-content': [],
     'right-sidebar': [],
+    'bottom-panel': [],
   }
 }
 
@@ -90,6 +93,9 @@ function stripPluginContributions(
   const nextRightPages = state.pages['right-sidebar'].filter(
     page => page.pluginId !== pluginId
   )
+  const nextBottomPages = state.pages['bottom-panel'].filter(
+    page => page.pluginId !== pluginId
+  )
 
   const resolveActiveKey = (
     target: PluginPageTarget,
@@ -116,10 +122,12 @@ function stripPluginContributions(
     pages: {
       'main-content': nextMainPages,
       'right-sidebar': nextRightPages,
+      'bottom-panel': nextBottomPages,
     },
     activePageKeys: {
       'main-content': resolveActiveKey('main-content', nextMainPages),
       'right-sidebar': resolveActiveKey('right-sidebar', nextRightPages),
+      'bottom-panel': resolveActiveKey('bottom-panel', nextBottomPages),
     },
   }
 }
@@ -181,6 +189,7 @@ export const usePluginStore = create<PluginState>()(
       activePageKeys: {
         'main-content': null,
         'right-sidebar': null,
+        'bottom-panel': null,
       },
       appPaths: null,
       commandsVersion: 0,

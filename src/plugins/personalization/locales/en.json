@@ -1,0 +1,41 @@
+{
+  "title": "Personalization",
+  "group": "Personalization",
+  "subtitle": "Live theme, typography & geometry",
+  "colorMode": "Appearance",
+  "modeLight": "Light",
+  "modeDark": "Dark",
+  "modeSystem": "System",
+  "themePacks": "Theme Packs",
+  "customAccent": "Custom Accent Color",
+  "usePackDefault": "Pack Default",
+  "typography": "Typography & Geometry",
+  "uiFont": "Interface Font",
+  "monoFont": "Monospace Font",
+  "fontSize": "Base Font Size",
+  "borderRadius": "Corner Radius",
+  "reducedMotion": "Reduce Motion",
+  "reducedMotionDesc": "Disable non-essential animations and transitions",
+  "layoutPresets": "Quick Layout Presets",
+  "portableConfig": "Portable Config",
+  "exportJson": "Export JSON",
+  "importJson": "Import JSON",
+  "resetDefaults": "Reset Defaults",
+  "importPlaceholder": "Paste personalization JSON here...",
+  "applyImport": "Apply",
+  "cancel": "Cancel",
+  "exportedToast": "Personalization JSON copied to clipboard",
+  "importedToast": "Personalization settings imported",
+  "importErrorToast": "Invalid personalization JSON",
+  "resetToast": "Personalization reset to defaults",
+  "commands": {
+    "toggle": {
+      "label": "Toggle Personalization Panel",
+      "description": "Open or close the right-side Personalization panel"
+    },
+    "reset": {
+      "label": "Reset Personalization",
+      "description": "Restore theme pack, fonts, and geometry to defaults"
+    }
+  }
+}

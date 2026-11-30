@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import type { ImperativePanelGroupHandle } from 'react-resizable-panels'
 import { useTranslation } from 'react-i18next'
 import {
@@ -8,11 +8,10 @@ import {
 } from '@/components/ui/resizable'
 import { TitleBar } from '@/app/shell/titlebar/TitleBar'
 import { ActivityRail } from './ActivityRail'
+import { BottomPanel } from './BottomPanel'
 import { LeftSideBar } from './LeftSideBar'
 import { RightSideBar } from './RightSideBar'
-import { RightDockRail } from './RightDockRail'
 import { MainWindowContent } from './MainWindowContent'
-import { APP_SHELL_CONFIG } from '@/app/app.config'
 import { Toaster } from 'sonner'
 import { useTheme } from '@/core/hooks/use-theme'
 import { usePreferences } from '@/core/services/preferences'
@@ -34,43 +33,64 @@ const LazyPreferencesDialog = lazy(() =>
   }))
 )
 
-/**
- * Layout sizing configuration for resizable panels.
- * All values are percentages of total width.
- * Sidebar defaults + main default must equal 100.
- */
 const LAYOUT = {
-  leftSidebar: { default: 20, min: 14, max: 38 },
-  rightSidebar: { default: 20, min: 15, max: 38 },
-  main: { min: 32 },
+  primarySidebar: { default: 20, min: 14, max: 38 },
+  secondarySidebar: { default: 24, min: 16, max: 42 },
+  main: { min: 30 },
+  bottomPanel: { default: 28, min: 14, max: 65 },
 } as const
 
-// Main content default is calculated to ensure totals sum to 100%
 const MAIN_CONTENT_DEFAULT =
-  100 - LAYOUT.leftSidebar.default - LAYOUT.rightSidebar.default
+  100 - LAYOUT.primarySidebar.default - LAYOUT.secondarySidebar.default
 
 export function MainWindow() {
   const { t, i18n } = useTranslation()
   const { theme } = useTheme()
   const platform = usePlatform()
   const { data: preferences } = usePreferences()
-  const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
+  const horizontalGroupRef = useRef<ImperativePanelGroupHandle>(null)
+  const verticalGroupRef = useRef<ImperativePanelGroupHandle>(null)
+
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
-  const rightDockRailVisible = useUIStore(state => state.rightDockRailVisible)
+  const bottomPanelVisible = useUIStore(state => state.bottomPanelVisible)
+  const bottomPanelMaximized = useUIStore(state => state.bottomPanelMaximized)
+  const bottomPanelAlignment = useUIStore(state => state.bottomPanelAlignment)
+  const activityBarPosition = useUIStore(state => state.activityBarPosition)
+  const primarySideBarPosition = useUIStore(
+    state => state.primarySideBarPosition
+  )
+  const statusBarVisible = useUIStore(state => state.statusBarVisible)
+  const layoutResetVersion = useUIStore(state => state.layoutResetVersion)
   const focusMode = useUIStore(state => state.focusMode)
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const commandPaletteOpen = useUIStore(state => state.commandPaletteOpen)
   const preferencesOpen = useUIStore(state => state.preferencesOpen)
   const pluginCount = usePluginStore(state => Object.keys(state.records).length)
 
-  const showLeftSidebar = leftSidebarVisible && !focusMode
-  const showRightSidebar = rightSidebarVisible && !focusMode
+  const showPrimarySidebar = leftSidebarVisible && !focusMode
+  const showSecondarySidebar = rightSidebarVisible && !focusMode
+  const showBottomPanel = bottomPanelVisible && !focusMode
+  const showSideActivityRail = !focusMode && activityBarPosition === 'side'
+  const showStatusBar = !focusMode && statusBarVisible
   const isFloating = canvasStyle === 'floating' && !focusMode
   const restoreLayout = preferences?.restoreLayout ?? true
+  const isPrimaryLeft = primarySideBarPosition === 'left'
 
-  // Set up global event listeners (keyboard shortcuts, etc.)
   useMainWindowEventListeners()
+
+  useEffect(() => {
+    if (layoutResetVersion === 0) return
+    horizontalGroupRef.current?.setLayout([
+      LAYOUT.primarySidebar.default,
+      MAIN_CONTENT_DEFAULT,
+      LAYOUT.secondarySidebar.default,
+    ])
+    verticalGroupRef.current?.setLayout([
+      100 - LAYOUT.bottomPanel.default,
+      LAYOUT.bottomPanel.default,
+    ])
+  }, [layoutResetVersion])
 
   const handleToggleStatusLanguage = () => {
     const nextLng = i18n.language.startsWith('zh') ? 'en' : 'zh'
@@ -78,72 +98,301 @@ export function MainWindow() {
   }
 
   const handleResetLayout = () => {
-    panelGroupRef.current?.setLayout([
-      LAYOUT.leftSidebar.default,
-      MAIN_CONTENT_DEFAULT,
-      LAYOUT.rightSidebar.default,
-    ])
+    useUIStore.getState().resetWorkbenchLayout()
   }
 
-  return (
-    <div className="flex h-screen w-full flex-col overflow-hidden rounded-[var(--app-corner-radius)] bg-shell text-foreground">
-      <TitleBar />
+  const leftEdgeVisible = isPrimaryLeft
+    ? showPrimarySidebar
+    : showSecondarySidebar
+  const rightEdgeVisible = isPrimaryLeft
+    ? showSecondarySidebar
+    : showPrimarySidebar
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {!focusMode && APP_SHELL_CONFIG.layout.showLeftRail && <ActivityRail />}
+  const leftEdgeContent = isPrimaryLeft ? <LeftSideBar /> : <RightSideBar />
+  const rightEdgeContent = isPrimaryLeft ? <RightSideBar /> : <LeftSideBar />
 
+  const leftEdgeSpec = isPrimaryLeft
+    ? LAYOUT.primarySidebar
+    : LAYOUT.secondarySidebar
+  const rightEdgeSpec = isPrimaryLeft
+    ? LAYOUT.secondarySidebar
+    : LAYOUT.primarySidebar
+
+  const renderMainAndBottom = (
+    topContent: React.ReactNode,
+    saveKey: string
+  ) => {
+    if (!showBottomPanel) {
+      return topContent
+    }
+    if (bottomPanelMaximized) {
+      return <BottomPanel />
+    }
+    return (
+      <ResizablePanelGroup
+        ref={verticalGroupRef}
+        direction="vertical"
+        autoSaveId={restoreLayout ? saveKey : undefined}
+      >
+        <ResizablePanel
+          defaultSize={100 - LAYOUT.bottomPanel.default}
+          minSize={25}
+        >
+          {topContent}
+        </ResizablePanel>
+        <ResizableHandle
+          floating={isFloating}
+          onDoubleClick={handleResetLayout}
+          title={t('shell.resetLayoutHint')}
+        />
+        <ResizablePanel
+          defaultSize={LAYOUT.bottomPanel.default}
+          minSize={LAYOUT.bottomPanel.min}
+          maxSize={LAYOUT.bottomPanel.max}
+        >
+          <BottomPanel />
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    )
+  }
+
+  const renderWorkbenchColumns = () => {
+    // 1. Justify: Bottom panel spans across the entire horizontal workbench
+    if (bottomPanelAlignment === 'justify') {
+      const topRow = (
         <ResizablePanelGroup
-          ref={panelGroupRef}
+          ref={horizontalGroupRef}
           direction="horizontal"
           autoSaveId={restoreLayout ? 'main-window-layout' : undefined}
         >
           <ResizablePanel
-            defaultSize={LAYOUT.leftSidebar.default}
-            minSize={LAYOUT.leftSidebar.min}
-            maxSize={LAYOUT.leftSidebar.max}
-            className={cn(!showLeftSidebar && 'hidden')}
+            defaultSize={leftEdgeSpec.default}
+            minSize={leftEdgeSpec.min}
+            maxSize={leftEdgeSpec.max}
+            className={cn(!leftEdgeVisible && 'hidden')}
           >
-            <LeftSideBar />
+            {leftEdgeContent}
           </ResizablePanel>
-
           <ResizableHandle
             floating={isFloating}
             onDoubleClick={handleResetLayout}
             title={t('shell.resetLayoutHint')}
-            className={cn(!showLeftSidebar && 'hidden')}
+            className={cn(!leftEdgeVisible && 'hidden')}
           />
-
           <ResizablePanel
             defaultSize={MAIN_CONTENT_DEFAULT}
             minSize={LAYOUT.main.min}
           >
             <MainWindowContent />
           </ResizablePanel>
-
           <ResizableHandle
             floating={isFloating}
             onDoubleClick={handleResetLayout}
             title={t('shell.resetLayoutHint')}
-            className={cn(!showRightSidebar && 'hidden')}
+            className={cn(!rightEdgeVisible && 'hidden')}
           />
-
           <ResizablePanel
-            defaultSize={LAYOUT.rightSidebar.default}
-            minSize={LAYOUT.rightSidebar.min}
-            maxSize={LAYOUT.rightSidebar.max}
-            className={cn(!showRightSidebar && 'hidden')}
+            defaultSize={rightEdgeSpec.default}
+            minSize={rightEdgeSpec.min}
+            maxSize={rightEdgeSpec.max}
+            className={cn(!rightEdgeVisible && 'hidden')}
           >
-            <RightSideBar />
+            {rightEdgeContent}
           </ResizablePanel>
         </ResizablePanelGroup>
+      )
+      return renderMainAndBottom(topRow, 'main-window-bottom-justify')
+    }
 
-        {!focusMode &&
-          APP_SHELL_CONFIG.layout.showRightRail &&
-          rightDockRailVisible && <RightDockRail />}
+    // 2. Left alignment: Bottom panel spans under left sidebar + main content
+    if (bottomPanelAlignment === 'left') {
+      const leftAndMain = (
+        <ResizablePanelGroup
+          direction="horizontal"
+          autoSaveId={restoreLayout ? 'main-window-left-align-top' : undefined}
+        >
+          <ResizablePanel
+            defaultSize={leftEdgeSpec.default}
+            minSize={leftEdgeSpec.min}
+            maxSize={leftEdgeSpec.max}
+            className={cn(!leftEdgeVisible && 'hidden')}
+          >
+            {leftEdgeContent}
+          </ResizablePanel>
+          <ResizableHandle
+            floating={isFloating}
+            onDoubleClick={handleResetLayout}
+            title={t('shell.resetLayoutHint')}
+            className={cn(!leftEdgeVisible && 'hidden')}
+          />
+          <ResizablePanel
+            defaultSize={100 - leftEdgeSpec.default}
+            minSize={LAYOUT.main.min}
+          >
+            <MainWindowContent />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      )
+      return (
+        <ResizablePanelGroup
+          ref={horizontalGroupRef}
+          direction="horizontal"
+          autoSaveId={restoreLayout ? 'main-window-left-align' : undefined}
+        >
+          <ResizablePanel
+            defaultSize={100 - rightEdgeSpec.default}
+            minSize={40}
+          >
+            {renderMainAndBottom(leftAndMain, 'main-window-bottom-left')}
+          </ResizablePanel>
+          <ResizableHandle
+            floating={isFloating}
+            onDoubleClick={handleResetLayout}
+            title={t('shell.resetLayoutHint')}
+            className={cn(!rightEdgeVisible && 'hidden')}
+          />
+          <ResizablePanel
+            defaultSize={rightEdgeSpec.default}
+            minSize={rightEdgeSpec.min}
+            maxSize={rightEdgeSpec.max}
+            className={cn(!rightEdgeVisible && 'hidden')}
+          >
+            {rightEdgeContent}
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      )
+    }
+
+    // 3. Right alignment: Bottom panel spans under main content + right sidebar
+    if (bottomPanelAlignment === 'right') {
+      const mainAndRight = (
+        <ResizablePanelGroup
+          direction="horizontal"
+          autoSaveId={restoreLayout ? 'main-window-right-align-top' : undefined}
+        >
+          <ResizablePanel
+            defaultSize={100 - rightEdgeSpec.default}
+            minSize={LAYOUT.main.min}
+          >
+            <MainWindowContent />
+          </ResizablePanel>
+          <ResizableHandle
+            floating={isFloating}
+            onDoubleClick={handleResetLayout}
+            title={t('shell.resetLayoutHint')}
+            className={cn(!rightEdgeVisible && 'hidden')}
+          />
+          <ResizablePanel
+            defaultSize={rightEdgeSpec.default}
+            minSize={rightEdgeSpec.min}
+            maxSize={rightEdgeSpec.max}
+            className={cn(!rightEdgeVisible && 'hidden')}
+          >
+            {rightEdgeContent}
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      )
+      return (
+        <ResizablePanelGroup
+          ref={horizontalGroupRef}
+          direction="horizontal"
+          autoSaveId={restoreLayout ? 'main-window-right-align' : undefined}
+        >
+          <ResizablePanel
+            defaultSize={leftEdgeSpec.default}
+            minSize={leftEdgeSpec.min}
+            maxSize={leftEdgeSpec.max}
+            className={cn(!leftEdgeVisible && 'hidden')}
+          >
+            {leftEdgeContent}
+          </ResizablePanel>
+          <ResizableHandle
+            floating={isFloating}
+            onDoubleClick={handleResetLayout}
+            title={t('shell.resetLayoutHint')}
+            className={cn(!leftEdgeVisible && 'hidden')}
+          />
+          <ResizablePanel defaultSize={100 - leftEdgeSpec.default} minSize={40}>
+            {renderMainAndBottom(mainAndRight, 'main-window-bottom-right')}
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      )
+    }
+
+    // 4. Center alignment (VS Code default): Bottom panel sits between left & right sidebars
+    return (
+      <ResizablePanelGroup
+        ref={horizontalGroupRef}
+        direction="horizontal"
+        autoSaveId={restoreLayout ? 'main-window-layout' : undefined}
+      >
+        <ResizablePanel
+          defaultSize={leftEdgeSpec.default}
+          minSize={leftEdgeSpec.min}
+          maxSize={leftEdgeSpec.max}
+          className={cn(!leftEdgeVisible && 'hidden')}
+        >
+          {leftEdgeContent}
+        </ResizablePanel>
+
+        <ResizableHandle
+          floating={isFloating}
+          onDoubleClick={handleResetLayout}
+          title={t('shell.resetLayoutHint')}
+          className={cn(!leftEdgeVisible && 'hidden')}
+        />
+
+        <ResizablePanel
+          defaultSize={MAIN_CONTENT_DEFAULT}
+          minSize={LAYOUT.main.min}
+        >
+          {renderMainAndBottom(
+            <MainWindowContent />,
+            'main-window-bottom-center'
+          )}
+        </ResizablePanel>
+
+        <ResizableHandle
+          floating={isFloating}
+          onDoubleClick={handleResetLayout}
+          title={t('shell.resetLayoutHint')}
+          className={cn(!rightEdgeVisible && 'hidden')}
+        />
+
+        <ResizablePanel
+          defaultSize={rightEdgeSpec.default}
+          minSize={rightEdgeSpec.min}
+          maxSize={rightEdgeSpec.max}
+          className={cn(!rightEdgeVisible && 'hidden')}
+        >
+          {rightEdgeContent}
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    )
+  }
+
+  return (
+    <div
+      data-primary-sidebar-position={primarySideBarPosition}
+      data-bottom-panel-alignment={bottomPanelAlignment}
+      className="flex h-screen w-full flex-col overflow-hidden rounded-[var(--app-corner-radius)] bg-shell text-foreground"
+    >
+      <TitleBar />
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {showSideActivityRail && isPrimaryLeft && <ActivityRail side="left" />}
+
+        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          {renderWorkbenchColumns()}
+        </div>
+
+        {showSideActivityRail && !isPrimaryLeft && (
+          <ActivityRail side="right" />
+        )}
       </div>
 
       {/* Micro telemetry status bar */}
-      {!focusMode && APP_SHELL_CONFIG.layout.showStatusBar && (
+      {showStatusBar && (
         <footer className="flex h-[26px] shrink-0 items-center justify-between border-t border-border/60 bg-shell px-3 text-[11px] text-muted-foreground select-none">
           <div className="flex items-center gap-2.5">
             <span className="flex items-center gap-1.5">
@@ -167,7 +416,7 @@ export function MainWindow() {
             </button>
             <span className="hidden text-muted-foreground/80 sm:inline">
               {formatShortcut(platform, 'K')} {t('statusbar.commandsHint')} ·{' '}
-              {formatShortcut(platform, '\\')} {t('statusbar.focusHint')}
+              {formatShortcut(platform, 'J')} {t('statusbar.bottomPanelHint')}
             </span>
           </div>
         </footer>

@@ -112,4 +112,28 @@ describe('UIStore', () => {
     setUiDensity('compact')
     expect(useUIStore.getState().uiDensity).toBe('compact')
   })
+
+  it('supports VS Code layout controls and multi-select right panes', () => {
+    const store = useUIStore.getState()
+
+    store.toggleBottomPanel()
+    expect(useUIStore.getState().bottomPanelVisible).toBe(true)
+
+    store.setBottomPanelAlignment('justify')
+    expect(useUIStore.getState().bottomPanelAlignment).toBe('justify')
+
+    store.togglePrimarySideBarPosition()
+    expect(useUIStore.getState().primarySideBarPosition).toBe('right')
+
+    store.cycleActivityBarPosition()
+    expect(useUIStore.getState().activityBarPosition).toBe('top')
+
+    store.toggleRightPaneByKey('personalization:studio')
+    expect(useUIStore.getState().rightSidebarVisible).toBe(true)
+    expect(useUIStore.getState().rightDockPanes).toHaveLength(1)
+
+    store.toggleRightPaneByKey('personalization:studio')
+    expect(useUIStore.getState().rightDockPanes).toHaveLength(0)
+    expect(useUIStore.getState().rightSidebarVisible).toBe(false)
+  })
 })

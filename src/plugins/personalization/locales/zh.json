@@ -1,0 +1,41 @@
+{
+  "title": "个性化设置",
+  "group": "个性化",
+  "subtitle": "实时主题、字体与几何微调",
+  "colorMode": "明暗模式",
+  "modeLight": "浅色",
+  "modeDark": "深色",
+  "modeSystem": "跟随系统",
+  "themePacks": "配色主题包",
+  "customAccent": "自定义主色",
+  "usePackDefault": "跟随主题包",
+  "typography": "排版与几何",
+  "uiFont": "界面字体",
+  "monoFont": "等宽字体",
+  "fontSize": "基础字号",
+  "borderRadius": "圆角半径",
+  "reducedMotion": "减弱动效",
+  "reducedMotionDesc": "关闭非必要过渡与动画效果",
+  "layoutPresets": "快捷布局预设",
+  "portableConfig": "便携配置",
+  "exportJson": "导出 JSON",
+  "importJson": "导入 JSON",
+  "resetDefaults": "恢复默认",
+  "importPlaceholder": "粘贴个性化配置 JSON...",
+  "applyImport": "应用",
+  "cancel": "取消",
+  "exportedToast": "个性化配置 JSON 已复制到剪贴板",
+  "importedToast": "已导入个性化配置",
+  "importErrorToast": "无效的个性化配置 JSON",
+  "resetToast": "已恢复默认个性化设置",
+  "commands": {
+    "toggle": {
+      "label": "打开 / 关闭个性化设置",
+      "description": "从右侧弹出或收起个性化设置面板"
+    },
+    "reset": {
+      "label": "重置个性化设置",
+      "description": "将主题包、主色、字体与圆角恢复默认"
+    }
+  }
+}

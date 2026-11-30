@@ -1,0 +1,24 @@
+{
+  "id": "personalization",
+  "name": "Personalization",
+  "nameI18n": {
+    "zh": "个性化设置",
+    "en": "Personalization"
+  },
+  "version": "1.0.0",
+  "description": "Theme packs, custom accent color, typography, corner radius, motion, and portable JSON import/export",
+  "descriptionI18n": {
+    "zh": "配色主题包、自定义主色、字体字号、圆角、动效与便携 JSON 导入导出",
+    "en": "Theme packs, custom accent color, typography, corner radius, motion, and portable JSON import/export"
+  },
+  "author": "Tauri Studio",
+  "runtime": "builtin",
+  "permissions": [
+    "storage:local",
+    "commands:register",
+    "commands:execute",
+    "notifications:send",
+    "ui:slots",
+    "services:provide"
+  ]
+}

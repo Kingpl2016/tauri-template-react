@@ -10,13 +10,11 @@ export type ShellProfileId =
 export interface ShellLayoutProfile {
   readonly id: ShellProfileId
   readonly showLeftRail: boolean
-  readonly showRightRail: boolean
   readonly rightDockDefaultMode: RightDockMode
   readonly rightDockMaxSplit: number
   readonly showStatusBar: boolean
   readonly defaultCanvasStyle: CanvasStyle
   readonly defaultDensity: UIDensity
-  readonly enableBuiltinInspector: boolean
 }
 
 export const SHELL_PROFILES: Record<ShellProfileId, ShellLayoutProfile> = {
@@ -24,49 +22,41 @@ export const SHELL_PROFILES: Record<ShellProfileId, ShellLayoutProfile> = {
   studio: {
     id: 'studio',
     showLeftRail: true,
-    showRightRail: true,
     rightDockDefaultMode: 'tabs',
-    rightDockMaxSplit: 3,
+    rightDockMaxSplit: 4,
     showStatusBar: true,
     defaultCanvasStyle: 'floating',
     defaultDensity: 'default',
-    enableBuiltinInspector: true,
   },
   /** Flush full-bleed canvas with stacked property inspector (Figma / CAD / 3D style) */
   'design-canvas': {
     id: 'design-canvas',
     showLeftRail: false,
-    showRightRail: true,
     rightDockDefaultMode: 'stack',
-    rightDockMaxSplit: 3,
+    rightDockMaxSplit: 4,
     showStatusBar: true,
     defaultCanvasStyle: 'flush',
     defaultDensity: 'compact',
-    enableBuiltinInspector: true,
   },
   /** High-density multi-panel split console (IDE / Financial / Industrial SCADA style) */
   workbench: {
     id: 'workbench',
     showLeftRail: true,
-    showRightRail: true,
     rightDockDefaultMode: 'split',
-    rightDockMaxSplit: 3,
+    rightDockMaxSplit: 4,
     showStatusBar: true,
     defaultCanvasStyle: 'flush',
     defaultDensity: 'compact',
-    enableBuiltinInspector: true,
   },
   /** Distraction-free utility app shell */
   minimal: {
     id: 'minimal',
     showLeftRail: true,
-    showRightRail: false,
     rightDockDefaultMode: 'tabs',
     rightDockMaxSplit: 2,
     showStatusBar: false,
     defaultCanvasStyle: 'floating',
     defaultDensity: 'comfortable',
-    enableBuiltinInspector: false,
   },
 }
 

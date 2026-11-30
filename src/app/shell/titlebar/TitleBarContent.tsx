@@ -7,13 +7,12 @@ import { formatShortcut } from '@/shared/lib/platform-strings'
 import { useUIStore } from '@/core/store/ui-store'
 import { PluginSlot } from '@/core/plugin-runtime'
 import { ShortcutsPopover } from './ShortcutsPopover'
+import { WorkspaceLayoutPopover } from './WorkspaceLayoutPopover'
 import {
   Maximize2,
   Minimize2,
   PanelLeft,
   PanelLeftClose,
-  PanelRight,
-  PanelRightClose,
   Search,
 } from 'lucide-react'
 
@@ -71,7 +70,12 @@ export function TitleBarLeftActions({ title }: { title?: string }) {
 export function TitleBarCommandPill() {
   const { t } = useTranslation()
   const platform = usePlatform()
+  const commandCenterVisible = useUIStore(state => state.commandCenterVisible)
   const shortcut = formatShortcut(platform, 'K')
+
+  if (!commandCenterVisible) {
+    return null
+  }
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center px-40">
@@ -94,16 +98,13 @@ export function TitleBarCommandPill() {
 }
 
 /**
- * Right-side toolbar actions (focus mode, inspector toggle).
+ * Right-side toolbar actions (focus mode + unified layout & right-panel multi-select dropdown).
  * Place this before window controls on Windows, or at the end on macOS/Linux.
  */
 export function TitleBarRightActions() {
   const { t } = useTranslation()
-  const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
   const focusMode = useUIStore(state => state.focusMode)
-  const toggleRightSidebar = useUIStore(state => state.toggleRightSidebar)
   const toggleFocusMode = useUIStore(state => state.toggleFocusMode)
-  const isInspectorOpen = rightSidebarVisible && !focusMode
 
   return (
     <div className="flex items-center gap-1">
@@ -131,31 +132,7 @@ export function TitleBarRightActions() {
         )}
       </Button>
 
-      <Button
-        onClick={toggleRightSidebar}
-        variant="ghost"
-        size="icon"
-        className={cn(
-          'h-7 w-7 text-foreground/70 hover:text-foreground',
-          isInspectorOpen && 'bg-foreground/6 text-foreground'
-        )}
-        title={t(
-          isInspectorOpen
-            ? 'titlebar.hideRightSidebar'
-            : 'titlebar.showRightSidebar'
-        )}
-        aria-label={t(
-          isInspectorOpen
-            ? 'titlebar.hideRightSidebar'
-            : 'titlebar.showRightSidebar'
-        )}
-      >
-        {isInspectorOpen ? (
-          <PanelRightClose className="h-3.5 w-3.5" />
-        ) : (
-          <PanelRight className="h-3.5 w-3.5" />
-        )}
-      </Button>
+      <WorkspaceLayoutPopover />
     </div>
   )
 }

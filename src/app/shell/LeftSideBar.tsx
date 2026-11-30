@@ -1,5 +1,5 @@
-import { Suspense } from 'react'
-import { Home, Palette, Puzzle } from 'lucide-react'
+import { Suspense, useState } from 'react'
+import { Home, Palette, PanelBottom, PanelRight, Puzzle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/shared/lib/utils'
 import { resolveManifestText, resolvePluginText } from '@/core/i18n'
@@ -9,6 +9,9 @@ import {
   usePluginStore,
 } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
+import { ActivityRail } from './ActivityRail'
+import { DOCK_VIEW_DND_MIME } from './DockContainer'
+import { useZoneCatalog } from './view-routing'
 
 interface LeftSideBarProps {
   children?: React.ReactNode
@@ -236,10 +239,17 @@ function LeftSidebarPluginsView() {
 }
 
 export function LeftSideBar({ children, className }: LeftSideBarProps) {
+  const { t } = useTranslation()
+  const [isDragOver, setIsDragOver] = useState(false)
   const activitySection = useUIStore(state => state.activitySection)
+  const activityBarPosition = useUIStore(state => state.activityBarPosition)
+  const primarySideBarPosition = useUIStore(
+    state => state.primarySideBarPosition
+  )
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const focusMode = useUIStore(state => state.focusMode)
   const activityItems = usePluginStore(state => state.activityItems)
+  const dockedLeftViews = useZoneCatalog('left-sidebar')
   const isFloating = canvasStyle === 'floating' && !focusMode
 
   const activePluginActivity = activitySection.startsWith('plugin:')
@@ -247,14 +257,49 @@ export function LeftSideBar({ children, className }: LeftSideBarProps) {
     : undefined
   const PluginSidebarView = activePluginActivity?.sidebarComponent
 
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (event.dataTransfer.types.includes(DOCK_VIEW_DND_MIME)) {
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      if (!isDragOver) setIsDragOver(true)
+    }
+  }
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    setIsDragOver(false)
+    const raw = event.dataTransfer.getData(DOCK_VIEW_DND_MIME)
+    if (!raw) return
+    try {
+      const parsed = JSON.parse(raw) as { pageKey?: string; fromZone?: string }
+      if (parsed.pageKey && parsed.fromZone !== 'left-sidebar') {
+        event.preventDefault()
+        useUIStore.getState().moveViewToZone(parsed.pageKey, 'left-sidebar')
+      }
+    } catch {
+      // Ignore invalid drag payload
+    }
+  }
+
   return (
     <div
+      data-dock-zone="left-sidebar"
+      onDragOver={handleDragOver}
+      onDragLeave={() => setIsDragOver(false)}
+      onDrop={handleDrop}
       className={cn(
         'flex h-full flex-col overflow-hidden bg-shell',
-        !isFloating && 'border-r border-border/60',
+        !isFloating &&
+          (primarySideBarPosition === 'left'
+            ? 'border-r border-border/60'
+            : 'border-l border-border/60'),
+        isDragOver && 'ring-2 ring-inset ring-brand/60',
         className
       )}
     >
+      {!focusMode && activityBarPosition === 'top' && (
+        <ActivityRail orientation="horizontal" side={primarySideBarPosition} />
+      )}
+
       {children ?? (
         <>
           <div
@@ -267,6 +312,77 @@ export function LeftSideBar({ children, className }: LeftSideBarProps) {
               name="left-sidebar"
               fallback={<LeftSidebarWorkspaceFallback />}
             />
+
+            {dockedLeftViews.length > 0 && (
+              <div className="border-t border-border/60 p-2 space-y-2">
+                {dockedLeftViews.map(item => {
+                  const ViewComponent = item.component
+                  const title =
+                    item.isBuiltin && item.titleKey
+                      ? t(item.titleKey)
+                      : resolvePluginText(
+                          t,
+                          item.pluginId,
+                          item.titleKey,
+                          item.title
+                        )
+                  return (
+                    <section
+                      key={item.key}
+                      data-docked-left-view={item.key}
+                      className="flex min-h-[200px] flex-col overflow-hidden rounded-lg border border-border/70 bg-canvas/80"
+                    >
+                      <div className="flex h-7 shrink-0 items-center justify-between gap-1 border-b border-border/60 bg-shell/50 px-2 text-[11px]">
+                        <span className="truncate font-medium text-foreground">
+                          {title}
+                        </span>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            title={t('layout.moveToRightDock')}
+                            aria-label={t('layout.moveToRightDock')}
+                            onClick={() =>
+                              useUIStore
+                                .getState()
+                                .moveViewToZone(item.key, 'right-sidebar')
+                            }
+                            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                          >
+                            <PanelRight className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            title={t('layout.moveToBottomPanel')}
+                            aria-label={t('layout.moveToBottomPanel')}
+                            onClick={() =>
+                              useUIStore
+                                .getState()
+                                .moveViewToZone(item.key, 'bottom-panel')
+                            }
+                            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                          >
+                            <PanelBottom className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                        {item.isBuiltin ? (
+                          <Suspense fallback={null}>
+                            <ViewComponent />
+                          </Suspense>
+                        ) : (
+                          <PluginBoundary pluginId={item.pluginId}>
+                            <Suspense fallback={null}>
+                              <ViewComponent />
+                            </Suspense>
+                          </PluginBoundary>
+                        )}
+                      </div>
+                    </section>
+                  )
+                })}
+              </div>
+            )}
           </div>
           {activitySection === 'plugins' && <LeftSidebarPluginsView />}
           {activePluginActivity && PluginSidebarView && (

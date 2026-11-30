@@ -14,6 +14,16 @@
     --app-corner-radius: 0px;
   }
 
+  /* Reduced motion override from Personalization plugin */
+  :root[data-reduced-motion='true'] *,
+  :root[data-reduced-motion='true'] *::before,
+  :root[data-reduced-motion='true'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   * {
     @apply border-border outline-ring/50;
     box-sizing: border-box;
@@ -22,7 +32,13 @@
 
   body {
     @apply text-foreground;
-    font-family: -apple-system, 'Segoe UI', 'Roboto', sans-serif;
+    font-family: var(
+      --app-font-sans,
+      -apple-system,
+      'Segoe UI',
+      'Roboto',
+      sans-serif
+    );
     font-size: 16px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;

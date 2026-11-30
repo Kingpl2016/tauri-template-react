@@ -1,4 +1,14 @@
-import { Sidebar, PanelRight, Settings, Maximize2, Layers } from 'lucide-react'
+import {
+  Sidebar,
+  PanelRight,
+  PanelBottom,
+  PanelLeftRightDashed,
+  LayoutGrid,
+  RotateCcw,
+  Settings,
+  Maximize2,
+  Layers,
+} from 'lucide-react'
 import { useUIStore } from '@/core/store/ui-store'
 import type { AppCommand } from './types'
 
@@ -65,6 +75,72 @@ export const navigationCommands: AppCommand[] = [
     },
 
     isAvailable: () => useUIStore.getState().rightSidebarVisible,
+  },
+
+  {
+    id: 'toggle-bottom-panel',
+    labelKey: 'commands.toggleBottomPanel.label',
+    descriptionKey: 'commands.toggleBottomPanel.description',
+    icon: PanelBottom,
+    group: 'navigation',
+    shortcut: '⌘+J',
+    keywords: ['bottom', 'panel', 'output', 'console', 'terminal', 'layout'],
+
+    execute: () => {
+      useUIStore.getState().toggleBottomPanel()
+    },
+  },
+
+  {
+    id: 'toggle-primary-sidebar-position',
+    labelKey: 'commands.togglePrimarySideBarPosition.label',
+    descriptionKey: 'commands.togglePrimarySideBarPosition.description',
+    icon: PanelLeftRightDashed,
+    group: 'navigation',
+    keywords: ['sidebar', 'position', 'left', 'right', 'swap', 'layout'],
+
+    execute: () => {
+      useUIStore.getState().togglePrimarySideBarPosition()
+    },
+  },
+
+  {
+    id: 'cycle-activity-bar-position',
+    labelKey: 'commands.cycleActivityBarPosition.label',
+    descriptionKey: 'commands.cycleActivityBarPosition.description',
+    icon: LayoutGrid,
+    group: 'navigation',
+    keywords: ['activity', 'rail', 'bar', 'top', 'side', 'hidden', 'layout'],
+
+    execute: () => {
+      useUIStore.getState().cycleActivityBarPosition()
+    },
+  },
+
+  {
+    id: 'toggle-status-bar',
+    labelKey: 'commands.toggleStatusBar.label',
+    descriptionKey: 'commands.toggleStatusBar.description',
+    icon: LayoutGrid,
+    group: 'navigation',
+    keywords: ['status', 'statusbar', 'footer', 'layout'],
+
+    execute: () => {
+      useUIStore.getState().toggleStatusBar()
+    },
+  },
+
+  {
+    id: 'reset-workbench-layout',
+    labelKey: 'commands.resetWorkbenchLayout.label',
+    descriptionKey: 'commands.resetWorkbenchLayout.description',
+    icon: RotateCcw,
+    group: 'navigation',
+    keywords: ['reset', 'layout', 'default', 'restore', 'workbench'],
+
+    execute: () => {
+      useUIStore.getState().resetWorkbenchLayout()
+    },
   },
 
   {

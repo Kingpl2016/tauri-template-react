@@ -1,6 +1,7 @@
 import { initializeCommandSystem } from '@/core/commands'
 import { initializePlugins } from '@/core/plugin-runtime'
 import { ensurePreferences } from '@/core/services/preferences'
+import { useUIStore } from '@/core/store/ui-store'
 import { buildAppMenu, setupMenuLanguageListener } from '@/core/tauri/menu'
 import { initializeLanguage } from '@/core/i18n/language-init'
 import { logger } from '@/core/tauri/logger'
@@ -59,7 +60,11 @@ export function bootstrapApp(): () => void {
       const prefs = await ensurePreferences()
       const savedLanguage = prefs.language ?? null
 
-      await Promise.all([initializeLanguage(savedLanguage), pluginsPromise])
+      await Promise.all([
+        initializeLanguage(savedLanguage),
+        pluginsPromise,
+        useUIStore.getState().hydrateWorkbenchLayout(),
+      ])
       await waitForNextPaint()
       await signalFrontendReady()
 

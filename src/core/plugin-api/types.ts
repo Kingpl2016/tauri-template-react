@@ -7,14 +7,41 @@ export type SlotName =
   | 'titlebar-right'
   | 'left-sidebar'
   | 'right-sidebar'
+  | 'bottom-panel'
   | 'main-content'
   | 'statusbar-left'
   | 'statusbar-right'
   | 'overlays'
 
-export type PluginPageTarget = 'main-content' | 'right-sidebar'
+export type PluginPageTarget = 'main-content' | 'right-sidebar' | 'bottom-panel'
 
+export type DockZone = 'left-sidebar' | 'right-sidebar' | 'bottom-panel'
+export type ActivityBarPosition = 'side' | 'top' | 'hidden'
+export type PrimarySideBarPosition = 'left' | 'right'
+export type BottomPanelAlignment = 'center' | 'justify' | 'left' | 'right'
+export type BottomPanelMode = 'tabs' | 'split'
 export type RightDockMode = 'tabs' | 'split' | 'stack'
+
+export interface WorkbenchLayoutSnapshot {
+  leftSidebarVisible: boolean
+  rightSidebarVisible: boolean
+  rightDockMode: RightDockMode
+  bottomPanelVisible: boolean
+  bottomPanelAlignment: BottomPanelAlignment
+  bottomPanelMode: BottomPanelMode
+  activityBarPosition: ActivityBarPosition
+  primarySideBarPosition: PrimarySideBarPosition
+  statusBarVisible: boolean
+  commandCenterVisible: boolean
+  canvasStyle: 'floating' | 'flush'
+}
+
+export interface SavedLayoutPreset {
+  id: string
+  name: string
+  builtin?: boolean
+  layout: WorkbenchLayoutSnapshot
+}
 
 /**
  * Standard cross-plugin selection payload published on `pluginStateChannel`
@@ -149,6 +176,15 @@ export interface PluginLayoutState {
   leftSidebarVisible: boolean
   rightSidebarVisible: boolean
   rightDockMode: RightDockMode
+  bottomPanelVisible: boolean
+  bottomPanelMaximized: boolean
+  bottomPanelAlignment: BottomPanelAlignment
+  bottomPanelMode: BottomPanelMode
+  activityBarPosition: ActivityBarPosition
+  primarySideBarPosition: PrimarySideBarPosition
+  statusBarVisible: boolean
+  commandCenterVisible: boolean
+  activeLayoutPresetId: string
   focusMode: boolean
   canvasStyle: 'floating' | 'flush'
   activitySection: string
@@ -168,6 +204,17 @@ export interface PluginLayoutController {
   closeLeftSidebar: () => void
   openRightSidebar: () => void
   closeRightSidebar: () => void
+  toggleRightPane: (key: string) => void
+  openBottomPanel: () => void
+  closeBottomPanel: () => void
+  toggleBottomPanel: () => void
+  setBottomPanelMaximized: (maximized: boolean) => void
+  setBottomPanelAlignment: (alignment: BottomPanelAlignment) => void
+  setBottomPanelMode: (mode: BottomPanelMode) => void
+  setActivityBarPosition: (position: ActivityBarPosition) => void
+  setPrimarySideBarPosition: (position: PrimarySideBarPosition) => void
+  setStatusBarVisible: (visible: boolean) => void
+  setCommandCenterVisible: (visible: boolean) => void
   setFocusMode: (enabled: boolean) => void
   setCanvasStyle: (style: 'floating' | 'flush') => void
   setTheme: (theme: 'light' | 'dark' | 'system') => void
@@ -176,7 +223,18 @@ export interface PluginLayoutController {
     key: string,
     options?: { split?: boolean; duplicate?: boolean }
   ) => string
+  openBottomPane: (
+    key: string,
+    options?: { split?: boolean; duplicate?: boolean }
+  ) => string
   setRightDockMode: (mode: RightDockMode) => void
+  moveView: (pageKey: string, targetZone: DockZone) => void
+  resetViewLocations: () => void
+  applyLayoutPreset: (presetId: string) => void
+  saveLayoutPreset: (name: string) => SavedLayoutPreset
+  deleteLayoutPreset: (id: string) => void
+  listLayoutPresets: () => SavedLayoutPreset[]
+  resetLayout: () => void
   listPages: (target?: PluginPageTarget) => PluginLayoutPageSummary[]
   getState: () => PluginLayoutState
 }

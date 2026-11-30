@@ -11,9 +11,9 @@ import {
   unregisterPlugin,
   usePluginStore,
 } from '@/core/plugin-runtime'
-import { BUILTIN_INSPECTOR_PAGE_KEY, useUIStore } from '@/core/store/ui-store'
+import { useUIStore } from '@/core/store/ui-store'
 import { RightSideBar } from '../RightSideBar'
-import { RightDockRail } from '../RightDockRail'
+import { WorkspaceLayoutPopover } from '../titlebar/WorkspaceLayoutPopover'
 
 function StatefulDraftPane({ instanceId }: PluginPageViewProps) {
   const [draft, setDraft] = useState('')
@@ -35,7 +35,7 @@ function SelectionInspectorPane() {
   return <div data-testid="selection-inspector">Layer Properties</div>
 }
 
-describe('RightDock reusable multi-panel container', () => {
+describe('RightDock multi-select panel container', () => {
   beforeEach(async () => {
     window.localStorage.clear()
     pluginEventBus.clear()
@@ -49,7 +49,7 @@ describe('RightDock reusable multi-panel container', () => {
       rightDockMode: 'tabs',
       rightDockPanes: [],
       rightDockActiveInstanceId: null,
-      rightDockRailVisible: true,
+      viewLocations: {},
       focusMode: false,
     })
   })
@@ -68,13 +68,18 @@ describe('RightDock reusable multi-panel container', () => {
           allowMultiple: true,
           view: StatefulDraftPane,
         })
+        app.ui.page('right-sidebar', {
+          id: 'props',
+          title: 'Properties',
+          icon: Layers,
+          keepAlive: true,
+          view: SelectionInspectorPane,
+        })
       },
     })
 
     const paneAId = useUIStore.getState().openRightPane('draft-plugin:draft')
-    const paneBId = useUIStore
-      .getState()
-      .openRightPane(BUILTIN_INSPECTOR_PAGE_KEY)
+    const paneBId = useUIStore.getState().openRightPane('draft-plugin:props')
     useUIStore.getState().setRightDockActiveInstance(paneAId)
 
     render(<RightSideBar />)
@@ -83,7 +88,6 @@ describe('RightDock reusable multi-panel container', () => {
     fireEvent.change(input, { target: { value: 'unsaved prompt' } })
     expect(input).toHaveValue('unsaved prompt')
 
-    // Switch to Inspector tab, then back to Drafts tab
     useUIStore.getState().setRightDockActiveInstance(paneBId)
     await waitFor(() => {
       expect(input.closest('[aria-hidden="true"]')).not.toBeNull()
@@ -127,15 +131,21 @@ describe('RightDock reusable multi-panel container', () => {
     expect(screen.getByTestId(`pane-instance-${secondId}`)).toBeInTheDocument()
   })
 
-  it('supports Ctrl+Click on RightDockRail to append a pane into split mode and auto-focuses on workspace:selection', async () => {
+  it('multi-selects right panels from top-right dropdown and auto-hides when all unchecked', async () => {
     await registerPlugin({
-      id: 'cad-inspector',
-      name: 'CAD Inspector',
+      id: 'multi-select-demo',
+      name: 'Multi Select Demo',
       version: '1.0.0',
       setup(app) {
         app.ui.page('right-sidebar', {
-          id: 'layer-props',
-          title: 'Layer Props',
+          id: 'panel-a',
+          title: 'Panel Alpha',
+          icon: Sparkles,
+          view: StatefulDraftPane,
+        })
+        app.ui.page('right-sidebar', {
+          id: 'panel-b',
+          title: 'Panel Beta',
           icon: Layers,
           whenSelection: ['layer'],
           autoFocusOnSelection: true,
@@ -144,33 +154,49 @@ describe('RightDock reusable multi-panel container', () => {
       },
     })
 
-    useUIStore.getState().openRightPane(BUILTIN_INSPECTOR_PAGE_KEY)
+    useUIStore.setState({
+      rightSidebarVisible: false,
+      rightDockPanes: [],
+      rightDockActiveInstanceId: null,
+    })
 
     render(
       <div>
+        <WorkspaceLayoutPopover />
         <RightSideBar />
-        <RightDockRail />
       </div>
     )
 
-    // Ctrl+Click Layer Props icon on right dock rail -> splits into 2 panes
-    const railBtn = screen.getByRole('button', { name: 'Layer Props' })
-    fireEvent.click(railBtn, { ctrlKey: true })
-
-    await waitFor(() => {
-      expect(useUIStore.getState().rightDockMode).toBe('split')
-      expect(useUIStore.getState().rightDockPanes).toHaveLength(2)
+    // Open top-right dropdown and check Panel Alpha & Panel Beta
+    fireEvent.click(screen.getByTestId('workspace-layout-trigger'))
+    const alphaToggle = await screen.findByRole('menuitemcheckbox', {
+      name: /Panel Alpha/i,
     })
-    expect(screen.getByTestId('selection-inspector')).toBeInTheDocument()
+    const betaToggle = await screen.findByRole('menuitemcheckbox', {
+      name: /Panel Beta/i,
+    })
 
-    // Collapse right sidebar and emit workspace:selection -> auto-opens matching inspector
-    useUIStore.getState().setRightSidebarVisible(false)
+    fireEvent.click(alphaToggle)
+    expect(useUIStore.getState().rightSidebarVisible).toBe(true)
+    expect(useUIStore.getState().rightDockPanes).toHaveLength(1)
+
+    fireEvent.click(betaToggle)
+    expect(useUIStore.getState().rightDockPanes).toHaveLength(2)
+    expect(useUIStore.getState().rightDockMode).toBe('split')
+
+    // Uncheck both -> right sidebar collapses automatically
+    fireEvent.click(alphaToggle)
+    expect(useUIStore.getState().rightDockPanes).toHaveLength(1)
+    fireEvent.click(betaToggle)
+    expect(useUIStore.getState().rightDockPanes).toHaveLength(0)
+    expect(useUIStore.getState().rightSidebarVisible).toBe(false)
+
+    // Selection-driven auto-focus still opens matching right panel
     pluginStateChannel.set('shared:workspace:selection', {
       kind: 'layer',
       id: 'rect-1',
       label: 'Rectangle 1',
     })
-
     await waitFor(() => {
       expect(useUIStore.getState().rightSidebarVisible).toBe(true)
     })

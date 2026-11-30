@@ -14,6 +14,7 @@ import type { AppCommand, CommandContext } from '@/core/commands/types'
 import { logger } from '@/core/tauri/logger'
 import { notify } from '@/core/tauri/notifications'
 import { commands as tauriCommands } from '@/core/tauri/tauri-bindings'
+import { BUILTIN_LAYOUT_PRESETS } from '@/core/layout/layout-presets'
 import { useUIStore } from '@/core/store/ui-store'
 import type {
   Disposer,
@@ -103,6 +104,50 @@ export function createPluginApp(
       assertPluginPermission(pluginId, declared, 'ui:slots')
       useUIStore.getState().setRightSidebarVisible(false)
     },
+    toggleRightPane: key => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().toggleRightPaneByKey(key)
+    },
+    openBottomPanel: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setBottomPanelVisible(true)
+    },
+    closeBottomPanel: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setBottomPanelVisible(false)
+    },
+    toggleBottomPanel: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().toggleBottomPanel()
+    },
+    setBottomPanelMaximized: maximized => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setBottomPanelMaximized(maximized)
+    },
+    setBottomPanelAlignment: alignment => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setBottomPanelAlignment(alignment)
+    },
+    setBottomPanelMode: mode => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setBottomPanelMode(mode)
+    },
+    setActivityBarPosition: position => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setActivityBarPosition(position)
+    },
+    setPrimarySideBarPosition: position => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setPrimarySideBarPosition(position)
+    },
+    setStatusBarVisible: visible => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setStatusBarVisible(visible)
+    },
+    setCommandCenterVisible: visible => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setCommandCenterVisible(visible)
+    },
     setFocusMode: enabled => {
       assertPluginPermission(pluginId, declared, 'ui:slots')
       useUIStore.getState().setFocusMode(enabled)
@@ -120,6 +165,8 @@ export function createPluginApp(
       usePluginStore.getState().setActivePageKey(target, key)
       if (target === 'right-sidebar') {
         useUIStore.getState().openRightPane(key)
+      } else if (target === 'bottom-panel') {
+        useUIStore.getState().openBottomPane(key)
       }
     },
     openRightPane: (key, options) => {
@@ -127,15 +174,48 @@ export function createPluginApp(
       usePluginStore.getState().setActivePageKey('right-sidebar', key)
       return useUIStore.getState().openRightPane(key, options)
     },
+    openBottomPane: (key, options) => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      usePluginStore.getState().setActivePageKey('bottom-panel', key)
+      return useUIStore.getState().openBottomPane(key, options)
+    },
     setRightDockMode: mode => {
       assertPluginPermission(pluginId, declared, 'ui:slots')
       useUIStore.getState().setRightDockMode(mode)
+    },
+    moveView: (pageKey, targetZone) => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().moveViewToZone(pageKey, targetZone)
+    },
+    resetViewLocations: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().resetViewLocations()
+    },
+    applyLayoutPreset: presetId => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().applyLayoutPreset(presetId)
+    },
+    saveLayoutPreset: name => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      return useUIStore.getState().saveCustomLayoutPreset(name)
+    },
+    deleteLayoutPreset: id => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().deleteCustomLayoutPreset(id)
+    },
+    listLayoutPresets: () => [
+      ...BUILTIN_LAYOUT_PRESETS,
+      ...useUIStore.getState().customLayoutPresets,
+    ],
+    resetLayout: () => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().resetWorkbenchLayout()
     },
     listPages: target => {
       const store = usePluginStore.getState()
       const targets: PluginPageTarget[] = target
         ? [target]
-        : ['main-content', 'right-sidebar']
+        : ['main-content', 'right-sidebar', 'bottom-panel']
       return targets.flatMap(t =>
         store.pages[t].map(page => ({
           key: page.key,
@@ -155,6 +235,15 @@ export function createPluginApp(
         leftSidebarVisible: ui.leftSidebarVisible,
         rightSidebarVisible: ui.rightSidebarVisible,
         rightDockMode: ui.rightDockMode,
+        bottomPanelVisible: ui.bottomPanelVisible,
+        bottomPanelMaximized: ui.bottomPanelMaximized,
+        bottomPanelAlignment: ui.bottomPanelAlignment,
+        bottomPanelMode: ui.bottomPanelMode,
+        activityBarPosition: ui.activityBarPosition,
+        primarySideBarPosition: ui.primarySideBarPosition,
+        statusBarVisible: ui.statusBarVisible,
+        commandCenterVisible: ui.commandCenterVisible,
+        activeLayoutPresetId: ui.activeLayoutPresetId,
         focusMode: ui.focusMode,
         canvasStyle: ui.canvasStyle,
         activitySection: ui.activitySection,

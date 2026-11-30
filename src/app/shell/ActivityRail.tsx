@@ -18,7 +18,15 @@ const RAIL_ITEMS: readonly RailItem[] = [
   { id: 'plugins', labelKey: 'rail.plugins', icon: Puzzle },
 ] as const
 
-export function ActivityRail({ className }: { className?: string }) {
+export function ActivityRail({
+  className,
+  orientation = 'vertical',
+  side = 'left',
+}: {
+  className?: string
+  orientation?: 'vertical' | 'horizontal'
+  side?: 'left' | 'right'
+}) {
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
   const commandContext = useCommandContext()
@@ -51,15 +59,31 @@ export function ActivityRail({ className }: { className?: string }) {
     }
   }
 
+  const isHorizontal = orientation === 'horizontal'
+
   return (
     <aside
       aria-label={t('rail.ariaLabel')}
+      data-orientation={orientation}
       className={cn(
-        'flex h-full w-12 shrink-0 flex-col items-center justify-between border-r border-border/60 bg-shell py-2.5',
+        'flex shrink-0 items-center justify-between bg-shell',
+        isHorizontal
+          ? 'h-10 w-full flex-row border-b border-border/60 px-2'
+          : cn(
+              'h-full w-12 flex-col py-2.5',
+              side === 'left'
+                ? 'border-r border-border/60'
+                : 'border-l border-border/60'
+            ),
         className
       )}
     >
-      <div className="flex flex-col items-center gap-1.5">
+      <div
+        className={cn(
+          'flex items-center gap-1.5',
+          isHorizontal ? 'flex-row' : 'flex-col'
+        )}
+      >
         {RAIL_ITEMS.map(item => {
           const isActive = leftSidebarVisible && activitySection === item.id
           const Icon = item.icon
@@ -80,8 +104,15 @@ export function ActivityRail({ className }: { className?: string }) {
                   : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
               )}
             >
-              {isActive && (
-                <span className="absolute -left-2 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-brand" />
+              {isActive && !isHorizontal && (
+                <span
+                  className={cn(
+                    'absolute top-1.5 bottom-1.5 w-0.5 bg-brand',
+                    side === 'left'
+                      ? '-left-2 rounded-r-full'
+                      : '-right-2 rounded-l-full'
+                  )}
+                />
               )}
               <Icon className="h-4 w-4" />
               {item.id === 'plugins' && pluginCount > 0 && (
@@ -92,7 +123,12 @@ export function ActivityRail({ className }: { className?: string }) {
         })}
 
         {pluginActivities.length > 0 && (
-          <div className="my-1 h-px w-5 bg-border/70" />
+          <div
+            className={cn(
+              'bg-border/70',
+              isHorizontal ? 'mx-1 h-4 w-px' : 'my-1 h-px w-5'
+            )}
+          />
         )}
 
         {pluginActivities.map(item => {
@@ -121,8 +157,15 @@ export function ActivityRail({ className }: { className?: string }) {
                   : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground'
               )}
             >
-              {isActive && (
-                <span className="absolute -left-2 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-brand" />
+              {isActive && !isHorizontal && (
+                <span
+                  className={cn(
+                    'absolute top-1.5 bottom-1.5 w-0.5 bg-brand',
+                    side === 'left'
+                      ? '-left-2 rounded-r-full'
+                      : '-right-2 rounded-l-full'
+                  )}
+                />
               )}
               {Icon ? (
                 <Icon className="h-4 w-4" />
@@ -141,7 +184,12 @@ export function ActivityRail({ className }: { className?: string }) {
         })}
       </div>
 
-      <div className="flex flex-col items-center gap-1.5">
+      <div
+        className={cn(
+          'flex items-center gap-1.5',
+          isHorizontal ? 'flex-row' : 'flex-col'
+        )}
+      >
         <button
           type="button"
           onClick={handleToggleTheme}

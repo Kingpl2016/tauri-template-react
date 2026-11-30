@@ -1,11 +1,15 @@
-import { Fragment, Suspense, useState } from 'react'
+import { Fragment, Suspense, useState, type ReactNode } from 'react'
 import {
   ArrowDown,
+  ArrowLeftRight,
   ArrowUp,
   ChevronDown,
   ChevronRight,
   CopyPlus,
   Layers,
+  PanelBottom,
+  PanelLeft,
+  PanelRight,
   Plus,
   Puzzle,
   Rows2,
@@ -13,7 +17,11 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { PluginReactComponent, RightDockMode } from '@/core/plugin-api'
+import type {
+  DockZone,
+  PluginReactComponent,
+  RightDockMode,
+} from '@/core/plugin-api'
 import { resolvePluginText } from '@/core/i18n'
 import { PluginBoundary } from '@/core/plugin-runtime'
 import type { RightDockPaneInstance } from '@/core/store/ui-store'
@@ -41,24 +49,98 @@ export interface DockCatalogItem {
   isBuiltin?: boolean
 }
 
+export const DOCK_VIEW_DND_MIME = 'application/x-app-dock-view'
+
 interface DockContainerProps {
-  zone: string
+  zone: DockZone
   orientation?: 'vertical' | 'horizontal'
   mode: RightDockMode
   catalog: readonly DockCatalogItem[]
   panes: readonly RightDockPaneInstance[]
   activeInstanceId: string | null
   maxPanes?: number
+  headerExtraActions?: ReactNode
   onSelectInstance: (instanceId: string) => void
   onOpenPage: (
     pageKey: string,
     options?: { split?: boolean; duplicate?: boolean }
   ) => void
   onCloseInstance: (instanceId: string) => void
-  onToggleCollapsed: (instanceId: string) => void
+  onToggleCollapsed?: (instanceId: string) => void
   onReorder: (instanceId: string, direction: 'up' | 'down') => void
   onReplacePage: (instanceId: string, pageKey: string) => void
   onModeChange: (mode: RightDockMode) => void
+  onMoveView?: (pageKey: string, targetZone: DockZone) => void
+}
+
+function MoveViewButton({
+  currentZone,
+  pageKey,
+  onMoveView,
+}: {
+  currentZone: DockZone
+  pageKey: string
+  onMoveView: (pageKey: string, targetZone: DockZone) => void
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+
+  const targets = (
+    [
+      {
+        zone: 'left-sidebar',
+        labelKey: 'layout.moveToPrimarySidebar',
+        icon: PanelLeft,
+      },
+      {
+        zone: 'right-sidebar',
+        labelKey: 'layout.moveToRightDock',
+        icon: PanelRight,
+      },
+      {
+        zone: 'bottom-panel',
+        labelKey: 'layout.moveToBottomPanel',
+        icon: PanelBottom,
+      },
+    ] as const
+  ).filter(item => item.zone !== currentZone)
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title={t('layout.moveView')}
+          aria-label={t('layout.moveView')}
+          className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
+        >
+          <ArrowLeftRight className="h-3 w-3" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-48 p-1">
+        <div className="px-2 py-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          {t('layout.moveView')}
+        </div>
+        {targets.map(target => {
+          const Icon = target.icon
+          return (
+            <button
+              key={target.zone}
+              type="button"
+              onClick={() => {
+                onMoveView(pageKey, target.zone)
+                setOpen(false)
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-foreground transition-colors hover:bg-accent"
+            >
+              <Icon className="h-3.5 w-3.5 text-brand" />
+              <span>{t(target.labelKey)}</span>
+            </button>
+          )
+        })}
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 function PaneBody({
@@ -100,6 +182,7 @@ export function DockContainer({
   panes,
   activeInstanceId,
   maxPanes = 3,
+  headerExtraActions,
   onSelectInstance,
   onOpenPage,
   onCloseInstance,
@@ -107,9 +190,51 @@ export function DockContainer({
   onReorder,
   onReplacePage,
   onModeChange,
+  onMoveView,
 }: DockContainerProps) {
   const { t } = useTranslation()
   const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const [isDragOver, setIsDragOver] = useState(false)
+
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!onMoveView) return
+    if (event.dataTransfer.types.includes(DOCK_VIEW_DND_MIME)) {
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      if (!isDragOver) setIsDragOver(true)
+    }
+  }
+
+  const handleDragLeave = () => {
+    if (isDragOver) setIsDragOver(false)
+  }
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    setIsDragOver(false)
+    if (!onMoveView) return
+    const raw = event.dataTransfer.getData(DOCK_VIEW_DND_MIME)
+    if (!raw) return
+    try {
+      const parsed = JSON.parse(raw) as { pageKey?: string; fromZone?: string }
+      if (parsed.pageKey && parsed.fromZone !== zone) {
+        event.preventDefault()
+        onMoveView(parsed.pageKey, zone)
+      }
+    } catch {
+      // Ignore invalid drag payload
+    }
+  }
+
+  const startDragView = (
+    event: React.DragEvent<HTMLElement>,
+    pageKey: string
+  ) => {
+    event.dataTransfer.setData(
+      DOCK_VIEW_DND_MIME,
+      JSON.stringify({ pageKey, fromZone: zone })
+    )
+    event.dataTransfer.effectAllowed = 'move'
+  }
 
   const catalogByKey = new Map(catalog.map(item => [item.key, item]))
 
@@ -213,7 +338,13 @@ export function DockContainer({
       <div
         data-dock-zone={zone}
         data-dock-mode="tabs"
-        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={cn(
+          'flex min-h-0 flex-1 flex-col overflow-hidden',
+          isDragOver && 'ring-2 ring-inset ring-brand/60'
+        )}
       >
         <div className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-border/60 px-1.5">
           <div
@@ -226,6 +357,8 @@ export function DockContainer({
               return (
                 <div
                   key={pane.instanceId}
+                  draggable={Boolean(onMoveView)}
+                  onDragStart={e => startDragView(e, pane.pageKey)}
                   className={cn(
                     'group flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors',
                     isActive
@@ -275,6 +408,13 @@ export function DockContainer({
                   <CopyPlus className="h-3.5 w-3.5" />
                 </button>
               )}
+            {activeEntry && onMoveView && (
+              <MoveViewButton
+                currentZone={zone}
+                pageKey={activeEntry.pane.pageKey}
+                onMoveView={onMoveView}
+              />
+            )}
             <button
               type="button"
               onClick={() => onModeChange('split')}
@@ -285,6 +425,7 @@ export function DockContainer({
               <Rows2 className="h-3.5 w-3.5" />
             </button>
             {renderAddPopover(t('dock.addPane'), false)}
+            {headerExtraActions}
           </div>
         </div>
 
@@ -320,7 +461,13 @@ export function DockContainer({
       <div
         data-dock-zone={zone}
         data-dock-mode="split"
-        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={cn(
+          'flex min-h-0 flex-1 flex-col overflow-hidden',
+          isDragOver && 'ring-2 ring-inset ring-brand/60'
+        )}
       >
         <ResizablePanelGroup
           direction={orientation}
@@ -344,6 +491,8 @@ export function DockContainer({
                     className="flex h-full min-h-0 flex-col overflow-hidden"
                   >
                     <div
+                      draggable={Boolean(onMoveView)}
+                      onDragStart={e => startDragView(e, pane.pageKey)}
                       className={cn(
                         'flex h-8 shrink-0 items-center justify-between gap-1 border-b border-border/60 px-2 text-[11px]',
                         isActive ? 'bg-brand-soft/30' : 'bg-shell/50'
@@ -419,6 +568,13 @@ export function DockContainer({
                             <ArrowDown className="h-3 w-3" />
                           </button>
                         )}
+                        {onMoveView && (
+                          <MoveViewButton
+                            currentZone={zone}
+                            pageKey={pane.pageKey}
+                            onMoveView={onMoveView}
+                          />
+                        )}
                         <button
                           type="button"
                           onClick={() => onCloseInstance(pane.instanceId)}
@@ -428,6 +584,8 @@ export function DockContainer({
                         >
                           <X className="h-3 w-3" />
                         </button>
+                        {index === labeledPanes.length - 1 &&
+                          headerExtraActions}
                       </div>
                     </div>
 
@@ -449,7 +607,13 @@ export function DockContainer({
     <div
       data-dock-zone={zone}
       data-dock-mode="stack"
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto divide-y divide-border/60"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={cn(
+        'flex min-h-0 flex-1 flex-col overflow-y-auto divide-y divide-border/60',
+        isDragOver && 'ring-2 ring-inset ring-brand/60'
+      )}
     >
       <div className="flex h-8 shrink-0 items-center justify-between px-2.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
         <span>{t('dock.mode.stack')}</span>
@@ -472,7 +636,7 @@ export function DockContainer({
             <div className="flex h-8 shrink-0 items-center justify-between gap-1 bg-shell/40 px-2">
               <button
                 type="button"
-                onClick={() => onToggleCollapsed(pane.instanceId)}
+                onClick={() => onToggleCollapsed?.(pane.instanceId)}
                 aria-expanded={!collapsed}
                 className="flex min-w-0 flex-1 items-center gap-1.5 text-start text-xs font-medium text-foreground"
               >
@@ -486,6 +650,13 @@ export function DockContainer({
               </button>
 
               <div className="flex shrink-0 items-center gap-0.5">
+                {onMoveView && (
+                  <MoveViewButton
+                    currentZone={zone}
+                    pageKey={pane.pageKey}
+                    onMoveView={onMoveView}
+                  />
+                )}
                 {item.allowMultiple && resolvedPanes.length < maxPanes && (
                   <button
                     type="button"

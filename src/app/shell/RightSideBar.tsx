@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { Layers } from 'lucide-react'
 import type { WorkspaceSelection } from '@/core/plugin-api'
 import { cn } from '@/shared/lib/utils'
 import {
@@ -7,14 +6,10 @@ import {
   pluginStateChannel,
   usePluginStore,
 } from '@/core/plugin-runtime'
-import {
-  BUILTIN_INSPECTOR_PAGE_KEY,
-  type RightDockPaneInstance,
-  useUIStore,
-} from '@/core/store/ui-store'
+import { type RightDockPaneInstance, useUIStore } from '@/core/store/ui-store'
 import { APP_SHELL_CONFIG } from '@/app/app.config'
-import { BuiltinInspectorPane } from './BuiltinInspectorPane'
-import { DockContainer, type DockCatalogItem } from './DockContainer'
+import { DockContainer } from './DockContainer'
+import { useZoneCatalog } from './view-routing'
 
 interface RightSideBarProps {
   children?: React.ReactNode
@@ -24,46 +19,21 @@ interface RightSideBarProps {
 export function RightSideBar({ children, className }: RightSideBarProps) {
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const focusMode = useUIStore(state => state.focusMode)
+  const primarySideBarPosition = useUIStore(
+    state => state.primarySideBarPosition
+  )
   const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
   const rightDockMode = useUIStore(state => state.rightDockMode)
   const rightDockPanes = useUIStore(state => state.rightDockPanes)
   const rightDockActiveInstanceId = useUIStore(
     state => state.rightDockActiveInstanceId
   )
-  const rightPages = usePluginStore(state => state.pages['right-sidebar'])
   const activeRightPageKey = usePluginStore(
     state => state.activePageKeys['right-sidebar']
   )
   const rightSlots = usePluginStore(state => state.slots['right-sidebar'])
+  const catalog = useZoneCatalog('right-sidebar')
   const isFloating = canvasStyle === 'floating' && !focusMode
-
-  const catalog: DockCatalogItem[] = [
-    ...rightPages.map(page => ({
-      key: page.key,
-      pluginId: page.pluginId,
-      title: page.title,
-      titleKey: page.titleKey,
-      icon: page.icon,
-      component: page.component,
-      keepAlive: page.keepAlive,
-      allowMultiple: page.allowMultiple,
-    })),
-    ...(APP_SHELL_CONFIG.layout.enableBuiltinInspector
-      ? [
-          {
-            key: BUILTIN_INSPECTOR_PAGE_KEY,
-            pluginId: 'builtin',
-            title: 'Inspector',
-            titleKey: 'inspector.title',
-            icon: Layers,
-            component: BuiltinInspectorPane,
-            keepAlive: true,
-            allowMultiple: false,
-            isBuiltin: true,
-          },
-        ]
-      : []),
-  ]
 
   const validKeys = new Set(catalog.map(item => item.key))
   const validPanes = rightDockPanes.filter(pane => validKeys.has(pane.pageKey))
@@ -80,7 +50,7 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
     useUIStore.getState().openRightPane(fallbackKey)
   }, [rightSidebarVisible, validPanes.length, fallbackKey])
 
-  // Selection-driven auto-focus for industry/design inspectors (`workspace:selection`)
+  // Selection-driven auto-focus for industry/design panels (`workspace:selection`)
   useEffect(() => {
     return pluginStateChannel.subscribe<WorkspaceSelection>(
       'shared:workspace:selection',
@@ -111,7 +81,13 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
     <div
       className={cn(
         'flex h-full flex-col overflow-hidden bg-shell',
-        isFloating ? 'p-1.5 pt-1 pl-0.5' : 'border-l border-border/60',
+        isFloating
+          ? primarySideBarPosition === 'left'
+            ? 'p-1.5 pt-1 pl-0.5'
+            : 'p-1.5 pt-1 pr-0.5'
+          : primarySideBarPosition === 'left'
+            ? 'border-l border-border/60'
+            : 'border-r border-border/60',
         className
       )}
     >
@@ -125,7 +101,7 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
         {children ??
           (effectivePanes.length > 0 ? (
             <DockContainer
-              zone="right"
+              zone="right-sidebar"
               orientation="vertical"
               mode={rightDockMode}
               catalog={catalog}
@@ -151,12 +127,13 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
               onModeChange={mode =>
                 useUIStore.getState().setRightDockMode(mode)
               }
+              onMoveView={(pageKey, targetZone) =>
+                useUIStore.getState().moveViewToZone(pageKey, targetZone)
+              }
             />
           ) : rightSlots.length > 0 ? (
             <PluginSlot name="right-sidebar" />
-          ) : (
-            <BuiltinInspectorPane />
-          ))}
+          ) : null)}
       </div>
     </div>
   )
