@@ -9,44 +9,43 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { SettingsField, SettingsSection } from '../shared/SettingsComponents'
+import { SettingsRow, SettingsSection } from '../shared/SettingsComponents'
 
 export function AdvancedPane() {
   const { t } = useTranslation()
-  // Example local state - these are NOT persisted to disk
-  // To add persistent preferences:
-  // 1. Add the field to AppPreferences in both Rust and TypeScript
-  // 2. Use usePreferencesManager() and updatePreferences()
   const [exampleAdvancedToggle, setExampleAdvancedToggle] = useState(false)
   const [exampleDropdown, setExampleDropdown] = useState('option1')
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6">
       <SettingsSection title={t('preferences.advanced.title')}>
-        <SettingsField
+        <SettingsRow
           label={t('preferences.advanced.toggle')}
           description={t('preferences.advanced.toggleDescription')}
         >
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor="example-advanced-toggle"
+              className="text-xs text-muted-foreground"
+            >
+              {exampleAdvancedToggle
+                ? t('common.enabled')
+                : t('common.disabled')}
+            </Label>
             <Switch
               id="example-advanced-toggle"
               checked={exampleAdvancedToggle}
               onCheckedChange={setExampleAdvancedToggle}
             />
-            <Label htmlFor="example-advanced-toggle" className="text-sm">
-              {exampleAdvancedToggle
-                ? t('common.enabled')
-                : t('common.disabled')}
-            </Label>
           </div>
-        </SettingsField>
+        </SettingsRow>
 
-        <SettingsField
+        <SettingsRow
           label={t('preferences.advanced.dropdown')}
           description={t('preferences.advanced.dropdownDescription')}
         >
           <Select value={exampleDropdown} onValueChange={setExampleDropdown}>
-            <SelectTrigger>
+            <SelectTrigger className="h-8 w-44 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -61,7 +60,7 @@ export function AdvancedPane() {
               </SelectItem>
             </SelectContent>
           </Select>
-        </SettingsField>
+        </SettingsRow>
       </SettingsSection>
     </div>
   )

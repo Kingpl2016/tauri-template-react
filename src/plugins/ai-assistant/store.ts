@@ -5,6 +5,7 @@ import type {
   AiContextItem,
   AiConversation,
   AiMessage,
+  AiProviderConfig,
   AiToolCallRecord,
   ApprovalDecision,
   ParsedSkill,
@@ -18,6 +19,89 @@ const CONVERSATIONS_STORAGE_KEY = 'conversations'
 const ACTIVE_CONVERSATION_KEY = 'activeConversationId'
 const MAX_CONVERSATIONS = 50
 
+export const PROVIDER_PRESET_TEMPLATES: Omit<AiProviderConfig, 'id'>[] = [
+  {
+    name: 'DeepSeek',
+    subtitle: '高性价比中文推理与编程模型',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://api.deepseek.com/v1',
+    apiKey: '',
+    model: 'deepseek-chat',
+    recommendedModels: ['deepseek-chat', 'deepseek-reasoner'],
+    enabled: true,
+    supportsReasoning: true,
+  },
+  {
+    name: 'OpenAI',
+    subtitle: 'GPT-4o / GPT-4.1 / o4-mini 系列',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://api.openai.com/v1',
+    apiKey: '',
+    model: 'gpt-4o',
+    recommendedModels: ['gpt-4o', 'gpt-4.1', 'o4-mini'],
+    enabled: true,
+    supportsReasoning: false,
+  },
+  {
+    name: 'Anthropic Claude',
+    subtitle: 'Claude 3.7 / Sonnet 4 系列',
+    protocol: 'anthropic',
+    baseUrl: '',
+    apiKey: '',
+    model: 'claude-3-7-sonnet-20250219',
+    recommendedModels: [
+      'claude-3-7-sonnet-20250219',
+      'claude-sonnet-4-20250514',
+    ],
+    enabled: true,
+    supportsReasoning: true,
+  },
+  {
+    name: 'Google Gemini',
+    subtitle: 'Gemini 2.5 Flash / Pro 系列',
+    protocol: 'google',
+    baseUrl: '',
+    apiKey: '',
+    model: 'gemini-2.5-flash',
+    recommendedModels: ['gemini-2.5-flash', 'gemini-2.5-pro'],
+    enabled: true,
+    supportsReasoning: true,
+  },
+  {
+    name: 'Ollama (本地)',
+    subtitle: '本地私有模型（默认端口 11434）',
+    protocol: 'openai-compatible',
+    baseUrl: 'http://localhost:11434/v1',
+    apiKey: 'ollama',
+    model: 'qwen2.5-coder:14b',
+    recommendedModels: ['qwen2.5-coder:14b', 'deepseek-r1:14b'],
+    enabled: true,
+    supportsReasoning: true,
+  },
+  {
+    name: 'OpenAI 兼容接口',
+    subtitle: 'OpenRouter / 硅基流动 / OneAPI / 中转服务',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: '',
+    model: 'deepseek/deepseek-chat',
+    recommendedModels: ['deepseek/deepseek-chat', 'openai/gpt-4o-mini'],
+    enabled: true,
+    supportsReasoning: true,
+  },
+  {
+    name: '内置演示引擎',
+    subtitle: '免 Key 体验软件控制、思维链与流式回复',
+    protocol: 'mock',
+    baseUrl: '',
+    apiKey: '',
+    model: 'mock-copilot-v1',
+    recommendedModels: ['mock-copilot-v1'],
+    enabled: true,
+    supportsReasoning: true,
+  },
+]
+
 export const DEFAULT_AI_CONFIG: AiConfigFile = {
   version: 1,
   activeProviderId: 'mock-demo',
@@ -30,61 +114,13 @@ export const DEFAULT_AI_CONFIG: AiConfigFile = {
   providers: [
     {
       id: 'mock-demo',
-      name: '内置演示引擎 (Mock)',
+      name: '内置演示引擎',
+      subtitle: '免 Key 体验软件控制、思维链与流式回复',
       protocol: 'mock',
       baseUrl: '',
       apiKey: '',
       model: 'mock-copilot-v1',
-      enabled: true,
-      supportsReasoning: true,
-    },
-    {
-      id: 'deepseek',
-      name: 'DeepSeek',
-      protocol: 'openai-compatible',
-      baseUrl: 'https://api.deepseek.com/v1',
-      apiKey: '',
-      model: 'deepseek-chat',
-      enabled: true,
-      supportsReasoning: true,
-    },
-    {
-      id: 'openai',
-      name: 'OpenAI',
-      protocol: 'openai-compatible',
-      baseUrl: 'https://api.openai.com/v1',
-      apiKey: '',
-      model: 'gpt-4o',
-      enabled: true,
-      supportsReasoning: false,
-    },
-    {
-      id: 'ollama',
-      name: 'Ollama (本地)',
-      protocol: 'openai-compatible',
-      baseUrl: 'http://localhost:11434/v1',
-      apiKey: 'ollama',
-      model: 'qwen2.5-coder:14b',
-      enabled: true,
-      supportsReasoning: true,
-    },
-    {
-      id: 'anthropic',
-      name: 'Anthropic Claude',
-      protocol: 'anthropic',
-      baseUrl: '',
-      apiKey: '',
-      model: 'claude-3-7-sonnet-20250219',
-      enabled: true,
-      supportsReasoning: true,
-    },
-    {
-      id: 'google',
-      name: 'Google Gemini',
-      protocol: 'google',
-      baseUrl: '',
-      apiKey: '',
-      model: 'gemini-2.5-flash',
+      recommendedModels: ['mock-copilot-v1'],
       enabled: true,
       supportsReasoning: true,
     },
@@ -161,7 +197,10 @@ interface AiStoreState {
   createConversation: () => string
   selectConversation: (id: string) => void
   deleteConversation: (id: string) => void
+  clearCurrentConversation: () => void
   renameConversation: (id: string, title: string) => void
+  addProvider: (template: Omit<AiProviderConfig, 'id'>) => Promise<string>
+  deleteProvider: (id: string) => Promise<void>
   clearWarnings: () => void
   resolveApproval: (toolCallId: string, decision: ApprovalDecision) => void
   sendMessage: (text: string, extraContexts?: AiContextItem[]) => Promise<void>
@@ -191,13 +230,32 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
         app.storage.get<string>(ACTIVE_CONVERSATION_KEY),
       ])
 
+      const savedProviders =
+        savedConfig?.providers && savedConfig.providers.length > 0
+          ? savedConfig.providers.map(saved => {
+              const template = PROVIDER_PRESET_TEMPLATES.find(
+                t => t.protocol === saved.protocol && t.name === saved.name
+              )
+              return {
+                ...saved,
+                subtitle: saved.subtitle ?? template?.subtitle,
+                recommendedModels:
+                  saved.recommendedModels ?? template?.recommendedModels,
+              }
+            })
+          : DEFAULT_AI_CONFIG.providers
+
+      const mergedActiveId = savedProviders.some(
+        p => p.id === savedConfig?.activeProviderId
+      )
+        ? (savedConfig?.activeProviderId ?? savedProviders[0]?.id ?? '')
+        : (savedProviders[0]?.id ?? '')
+
       const mergedConfig: AiConfigFile = {
         ...DEFAULT_AI_CONFIG,
         ...(savedConfig ?? {}),
-        providers:
-          savedConfig?.providers && savedConfig.providers.length > 0
-            ? savedConfig.providers
-            : DEFAULT_AI_CONFIG.providers,
+        activeProviderId: mergedActiveId,
+        providers: savedProviders,
         mcpServers: savedConfig?.mcpServers ?? [],
         disabledSkills: savedConfig?.disabledSkills ?? [],
       }
@@ -288,6 +346,18 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
     })
   },
 
+  clearCurrentConversation: () => {
+    set(state => {
+      const next = state.conversations.map(c =>
+        c.id === state.activeConversationId
+          ? { ...c, title: '新对话', messages: [], updatedAt: Date.now() }
+          : c
+      )
+      scheduleConversationsSave(next, state.activeConversationId)
+      return { conversations: next }
+    })
+  },
+
   renameConversation: (id, title) => {
     const trimmed = title.trim()
     if (!trimmed) return
@@ -297,6 +367,33 @@ export const useAiStore = create<AiStoreState>()((set, get) => ({
       )
       scheduleConversationsSave(next, state.activeConversationId)
       return { conversations: next }
+    })
+  },
+
+  addProvider: async template => {
+    const id = makeId('prov')
+    const created: AiProviderConfig = { ...template, id }
+    await get().updateConfig(prev => ({
+      ...prev,
+      providers: [...prev.providers, created],
+    }))
+    return id
+  },
+
+  deleteProvider: async id => {
+    const current = get().config.providers
+    if (current.length <= 1) return
+    await get().updateConfig(prev => {
+      const remaining = prev.providers.filter(p => p.id !== id)
+      const nextActive =
+        prev.activeProviderId === id
+          ? (remaining[0]?.id ?? '')
+          : prev.activeProviderId
+      return {
+        ...prev,
+        activeProviderId: nextActive,
+        providers: remaining,
+      }
     })
   },
 

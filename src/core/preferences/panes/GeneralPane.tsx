@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { SettingsField, SettingsSection } from '../shared/SettingsComponents'
+import { SettingsRow, SettingsSection } from '../shared/SettingsComponents'
 
 export function GeneralPane() {
   const { t } = useTranslation()
@@ -11,9 +11,9 @@ export function GeneralPane() {
   const [exampleToggle, setExampleToggle] = useState(true)
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6">
       <SettingsSection title={t('preferences.general.exampleSettings')}>
-        <SettingsField
+        <SettingsRow
           label={t('preferences.general.exampleText')}
           description={t('preferences.general.exampleTextDescription')}
         >
@@ -21,24 +21,28 @@ export function GeneralPane() {
             value={exampleText}
             onChange={e => setExampleText(e.target.value)}
             placeholder={t('preferences.general.exampleTextPlaceholder')}
+            className="h-8 w-52 text-xs"
           />
-        </SettingsField>
+        </SettingsRow>
 
-        <SettingsField
+        <SettingsRow
           label={t('preferences.general.exampleToggle')}
           description={t('preferences.general.exampleToggleDescription')}
         >
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor="example-toggle"
+              className="text-xs text-muted-foreground"
+            >
+              {exampleToggle ? t('common.enabled') : t('common.disabled')}
+            </Label>
             <Switch
               id="example-toggle"
               checked={exampleToggle}
               onCheckedChange={setExampleToggle}
             />
-            <Label htmlFor="example-toggle" className="text-sm">
-              {exampleToggle ? t('common.enabled') : t('common.disabled')}
-            </Label>
           </div>
-        </SettingsField>
+        </SettingsRow>
       </SettingsSection>
     </div>
   )

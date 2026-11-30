@@ -4,10 +4,12 @@ export type AiProviderProtocol =
 export interface AiProviderConfig {
   id: string
   name: string
+  subtitle?: string
   protocol: AiProviderProtocol
   baseUrl: string
   apiKey: string
   model: string
+  recommendedModels?: string[]
   enabled: boolean
   supportsReasoning: boolean
 }

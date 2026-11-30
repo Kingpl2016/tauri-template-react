@@ -13,7 +13,6 @@ export function WorkspaceStarter() {
   const canvasStyle = useUIStore(state => state.canvasStyle)
 
   const commandShortcut = formatShortcut(platform, 'K')
-  const preferencesShortcut = formatShortcut(platform, ',')
   const focusShortcut = formatShortcut(platform, '\\')
 
   return (
@@ -68,14 +67,16 @@ export function WorkspaceStarter() {
 
           <button
             type="button"
-            onClick={() => useUIStore.getState().setPreferencesOpen(true)}
+            onClick={() => useUIStore.getState().setActivitySection('plugins')}
             className="group flex flex-col justify-between gap-3 rounded-xl border border-border/70 bg-card/80 p-3.5 transition-all hover:border-brand/40 hover:bg-accent/50"
           >
             <div className="flex items-center justify-between">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
                 <Puzzle className="h-3.5 w-3.5" />
               </span>
-              <Kbd>{preferencesShortcut}</Kbd>
+              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                {pluginCount}
+              </span>
             </div>
             <div className="space-y-0.5">
               <div className="text-xs font-medium text-foreground">

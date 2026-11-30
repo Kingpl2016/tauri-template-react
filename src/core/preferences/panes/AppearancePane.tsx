@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { locale } from '@tauri-apps/plugin-os'
+import { Layers, Maximize2, Monitor, Moon, Sun } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Select,
@@ -8,14 +9,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { useTheme } from '@/core/hooks/use-theme'
 import { useUIStore, type CanvasStyle } from '@/core/store/ui-store'
-import { SettingsField, SettingsSection } from '../shared/SettingsComponents'
+import { SettingsRow, SettingsSection } from '../shared/SettingsComponents'
 import { usePreferences, useSavePreferences } from '@/core/services/preferences'
 import { availableLanguages } from '@/core/i18n'
 import { logger } from '@/core/tauri/logger'
 
-// Language display names (native names)
 const languageNames: Record<string, string> = {
   en: 'English',
   zh: '简体中文',
@@ -29,10 +30,7 @@ export function AppearancePane() {
   const savePreferences = useSavePreferences()
 
   const handleThemeChange = (value: 'light' | 'dark' | 'system') => {
-    // Update the theme provider immediately for instant UI feedback
     setTheme(value)
-
-    // Persist the theme preference to disk, preserving other preferences
     if (preferences) {
       savePreferences.mutate({ ...preferences, theme: value })
     }
@@ -42,11 +40,9 @@ export function AppearancePane() {
     const language = value === 'system' ? null : value
 
     try {
-      // Change the language immediately for instant UI feedback
       if (language) {
         await i18n.changeLanguage(language)
       } else {
-        // System language selected - detect and apply system locale
         const systemLocale = await locale()
         const langCode = systemLocale?.split('-')[0]?.toLowerCase() ?? 'en'
         const targetLang = availableLanguages.includes(langCode)
@@ -60,19 +56,129 @@ export function AppearancePane() {
       return
     }
 
-    // Persist the language preference to disk
     if (preferences) {
       savePreferences.mutate({ ...preferences, language })
     }
   }
 
-  // Determine the current language value for the select
   const currentLanguageValue = preferences?.language ?? 'system'
 
+  const themeOptions: {
+    value: 'light' | 'dark' | 'system'
+    label: string
+    icon: typeof Sun
+  }[] = [
+    {
+      value: 'light',
+      label: t('preferences.appearance.theme.light'),
+      icon: Sun,
+    },
+    {
+      value: 'dark',
+      label: t('preferences.appearance.theme.dark'),
+      icon: Moon,
+    },
+    {
+      value: 'system',
+      label: t('preferences.appearance.theme.system'),
+      icon: Monitor,
+    },
+  ]
+
+  const canvasOptions: {
+    value: CanvasStyle
+    label: string
+    icon: typeof Layers
+  }[] = [
+    {
+      value: 'floating',
+      label: t('preferences.appearance.canvasStyle.floating'),
+      icon: Layers,
+    },
+    {
+      value: 'flush',
+      label: t('preferences.appearance.canvasStyle.flush'),
+      icon: Maximize2,
+    },
+  ]
+
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6">
+      <SettingsSection title={t('preferences.appearance.theme')}>
+        <SettingsRow
+          label={t('preferences.appearance.colorTheme')}
+          description={t('preferences.appearance.colorThemeDescription')}
+        >
+          <div
+            role="radiogroup"
+            aria-label={t('preferences.appearance.colorTheme')}
+            className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5"
+          >
+            {themeOptions.map(opt => {
+              const Icon = opt.icon
+              const active = theme === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={savePreferences.isPending}
+                  onClick={() => handleThemeChange(opt.value)}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-all',
+                    active
+                      ? 'bg-canvas font-medium text-brand shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Icon className="h-3 w-3" />
+                  <span>{opt.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </SettingsRow>
+
+        <SettingsRow
+          label={t('preferences.appearance.canvasStyle')}
+          description={t('preferences.appearance.canvasStyleDescription')}
+        >
+          <div
+            role="radiogroup"
+            aria-label={t('preferences.appearance.canvasStyle')}
+            className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5"
+          >
+            {canvasOptions.map(opt => {
+              const Icon = opt.icon
+              const active = canvasStyle === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() =>
+                    useUIStore.getState().setCanvasStyle(opt.value)
+                  }
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-all',
+                    active
+                      ? 'bg-canvas font-medium text-brand shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Icon className="h-3 w-3" />
+                  <span>{opt.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </SettingsRow>
+      </SettingsSection>
+
       <SettingsSection title={t('preferences.appearance.language')}>
-        <SettingsField
+        <SettingsRow
           label={t('preferences.appearance.language')}
           description={t('preferences.appearance.languageDescription')}
         >
@@ -81,7 +187,7 @@ export function AppearancePane() {
             onValueChange={handleLanguageChange}
             disabled={savePreferences.isPending}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-8 w-44 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -95,63 +201,7 @@ export function AppearancePane() {
               ))}
             </SelectContent>
           </Select>
-        </SettingsField>
-      </SettingsSection>
-
-      <SettingsSection title={t('preferences.appearance.theme')}>
-        <SettingsField
-          label={t('preferences.appearance.colorTheme')}
-          description={t('preferences.appearance.colorThemeDescription')}
-        >
-          <Select
-            value={theme}
-            onValueChange={handleThemeChange}
-            disabled={savePreferences.isPending}
-          >
-            <SelectTrigger>
-              <SelectValue
-                placeholder={t('preferences.appearance.selectTheme')}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="light">
-                {t('preferences.appearance.theme.light')}
-              </SelectItem>
-              <SelectItem value="dark">
-                {t('preferences.appearance.theme.dark')}
-              </SelectItem>
-              <SelectItem value="system">
-                {t('preferences.appearance.theme.system')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </SettingsField>
-      </SettingsSection>
-
-      <SettingsSection title={t('preferences.appearance.layout')}>
-        <SettingsField
-          label={t('preferences.appearance.canvasStyle')}
-          description={t('preferences.appearance.canvasStyleDescription')}
-        >
-          <Select
-            value={canvasStyle}
-            onValueChange={value =>
-              useUIStore.getState().setCanvasStyle(value as CanvasStyle)
-            }
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="floating">
-                {t('preferences.appearance.canvasStyle.floating')}
-              </SelectItem>
-              <SelectItem value="flush">
-                {t('preferences.appearance.canvasStyle.flush')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </SettingsField>
+        </SettingsRow>
       </SettingsSection>
     </div>
   )

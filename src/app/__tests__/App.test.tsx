@@ -54,4 +54,13 @@ describe('App', () => {
     fireEvent.click(focusButton)
     expect(useUIStore.getState().focusMode).toBe(true)
   })
+
+  it('renders only a single settings button in the bottom-left activity rail', () => {
+    render(<App />)
+    const settingsButtons = screen.getAllByRole('button', {
+      name: /settings|设置/i,
+    })
+    expect(settingsButtons).toHaveLength(1)
+    expect(settingsButtons[0]?.closest('aside')).not.toBeNull()
+  })
 })

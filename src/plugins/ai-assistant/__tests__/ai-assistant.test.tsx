@@ -22,7 +22,12 @@ import { buildMcpToolKey, collectActiveMcpTools } from '../services/mcp-manager'
 import { buildAppAndSkillTools } from '../tools/app-tools'
 import { Reasoning } from '../components/ai/Reasoning'
 import { AiCopilotView } from '../views/AiCopilotView'
-import { resetAiSessionApprovalsForTest, useAiStore } from '../store'
+import { AiSettingsPane } from '../views/AiSettingsPane'
+import {
+  DEFAULT_AI_CONFIG,
+  resetAiSessionApprovalsForTest,
+  useAiStore,
+} from '../store'
 
 const mockCreateMCPClient = vi.fn()
 
@@ -50,6 +55,7 @@ describe('AI Assistant Plugin', () => {
     }
     const convId = useAiStore.getState().createConversation()
     useAiStore.setState(state => ({
+      config: DEFAULT_AI_CONFIG,
       conversations: state.conversations.filter(c => c.id === convId),
       activeConversationId: convId,
       isStreaming: false,
@@ -289,7 +295,9 @@ describe('AI Assistant Plugin', () => {
     if (!helperApp) return
 
     render(<AiCopilotView app={helperApp} />)
-    const textarea = screen.getByPlaceholderText(/输入问题/)
+    expect(screen.queryByRole('button', { name: 'AI 设置' })).toBeNull()
+
+    const textarea = screen.getByPlaceholderText(/输入指令或问题/)
     fireEvent.change(textarea, { target: { value: '切换到深色模式' } })
     fireEvent.click(screen.getByRole('button', { name: '发送' }))
 
@@ -299,5 +307,50 @@ describe('AI Assistant Plugin', () => {
       },
       { timeout: 3000 }
     )
+  })
+
+  it('starts with 1 default provider and supports adding, editing, and deleting providers', async () => {
+    expect(DEFAULT_AI_CONFIG.providers).toHaveLength(1)
+
+    let helperApp: Parameters<typeof loadAllSkills>[0] = null
+    await registerPlugin({
+      id: 'helper-settings',
+      name: 'Helper Settings',
+      version: '1.0.0',
+      setup(app) {
+        helperApp = app
+      },
+    })
+    expect(helperApp).not.toBeNull()
+    if (!helperApp) return
+
+    render(<AiSettingsPane app={helperApp} />)
+    // Only 1 provider initially, so delete button is hidden
+    expect(screen.queryByRole('button', { name: '删除服务商' })).toBeNull()
+
+    // Click "+ 添加" and add DeepSeek from preset templates
+    fireEvent.click(screen.getByRole('button', { name: /添加/ }))
+    fireEvent.click(screen.getByRole('button', { name: /DeepSeek/ }))
+
+    await waitFor(() => {
+      expect(useAiStore.getState().config.providers).toHaveLength(2)
+    })
+
+    // Recommended model quick-select pill updates the newly added provider
+    expect(screen.getByText('deepseek-reasoner')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'deepseek-reasoner' }))
+    await waitFor(() => {
+      const deepseek = useAiStore
+        .getState()
+        .config.providers.find(p => p.name === 'DeepSeek')
+      expect(deepseek?.model).toBe('deepseek-reasoner')
+    })
+
+    // Delete button is now visible and removes the selected provider
+    const deleteBtn = screen.getByRole('button', { name: '删除服务商' })
+    fireEvent.click(deleteBtn)
+    await waitFor(() => {
+      expect(useAiStore.getState().config.providers).toHaveLength(1)
+    })
   })
 })

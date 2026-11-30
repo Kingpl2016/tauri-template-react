@@ -3,7 +3,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import path, { resolve } from 'path'
-import packageJson from './package.json'
+import packageJson from './package.json' with { type: 'json' }
 
 const host = process.env.TAURI_DEV_HOST
 
@@ -21,15 +21,18 @@ export default defineConfig(async () => ({
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@app/plugin': path.resolve(__dirname, './src/core/plugin-api/index.ts'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@app/plugin': path.resolve(
+        import.meta.dirname,
+        './src/core/plugin-api/index.ts'
+      ),
     },
   },
   build: {
     chunkSizeWarningLimit: 600, // Prevent warnings for template's bundled components
     rolldownOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
+        main: resolve(import.meta.dirname, 'index.html'),
       },
     },
   },

@@ -5,7 +5,6 @@ import { cn } from '@/shared/lib/utils'
 import { usePlatform } from '@/shared/hooks/use-platform'
 import { formatShortcut } from '@/shared/lib/platform-strings'
 import { useUIStore } from '@/core/store/ui-store'
-import { executeCommand, useCommandContext } from '@/core/commands'
 import { PluginSlot } from '@/core/plugin-runtime'
 import {
   Maximize2,
@@ -15,7 +14,6 @@ import {
   PanelRight,
   PanelRightClose,
   Search,
-  Settings,
 } from 'lucide-react'
 
 /**
@@ -95,7 +93,7 @@ export function TitleBarCommandPill() {
 }
 
 /**
- * Right-side toolbar actions (focus mode, inspector toggle, settings).
+ * Right-side toolbar actions (focus mode, inspector toggle).
  * Place this before window controls on Windows, or at the end on macOS/Linux.
  */
 export function TitleBarRightActions() {
@@ -104,15 +102,7 @@ export function TitleBarRightActions() {
   const focusMode = useUIStore(state => state.focusMode)
   const toggleRightSidebar = useUIStore(state => state.toggleRightSidebar)
   const toggleFocusMode = useUIStore(state => state.toggleFocusMode)
-  const commandContext = useCommandContext()
   const isInspectorOpen = rightSidebarVisible && !focusMode
-
-  const handleOpenPreferences = async () => {
-    const result = await executeCommand('open-preferences', commandContext)
-    if (!result.success && result.error) {
-      commandContext.showToast(result.error, 'error')
-    }
-  }
 
   return (
     <div className="flex items-center gap-1">
@@ -163,17 +153,6 @@ export function TitleBarRightActions() {
         ) : (
           <PanelRight className="h-3.5 w-3.5" />
         )}
-      </Button>
-
-      <Button
-        onClick={handleOpenPreferences}
-        variant="ghost"
-        size="icon"
-        className="h-7 w-7 text-foreground/70 hover:text-foreground"
-        title={t('titlebar.settings')}
-        aria-label={t('titlebar.settings')}
-      >
-        <Settings className="h-3.5 w-3.5" />
       </Button>
     </div>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { History, Plus, Search, Settings, Trash2, X } from 'lucide-react'
+import { Eraser, History, Plus, Search, Trash2, X } from 'lucide-react'
 import type { PluginApp } from '@app/plugin'
 import {
   Popover,
@@ -47,6 +47,10 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
     .reverse()
     .find(m => m.role === 'assistant')?.id
 
+  const activeProvider =
+    config.providers.find(p => p.id === config.activeProviderId) ??
+    config.providers[0]
+
   const filteredConversations = conversations.filter(c =>
     historySearch.trim()
       ? c.title.toLowerCase().includes(historySearch.trim().toLowerCase())
@@ -55,11 +59,8 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
 
   const lastMessage = messages[messages.length - 1]
   const scrollKey = `${activeConv?.id ?? ''}:${messages.length}:${lastMessage?.content.length ?? 0}:${lastMessage?.reasoning?.length ?? 0}:${lastMessage?.toolCalls?.length ?? 0}`
-  const activeMcpCount = config.mcpServers.filter(m => m.enabled).length
-
-  const handleOpenSettings = () => {
-    void app.commands.execute('open-preferences')
-  }
+  const enabledMcpServers = config.mcpServers.filter(m => m.enabled)
+  const enabledSkillsCount = skills.filter(s => s.enabled).length
 
   const handleApplyCode = (code: string, language?: string) => {
     app.events.emit('ai:apply-snippet', { code, language })
@@ -69,12 +70,36 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Compact Right-Sidebar Copilot Header */}
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border/60 px-2.5">
-        <span className="truncate text-xs font-medium text-foreground">
-          {activeConv?.title ?? '新对话'}
-        </span>
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-xs font-semibold text-foreground">
+            {activeConv?.title ?? '新对话'}
+          </div>
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <span className="truncate font-mono">
+              {activeProvider?.model ?? 'mock'}
+            </span>
+            {messages.length > 0 && (
+              <span className="shrink-0 tabular-nums">
+                · {messages.length} 条
+              </span>
+            )}
+          </div>
+        </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          {messages.length > 0 && !isStreaming && (
+            <button
+              type="button"
+              onClick={() => useAiStore.getState().clearCurrentConversation()}
+              title="清空当前对话"
+              aria-label="清空当前对话"
+              className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
+            >
+              <Eraser className="h-3.5 w-3.5" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => useAiStore.getState().createConversation()}
@@ -145,16 +170,6 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
               </div>
             </PopoverContent>
           </Popover>
-
-          <button
-            type="button"
-            onClick={handleOpenSettings}
-            title="AI 模型、Skills 与 MCP 设置"
-            aria-label="AI 设置"
-            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
-          >
-            <Settings className="h-3.5 w-3.5" />
-          </button>
         </div>
       </div>
 
@@ -180,12 +195,16 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
       <Conversation
         isEmpty={messages.length === 0}
         scrollKey={scrollKey}
+        skillsCount={enabledSkillsCount}
+        mcpCount={enabledMcpServers.length}
+        sharedContext={sharedContext}
         onSelectSuggestion={q => void useAiStore.getState().sendMessage(q)}
       >
         {messages.map(msg => (
           <Message
             key={msg.id}
             message={msg}
+            modelLabel={activeProvider?.model}
             isLastAssistant={msg.id === lastAssistantId}
             pendingApprovals={pendingApprovals}
             onResolveApproval={(id, decision) =>
@@ -198,11 +217,12 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
       </Conversation>
 
       <PromptInput
+        focusKey={activeConv?.id ?? ''}
         providers={config.providers}
         activeProviderId={config.activeProviderId}
         enableThinking={config.enableThinking}
         skills={skills}
-        activeMcpCount={activeMcpCount}
+        mcpServers={enabledMcpServers}
         attachedContexts={attachedContexts}
         availableContext={sharedContext}
         isStreaming={isStreaming}
@@ -224,7 +244,6 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
           }
         }}
         onRemoveContext={id => useAiStore.getState().removeAttachedContext(id)}
-        onOpenSettings={handleOpenSettings}
         onSend={q => void useAiStore.getState().sendMessage(q)}
         onStop={() => useAiStore.getState().stopGeneration()}
       />

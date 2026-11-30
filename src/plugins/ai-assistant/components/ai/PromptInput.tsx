@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowUp, AtSign, Brain, Slash, Square, Wrench, X } from 'lucide-react'
 import {
   Popover,
@@ -13,14 +13,20 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/shared/lib/utils'
-import type { AiContextItem, AiProviderConfig, ParsedSkill } from '../../types'
+import type {
+  AiContextItem,
+  AiMcpServerConfig,
+  AiProviderConfig,
+  ParsedSkill,
+} from '../../types'
 
 interface PromptInputProps {
+  focusKey: string
   providers: readonly AiProviderConfig[]
   activeProviderId: string
   enableThinking: boolean
   skills: readonly ParsedSkill[]
-  activeMcpCount: number
+  mcpServers: readonly AiMcpServerConfig[]
   attachedContexts: readonly AiContextItem[]
   availableContext: AiContextItem | null
   isStreaming: boolean
@@ -28,17 +34,17 @@ interface PromptInputProps {
   onToggleThinking: () => void
   onAttachContext: (ctx: AiContextItem) => void
   onRemoveContext: (id: string) => void
-  onOpenSettings: () => void
   onSend: (text: string) => void
   onStop: () => void
 }
 
 export function PromptInput({
+  focusKey,
   providers,
   activeProviderId,
   enableThinking,
   skills,
-  activeMcpCount,
+  mcpServers,
   attachedContexts,
   availableContext,
   isStreaming,
@@ -46,22 +52,38 @@ export function PromptInput({
   onToggleThinking,
   onAttachContext,
   onRemoveContext,
-  onOpenSettings,
   onSend,
   onStop,
 }: PromptInputProps) {
   const [text, setText] = useState('')
   const [skillMenuOpen, setSkillMenuOpen] = useState(false)
+  const [selectedSkill, setSelectedSkill] = useState<ParsedSkill | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const enabledProviders = providers.filter(p => p.enabled)
   const enabledSkills = skills.filter(s => s.enabled)
+  const skillFilter = text.startsWith('/') ? text.slice(1).toLowerCase() : ''
+  const filteredSkills = skillFilter
+    ? enabledSkills.filter(
+        s =>
+          s.name.toLowerCase().includes(skillFilter) ||
+          s.description.toLowerCase().includes(skillFilter)
+      )
+    : enabledSkills
+
+  useEffect(() => {
+    textareaRef.current?.focus()
+  }, [focusKey])
 
   const submit = () => {
     const trimmed = text.trim()
     if (!trimmed || isStreaming) return
-    onSend(trimmed)
+    const payload = selectedSkill
+      ? `请使用技能「${selectedSkill.name}」：${trimmed}`
+      : trimmed
+    onSend(payload)
     setText('')
+    setSelectedSkill(null)
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto'
     }
@@ -78,6 +100,8 @@ export function PromptInput({
     setText(val)
     if (val === '/') {
       setSkillMenuOpen(true)
+    } else if (!val.startsWith('/') && skillMenuOpen) {
+      setSkillMenuOpen(false)
     }
     const el = textareaRef.current
     if (el) {
@@ -86,9 +110,11 @@ export function PromptInput({
     }
   }
 
-  const handleInsertSkill = (skill: ParsedSkill) => {
-    const prefix = `请按技能「${skill.name}」处理：`
-    setText(prev => (prev === '/' ? prefix : `${prefix}${prev}`))
+  const handleSelectSkill = (skill: ParsedSkill) => {
+    setSelectedSkill(skill)
+    if (text.startsWith('/')) {
+      setText('')
+    }
     setSkillMenuOpen(false)
     textareaRef.current?.focus()
   }
@@ -96,22 +122,37 @@ export function PromptInput({
   const isContextAttached =
     availableContext && attachedContexts.some(c => c.id === availableContext.id)
 
+  const hasChips = attachedContexts.length > 0 || selectedSkill !== null
+
   return (
-    <div className="shrink-0 border-t border-border/60 p-2.5">
-      <div className="rounded-xl border border-border/80 bg-background/70 p-2 transition-colors focus-within:border-brand/50">
-        {attachedContexts.length > 0 && (
+    <div className="shrink-0 p-2.5 pt-1.5">
+      <div className="rounded-2xl border border-border/80 bg-card/90 p-2.5 shadow-2xs transition-all focus-within:border-brand/60 focus-within:ring-2 focus-within:ring-brand/15">
+        {hasChips && (
           <div className="mb-1.5 flex flex-wrap gap-1">
+            {selectedSkill && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand">
+                <span>/{selectedSkill.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSkill(null)}
+                  aria-label={`移除技能 ${selectedSkill.name}`}
+                  className="hover:text-foreground"
+                >
+                  <X className="h-2.5 w-2.5" />
+                </button>
+              </span>
+            )}
             {attachedContexts.map(ctx => (
               <span
                 key={ctx.id}
-                className="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand-soft/60 px-1.5 py-0.5 text-[10px] font-medium text-brand"
+                className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-foreground"
               >
                 <span>@{ctx.title}</span>
                 <button
                   type="button"
                   onClick={() => onRemoveContext(ctx.id)}
                   aria-label={`移除 ${ctx.title}`}
-                  className="hover:text-foreground"
+                  className="text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-2.5 w-2.5" />
                 </button>
@@ -126,15 +167,15 @@ export function PromptInput({
           value={text}
           onChange={e => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="输入问题，输入 / 选择技能，Enter 发送…"
-          className="w-full resize-none bg-transparent text-xs leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
+          placeholder="输入指令或问题，输入 / 挂载技能，Enter 发送…"
+          className="w-full resize-none bg-transparent text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
         />
 
         <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-border/50 pt-1.5">
           <div className="flex min-w-0 items-center gap-1">
             <Select value={activeProviderId} onValueChange={onSelectProvider}>
-              <SelectTrigger className="h-6 w-auto max-w-[126px] gap-1 border-border/60 bg-canvas/80 px-2 text-[10px]">
-                <SelectValue placeholder="选择模型" />
+              <SelectTrigger className="h-6 w-auto max-w-[132px] gap-1 rounded-lg border-border/60 bg-background/80 px-2 text-[10px]">
+                <SelectValue placeholder="选择服务商" />
               </SelectTrigger>
               <SelectContent>
                 {enabledProviders.map(p => (
@@ -150,7 +191,12 @@ export function PromptInput({
                 <button
                   type="button"
                   title="选择 Agent Skill (/)"
-                  className="flex h-6 items-center gap-0.5 rounded-md border border-border/60 bg-canvas/60 px-1.5 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                  className={cn(
+                    'flex h-6 items-center gap-0.5 rounded-lg border px-1.5 text-[10px] transition-colors',
+                    selectedSkill
+                      ? 'border-brand/40 bg-brand-soft text-brand'
+                      : 'border-border/60 bg-background/60 text-muted-foreground hover:text-foreground'
+                  )}
                 >
                   <Slash className="h-2.5 w-2.5" />
                   <span className="tabular-nums">{enabledSkills.length}</span>
@@ -158,19 +204,19 @@ export function PromptInput({
               </PopoverTrigger>
               <PopoverContent align="start" className="w-64 p-1.5">
                 <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground">
-                  可用 Skills（点击插入）
+                  可用 Skills（点击挂载）
                 </div>
-                {enabledSkills.length === 0 ? (
+                {filteredSkills.length === 0 ? (
                   <div className="px-2 py-2 text-[11px] text-muted-foreground">
-                    暂无启用技能
+                    暂无匹配技能
                   </div>
                 ) : (
                   <div className="max-h-48 space-y-0.5 overflow-y-auto">
-                    {enabledSkills.map(skill => (
+                    {filteredSkills.map(skill => (
                       <button
                         key={skill.dirName}
                         type="button"
-                        onClick={() => handleInsertSkill(skill)}
+                        onClick={() => handleSelectSkill(skill)}
                         className="flex w-full flex-col rounded-md px-2 py-1.5 text-start transition-colors hover:bg-accent"
                       >
                         <span className="text-xs font-medium text-foreground">
@@ -191,10 +237,10 @@ export function PromptInput({
                 type="button"
                 onClick={() => onAttachContext(availableContext)}
                 title={`附带上下文: ${availableContext.title}`}
-                className="flex h-6 items-center gap-0.5 rounded-md border border-border/60 bg-canvas/60 px-1.5 text-[10px] text-muted-foreground transition-colors hover:border-brand/40 hover:text-brand"
+                className="flex h-6 items-center gap-0.5 rounded-lg border border-border/60 bg-background/60 px-1.5 text-[10px] text-muted-foreground transition-colors hover:border-brand/40 hover:text-brand"
               >
                 <AtSign className="h-2.5 w-2.5" />
-                <span className="max-w-[56px] truncate">
+                <span className="max-w-[52px] truncate">
                   {availableContext.title}
                 </span>
               </button>
@@ -205,7 +251,7 @@ export function PromptInput({
               onClick={onToggleThinking}
               title={enableThinking ? '深度思考已开启' : '深度思考已关闭'}
               className={cn(
-                'flex h-6 w-6 items-center justify-center rounded-md border transition-colors',
+                'flex h-6 w-6 items-center justify-center rounded-lg border transition-colors',
                 enableThinking
                   ? 'border-brand/40 bg-brand-soft text-brand'
                   : 'border-border/60 text-muted-foreground hover:text-foreground'
@@ -214,19 +260,49 @@ export function PromptInput({
               <Brain className="h-3 w-3" />
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              title={`MCP 服务 (${activeMcpCount} 个已启用)`}
-              className="flex h-6 items-center gap-0.5 rounded-md border border-border/60 px-1.5 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <Wrench className="h-2.5 w-2.5" />
-              {activeMcpCount > 0 && (
-                <span className="tabular-nums text-brand">
-                  {activeMcpCount}
-                </span>
-              )}
-            </button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  title={`已启用 MCP (${mcpServers.length})`}
+                  className="flex h-6 items-center gap-0.5 rounded-lg border border-border/60 px-1.5 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <Wrench className="h-2.5 w-2.5" />
+                  {mcpServers.length > 0 && (
+                    <span className="tabular-nums text-brand">
+                      {mcpServers.length}
+                    </span>
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-60 p-2 text-xs space-y-1.5"
+              >
+                <div className="text-[11px] font-medium text-foreground">
+                  已挂载 MCP 服务 ({mcpServers.length})
+                </div>
+                {mcpServers.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    暂无已启用的 MCP 服务，可在左下角「设置 → AI 助手」添加。
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    {mcpServers.map(srv => (
+                      <div
+                        key={srv.id}
+                        className="flex items-center justify-between rounded bg-muted/50 px-2 py-1 text-[11px]"
+                      >
+                        <span className="truncate font-medium">{srv.name}</span>
+                        <span className="text-[10px] uppercase text-muted-foreground">
+                          {srv.transport}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
           </div>
 
           {isStreaming ? (
@@ -234,7 +310,7 @@ export function PromptInput({
               type="button"
               onClick={onStop}
               aria-label="停止生成"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-destructive text-white transition-opacity hover:opacity-90"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-destructive text-white transition-opacity hover:opacity-90"
             >
               <Square className="h-3 w-3 fill-current" />
             </button>
@@ -244,7 +320,7 @@ export function PromptInput({
               onClick={submit}
               disabled={!text.trim()}
               aria-label="发送"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground transition-opacity disabled:opacity-40"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-2xs transition-opacity disabled:opacity-35"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>

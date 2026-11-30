@@ -63,6 +63,55 @@ export function createLanguageModel(provider: AiProviderConfig): LanguageModel {
   }
 }
 
+export async function fetchProviderModels(
+  provider: AiProviderConfig
+): Promise<{ ok: boolean; models: string[]; error?: string }> {
+  if (provider.protocol === 'mock') {
+    return { ok: true, models: ['mock-copilot-v1'] }
+  }
+  if (provider.protocol !== 'openai-compatible') {
+    return {
+      ok: true,
+      models: provider.recommendedModels ?? [provider.model].filter(Boolean),
+    }
+  }
+
+  const base = (provider.baseUrl.trim() || 'https://api.openai.com/v1').replace(
+    /\/+$/,
+    ''
+  )
+  const url = `${base}/models`
+  try {
+    const headers: Record<string, string> = {}
+    if (provider.apiKey.trim()) {
+      headers.Authorization = `Bearer ${provider.apiKey.trim()}`
+    }
+    const resp = await fetch(url, { headers })
+    if (!resp.ok) {
+      return {
+        ok: false,
+        models: [],
+        error: `拉取失败 (${resp.status} ${resp.statusText})`,
+      }
+    }
+    const json = (await resp.json()) as {
+      data?: { id?: string }[]
+      models?: { name?: string }[]
+    }
+    const ids = (json.data ?? [])
+      .map(item => item.id)
+      .filter((id): id is string => Boolean(id && id.trim()))
+      .slice(0, 40)
+    return { ok: true, models: ids }
+  } catch (error) {
+    return {
+      ok: false,
+      models: [],
+      error: formatNetworkOrCorsError(error, url),
+    }
+  }
+}
+
 export async function testProviderConnection(
   provider: AiProviderConfig
 ): Promise<{ ok: boolean; message: string }> {
