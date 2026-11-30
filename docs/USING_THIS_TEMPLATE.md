@@ -15,6 +15,22 @@ npm install
 npm run tauri dev
 ```
 
+## Automated Setup (Recommended)
+
+Run the interactive template initializer to update names, identifiers, Rust crate names, platform window titles, i18n, and workflows in one step:
+
+```bash
+npm run init
+# Or non-interactive:
+npm run init -- --name "My Studio" --author "Your Name" --repo "owner/repo" --yes
+```
+
+To rename an existing project later without touching git history:
+
+```bash
+npm run init -- --rename-only --name "New App Name"
+```
+
 ## Customization Checklist
 
 | File                            | Fields to Update                                                               |

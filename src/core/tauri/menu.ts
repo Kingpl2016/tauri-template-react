@@ -16,8 +16,6 @@ import { logger } from '@/core/tauri/logger'
 import { checkForAppUpdates } from '@/core/tauri/updater'
 import { getPlatform } from '@/shared/hooks/use-platform'
 
-const APP_NAME = 'Tauri Studio'
-
 /**
  * Build and set the application menu with translated labels.
  * Skips on Windows where a custom frameless titlebar is used.
@@ -28,13 +26,14 @@ export async function buildAppMenu(): Promise<Menu | null> {
   }
 
   const t = i18n.t.bind(i18n)
+  const appName = t('app.name')
 
   try {
     const [appMenuItems, viewMenuItems] = await Promise.all([
       Promise.all([
         MenuItem.new({
           id: 'about',
-          text: t('menu.about', { appName: APP_NAME }),
+          text: t('menu.about', { appName }),
           action: handleAbout,
         }),
         PredefinedMenuItem.new({ item: 'Separator' }),
@@ -53,7 +52,7 @@ export async function buildAppMenu(): Promise<Menu | null> {
         PredefinedMenuItem.new({ item: 'Separator' }),
         PredefinedMenuItem.new({
           item: 'Hide',
-          text: t('menu.hide', { appName: APP_NAME }),
+          text: t('menu.hide', { appName }),
         }),
         PredefinedMenuItem.new({
           item: 'HideOthers',
@@ -66,7 +65,7 @@ export async function buildAppMenu(): Promise<Menu | null> {
         PredefinedMenuItem.new({ item: 'Separator' }),
         PredefinedMenuItem.new({
           item: 'Quit',
-          text: t('menu.quit', { appName: APP_NAME }),
+          text: t('menu.quit', { appName }),
         }),
       ]),
       Promise.all([
@@ -93,7 +92,7 @@ export async function buildAppMenu(): Promise<Menu | null> {
     ])
 
     const [appSubmenu, viewSubmenu] = await Promise.all([
-      Submenu.new({ text: APP_NAME, items: appMenuItems }),
+      Submenu.new({ text: appName, items: appMenuItems }),
       Submenu.new({ text: t('menu.view'), items: viewMenuItems }),
     ])
 

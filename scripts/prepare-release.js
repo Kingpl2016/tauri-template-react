@@ -121,7 +121,7 @@ async function prepareRelease() {
 
     // Final check that Rust code compiles
     console.log('\n🔍 Running final compilation check...')
-    exec('source ~/.cargo/env && cd src-tauri && cargo check')
+    exec('node scripts/cargo-exec.js check')
     console.log('✅ Rust compilation check passed')
 
     console.log(`\n🎉 Successfully prepared release ${tagVersion}!`)

@@ -196,8 +196,25 @@
       },
     },
     commands: {
+      list: function () {
+        return call('commands.list', [])
+      },
       execute: function (commandId) {
         return call('commands.execute', [commandId])
+      },
+    },
+    logger: {
+      debug: function (message, meta) {
+        return call('logger.log', ['debug', message, meta])
+      },
+      info: function (message, meta) {
+        return call('logger.log', ['info', message, meta])
+      },
+      warn: function (message, meta) {
+        return call('logger.log', ['warn', message, meta])
+      },
+      error: function (message, meta) {
+        return call('logger.log', ['error', message, meta])
       },
     },
     i18n: {

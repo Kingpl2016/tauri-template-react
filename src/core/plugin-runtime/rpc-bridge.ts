@@ -1,7 +1,13 @@
 import type { Disposer, PluginPermission } from '@/core/plugin-api'
 import i18n from '@/core/i18n/config'
-import { executeCommand } from '@/core/commands/registry'
+import {
+  executeCommand,
+  getAllCommands,
+  getCommandDescription,
+  getCommandLabel,
+} from '@/core/commands/registry'
 import { useUIStore } from '@/core/store/ui-store'
+import { logger } from '@/core/tauri/logger'
 import { notify } from '@/core/tauri/notifications'
 import { commands } from '@/core/tauri/tauri-bindings'
 import { pluginEventBus } from './event-bus'
@@ -125,6 +131,40 @@ export async function handlePluginRpcRequest(
       if (!result.success) {
         throw new Error(result.error ?? 'Command execution failed')
       }
+      return true
+    }
+
+    case 'commands.list': {
+      assertPluginPermission(pluginId, declaredPermissions, 'commands:execute')
+      const t = i18n.t.bind(i18n)
+      return getAllCommands(
+        {
+          openPreferences: () => useUIStore.getState().togglePreferences(),
+          showToast: (msg, type = 'info') =>
+            void notify(msg, undefined, { type }),
+        },
+        '',
+        t
+      ).map(cmd => ({
+        id: cmd.id,
+        label: getCommandLabel(cmd, t),
+        description: getCommandDescription(cmd, t) || undefined,
+        group: cmd.group,
+        shortcut: cmd.shortcut,
+      }))
+    }
+
+    case 'logger.log': {
+      const level = String(args[0] ?? 'info')
+      const msg = `[plugin:${pluginId}] ${String(args[1] ?? '')}`
+      const meta =
+        args[2] && typeof args[2] === 'object'
+          ? (args[2] as Record<string, unknown>)
+          : undefined
+      if (level === 'debug') logger.debug(msg, meta)
+      else if (level === 'warn') logger.warn(msg, meta)
+      else if (level === 'error') logger.error(msg, meta)
+      else logger.info(msg, meta)
       return true
     }
 

@@ -101,6 +101,10 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      'dist-release/**',
+      'dist-plugins/**',
+      'external-plugins/**',
+      'packages/**',
       'node_modules/**',
       'src-tauri/target/**',
       'src-tauri/gen/**',

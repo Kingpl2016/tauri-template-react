@@ -415,6 +415,17 @@ describe('Plugin runtime', () => {
       method: 'services.call',
       args: ['ping'],
     })
+    await session.handleMessage({
+      __bridgeType: 'rpc-request',
+      id: '6',
+      method: 'commands.list',
+    })
+    await session.handleMessage({
+      __bridgeType: 'rpc-request',
+      id: '7',
+      method: 'logger.log',
+      args: ['info', 'sandbox hello', { source: 'test' }],
+    })
 
     expect(posted).toContainEqual({
       __bridgeType: 'event-dispatch',
@@ -431,6 +442,16 @@ describe('Plugin runtime', () => {
       __bridgeType: 'rpc-response',
       id: '5',
       result: 'pong',
+    })
+    expect(posted).toContainEqual({
+      __bridgeType: 'rpc-response',
+      id: '6',
+      result: expect.any(Array),
+    })
+    expect(posted).toContainEqual({
+      __bridgeType: 'rpc-response',
+      id: '7',
+      result: true,
     })
 
     session.dispose()
