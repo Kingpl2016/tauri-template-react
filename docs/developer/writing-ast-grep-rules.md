@@ -22,7 +22,7 @@ message: |
 severity: error # or warning
 language: Tsx # or TypeScript
 files: # Optional: restrict to paths
-  - 'src/lib/**/*.ts'
+  - 'src/core/**/*.ts'
 rule:
   pattern: $PATTERN
 note: |
@@ -92,18 +92,18 @@ rule:
 id: hooks-in-hooks-dir
 language: TypeScript
 files:
-  - 'src/lib/**/*.ts'
+  - 'src/core/**/*.ts'
 rule:
   pattern: export function use$NAME($$$ARGS)
 ```
 
-### Catching store subscriptions in lib/
+### Catching store subscriptions in core/
 
 ```yaml
 id: no-store-in-lib
 language: TypeScript
 files:
-  - 'src/lib/**/*.ts'
+  - 'src/core/**/*.ts'
 rule:
   pattern: const $VAR = $STORE(state => $$$SELECTOR)
 ```

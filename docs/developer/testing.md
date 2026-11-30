@@ -42,7 +42,7 @@ vi.mock('@tauri-apps/plugin-updater', () => ({
 }))
 
 // Mock typed Tauri bindings (tauri-specta generated)
-vi.mock('@/lib/tauri-bindings', () => ({
+vi.mock('@/core/tauri/tauri-bindings', () => ({
   commands: {
     greet: vi.fn().mockResolvedValue('Hello, test!'),
     loadPreferences: vi
@@ -65,7 +65,7 @@ vi.mock('@/lib/tauri-bindings', () => ({
 
 ```typescript
 import { vi } from 'vitest'
-import { commands } from '@/lib/tauri-bindings'
+import { commands } from '@/core/tauri/tauri-bindings'
 
 const mockCommands = vi.mocked(commands)
 
@@ -126,7 +126,7 @@ test('component with query', () => {
 
 ```typescript
 import { renderHook, act } from '@testing-library/react'
-import { useUIStore } from '@/store/ui-store'
+import { useUIStore } from '@/core/store/ui-store'
 
 test('toggles sidebar visibility', () => {
   const { result } = renderHook(() => useUIStore())
@@ -194,7 +194,7 @@ fn test_file_operations() {
 When adding new Tauri commands, update `src/test/setup.ts`:
 
 ```typescript
-vi.mock('@/lib/tauri-bindings', () => ({
+vi.mock('@/core/tauri/tauri-bindings', () => ({
   commands: {
     // ... existing mocks
     myNewCommand: vi.fn().mockResolvedValue({ status: 'ok', data: null }),

@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import type { PluginApp, WorkspaceSelection } from '@app/plugin'
 import type { AiContextItem } from '../types'
 
+/**
+ * 将工作区选择转换为 AI 上下文
+ * @param sel 工作区选择
+ * @returns AI 上下文
+ */
 function selectionToContext(
   sel: WorkspaceSelection | null
 ): AiContextItem | null {
@@ -14,6 +19,11 @@ function selectionToContext(
   }
 }
 
+/**
+ * 使用共享 AI 上下文
+ * @param app 插件应用实例
+ * @returns 共享 AI 上下文
+ */
 export function useSharedAiContext(app: PluginApp): AiContextItem | null {
   const [sharedContext, setSharedContext] = useState<AiContextItem | null>(
     () =>

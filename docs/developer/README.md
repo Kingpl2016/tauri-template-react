@@ -7,6 +7,7 @@ Technical documentation for building and extending this app. These docs describe
 | Document                                        | Description                                                |
 | ----------------------------------------------- | ---------------------------------------------------------- |
 | [Architecture Guide](./architecture-guide.md)   | High-level overview, layered boundaries, system mental map |
+| [Writing Plugins](./writing-plugins.md)         | Step-by-step plugin authoring, APIs, lifecycle, and CLI    |
 | [Plugin Architecture](./plugin-architecture.md) | Dual-track plugin system, `@app/plugin`, portable dirs     |
 | [Third-Party Plugins](./third-party-plugins.md) | External plugin SDK, Vite bundling, ESM/Iframe authoring   |
 | [Rust Architecture](./rust-architecture.md)     | Rust module organization and patterns                      |

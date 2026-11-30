@@ -163,7 +163,7 @@ This app uses React Compiler which automatically handles memoization. You do **n
 
 ## Adding a New Store
 
-1. Create store file in `src/store/`
+1. Create store file in `src/core/store/`
 2. Follow the pattern with `devtools` middleware
 3. Add no-destructure rule to `.ast-grep/rules/zustand/no-destructure.yml`
 

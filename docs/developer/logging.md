@@ -16,7 +16,7 @@ log::error!("Error occurred: {}", error);
 ### TypeScript (Frontend)
 
 ```typescript
-import { logger } from '@/lib/logger'
+import { logger } from '@/core/tauri/logger'
 
 logger.info('User action completed')
 logger.debug('Debug data', { userId: 123, action: 'click' })
@@ -37,7 +37,7 @@ logger.error('Request failed', { error: response.error })
 
 - **Development**: All logs go to browser console
 - **Production**: Console logging only (keeps it simple)
-- Logger utility at `src/lib/logger.ts`
+- Logger utility at `src/core/tauri/logger.ts`
 
 ## Log Levels
 
@@ -88,7 +88,7 @@ async fn save_data(data: MyData) -> Result<(), String> {
 ### TypeScript React Components
 
 ```typescript
-import { logger } from '@/lib/logger'
+import { logger } from '@/core/tauri/logger'
 
 function MyComponent() {
   const handleClick = () => {

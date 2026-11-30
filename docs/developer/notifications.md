@@ -7,7 +7,7 @@ Simple notification system supporting both in-app toasts (Sonner) and native sys
 ### Basic Usage
 
 ```typescript
-import { notify, notifications } from '@/lib/notifications'
+import { notify, notifications } from '@/core/tauri/notifications'
 
 // Simple info toast
 notify('File saved', 'Successfully saved to disk')
@@ -63,7 +63,7 @@ interface NotificationOptions {
 ### React Component Usage
 
 ```typescript
-import { notifications } from '@/lib/notifications'
+import { notifications } from '@/core/tauri/notifications'
 
 function SaveButton() {
   const handleSave = async () => {
@@ -116,7 +116,7 @@ try {
 
 ### Frontend (TypeScript)
 
-- **Location**: `src/lib/notifications.ts`
+- **Location**: `src/core/tauri/notifications.ts`
 - **Dependencies**: Sonner for toasts, Tauri API for native notifications
 - **Error handling**: Automatic fallback from native to toast
 - **Logging**: All notification actions are logged via logger utility

@@ -51,7 +51,7 @@ const { visible } = useUIStore()
 const visible = useUIStore(state => state.visible)
 ```
 
-Reference actual files when helpful: "See `src/lib/menu.ts` for the full implementation."
+Reference actual files when helpful: "See `src/core/tauri/menu.ts` for the full implementation."
 
 ## Formatting
 

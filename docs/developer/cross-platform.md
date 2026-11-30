@@ -88,7 +88,7 @@ if platform::is_macos() {
 Use `getPlatformStrings()` for platform-appropriate UI labels:
 
 ```typescript
-import { getPlatformStrings, formatShortcut } from '@/lib/platform-strings'
+import { getPlatformStrings, formatShortcut } from '@/shared/lib/platform-strings'
 import { usePlatform } from '@/hooks/use-platform'
 
 function FileMenu() {
@@ -345,9 +345,9 @@ For opacity transitions on Windows title bars, use `transform-gpu` to fix WebKit
 
 ## Files Reference
 
-| File                                   | Purpose                      |
-| -------------------------------------- | ---------------------------- |
-| `src/hooks/use-platform.ts`            | Platform detection hooks     |
-| `src/lib/platform-strings.ts`          | Platform-specific UI strings |
-| `src/components/titlebar/TitleBar.tsx` | Platform-aware title bar     |
-| `src-tauri/tauri.*.conf.json`          | Platform-specific configs    |
+| File                                  | Purpose                      |
+| ------------------------------------- | ---------------------------- |
+| `src/shared/hooks/use-platform.ts`    | Platform detection hooks     |
+| `src/shared/lib/platform-strings.ts`  | Platform-specific UI strings |
+| `src/app/shell/titlebar/TitleBar.tsx` | Platform-aware title bar     |
+| `src-tauri/tauri.*.conf.json`         | Platform-specific configs    |

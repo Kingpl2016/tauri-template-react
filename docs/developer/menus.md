@@ -33,7 +33,7 @@ View
 
 ## Architecture
 
-### Menu Builder (`src/lib/menu.ts`)
+### Menu Builder (`src/core/tauri/menu.ts`)
 
 Menus are built using translated labels and direct action handlers:
 
@@ -44,8 +44,8 @@ import {
   Submenu,
   PredefinedMenuItem,
 } from '@tauri-apps/api/menu'
-import i18n from '@/i18n/config'
-import { useUIStore } from '@/store/ui-store'
+import i18n from '@/core/i18n/config'
+import { useUIStore } from '@/core/store/ui-store'
 
 export async function buildAppMenu(): Promise<Menu> {
   const t = i18n.t.bind(i18n)
@@ -138,7 +138,7 @@ const viewSubmenu = await Submenu.new({
 ### Step 2: Add to Menu Builder
 
 ```typescript
-// src/lib/menu.ts
+// src/core/tauri/menu.ts
 await MenuItem.new({
   id: 'my-new-action',
   text: t('menu.myNewAction'),

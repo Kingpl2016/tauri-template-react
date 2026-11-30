@@ -13,7 +13,7 @@ Centralized keyboard shortcut management using native DOM event listeners.
 
 ## Architecture
 
-All shortcuts are handled in `src/hooks/useMainWindowEventListeners.ts`:
+All shortcuts are handled in `src/core/hooks/useMainWindowEventListeners.ts`:
 
 ```typescript
 export function useMainWindowEventListeners() {
@@ -52,7 +52,7 @@ export function useMainWindowEventListeners() {
 ### 1. Add to event handler
 
 ```typescript
-// src/hooks/useMainWindowEventListeners.ts
+// src/core/hooks/useMainWindowEventListeners.ts
 case '3': {
   e.preventDefault()
   commandContext.myNewAction()
@@ -63,7 +63,7 @@ case '3': {
 ### 2. Add to native menu (if applicable)
 
 ```typescript
-// src/lib/menu.ts
+// src/core/tauri/menu.ts
 await MenuItem.new({
   id: 'my-action',
   text: t('menu.myAction'),

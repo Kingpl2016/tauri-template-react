@@ -16,13 +16,12 @@ Tailwind v4 uses CSS-based configuration instead of `tailwind.config.js`.
 ### File Structure
 
 ```
-src/
-├── App.css              # Main window styles + Tailwind imports
-├── quick-pane.css       # Quick pane window styles
+src/app/styles/
+├── app.css              # Main window styles + Tailwind imports
 └── theme-variables.css  # Shared theme variables (colors, radii)
 ```
 
-**Multi-window theming**: `theme-variables.css` is imported by both `App.css` and `quick-pane.css` so all windows share the same theme tokens. When adding new color variables, add them to `theme-variables.css`.
+**Theme tokens**: `theme-variables.css` is imported by `app.css` so all components share the same theme tokens. When adding new color variables, add them to `theme-variables.css`.
 
 ### Structure
 
@@ -285,7 +284,7 @@ This app includes commonly needed components. Run `npx shadcn@latest add [compon
 All components use the `cn()` utility for conditional classes:
 
 ```tsx
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 
 function MyComponent({ className, disabled }) {
   return (

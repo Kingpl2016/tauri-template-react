@@ -1,46 +1,40 @@
-# App User Guide
+# 应用使用指南（User Guide）
 
-## Getting Started
+本指南介绍桌面应用的核心功能、快捷键、工作台布局与插件管理。
 
-Welcome! This guide covers the core features available in the app.
+## 快捷键
 
-## Keyboard Shortcuts
+| 功能     | macOS   | Windows / Linux | 说明                            |
+| -------- | ------- | --------------- | ------------------------------- |
+| 命令面板 | `Cmd+K` | `Ctrl+K`        | 搜索并执行任意内置或插件命令    |
+| 偏好设置 | `Cmd+,` | `Ctrl+,`        | 打开设置对话框                  |
+| 左侧边栏 | `Cmd+1` | `Ctrl+1`        | 展开 / 收起左侧边栏             |
+| 右侧边栏 | `Cmd+2` | `Ctrl+2`        | 展开 / 收起右侧检查器 / AI 副驾 |
 
-| Shortcut        | Mac   | Windows / Linux | Action               |
-| --------------- | ----- | --------------- | -------------------- |
-| Command Palette | Cmd+K | Ctrl+K          | Open command palette |
-| Preferences     | Cmd+, | Ctrl+,          | Open preferences     |
-| Left Sidebar    | Cmd+1 | Ctrl+1          | Toggle left sidebar  |
-| Right Sidebar   | Cmd+2 | Ctrl+2          | Toggle right sidebar |
+## 工作台布局
 
-## Core Features
+- **TitleBar**：窗口控制、工作台布局预设切换、右侧面板与快捷键速查入口。
+- **ActivityRail**：最左侧导轨，用于切换内置模块及外部插件视图。
+- **LeftSideBar / MainContent / RightSideBar / BottomPanel**：支持标签页、分栏、堆叠、抽屉及浮动窗格等多种停靠模式。
+- **StatusBar**：展示插件注册的状态信息与快捷操作。
 
-### Command Palette
+## 内置核心功能
 
-Press **Cmd+K** (or **Ctrl+K**) to search and run any built-in or plugin command.
+### 偏好设置与插件管理
 
-### Preferences & Plugins
+按 `Cmd+,`（或 `Ctrl+,`）打开偏好设置：
 
-Press **Cmd+,** (or **Ctrl+,**) to open Preferences:
+- **通用 (General)**：应用基础默认项。
+- **外观 (Appearance)**：主题模式（浅色 / 深色 / 跟随系统）与界面语言。
+- **插件 (Plugins)**：查看运行时目录（`plugins/`、`config/`、`data/`），打开插件目录、从文件夹安装外部插件，以及启用、禁用、重载或卸载插件。
+- **高级 (Advanced)**：模板扩展设置与诊断选项。
 
-- **General**: Application defaults
-- **Appearance**: Theme (`Light`, `Dark`, `System`) and display language
-- **Plugins**: View workspace paths (`plugins/`, `config/`, `data/`), open the `plugins` directory, install plugins from a folder, enable/disable, reload, or uninstall external plugins
-- **Advanced**: Extended template settings
+### 个性化与 AI 副驾
 
-### Native Menus
+- **个性化 (Personalization)**：内置主题包、表面材质、排版密度与圆角风格配置。
+- **AI 副驾 (AI Assistant)**：位于右侧栏，支持多模型供应商配置、MCP 工具与技能（Skills），并可自动调用已注册的插件命令与服务。
 
-- **App Menu**: About, Check for Updates, Preferences, Quit
-- **View Menu**: Toggle Left Sidebar, Toggle Right Sidebar
+## 更新
 
-## Layout
-
-- **Title Bar**: Window controls and toolbar actions
-- **Left / Right Sidebars**: Collapsible panels (`Cmd/Ctrl+1`, `Cmd/Ctrl+2`)
-- **Main Content**: Primary workspace area
-- **Status Bar**: Appears automatically when plugins contribute status items
-
-## Updates
-
-- Automatic check on startup (with confirmation dialog)
-- Manual check via **App Menu → Check for Updates**
+- 启动时自动检查更新（弹出确认对话框）
+- 可通过应用菜单 **Check for Updates** 手动触发检查

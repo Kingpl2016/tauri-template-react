@@ -7,7 +7,7 @@ The command system provides a unified way to register and execute actions throug
 ### Defining Commands
 
 ```typescript
-// src/lib/commands/my-feature-commands.ts
+// src/core/commands/my-feature-commands.ts
 import { SomeIcon } from 'lucide-react'
 import type { AppCommand } from './types'
 
@@ -33,7 +33,7 @@ export const myFeatureCommands: AppCommand[] = [
 ### Registering Commands
 
 ```typescript
-// src/lib/commands/index.ts
+// src/core/commands/index.ts
 import { myFeatureCommands } from './my-feature-commands'
 import { registerCommands } from './registry'
 
@@ -123,7 +123,7 @@ const commands = getAllCommands(commandContext, search, t)
 Link shortcuts to commands via the command context:
 
 ```typescript
-// src/hooks/use-keyboard-shortcuts.ts
+// src/core/hooks/use-keyboard-shortcuts.ts
 const handleKeyDown = (e: KeyboardEvent) => {
   if (e.metaKey || e.ctrlKey) {
     switch (e.key) {
@@ -167,7 +167,7 @@ listen('menu-preferences', () => {
 ### Step 2: Create Command File
 
 ```typescript
-// src/lib/commands/my-feature-commands.ts
+// src/core/commands/my-feature-commands.ts
 export const myFeatureCommands: AppCommand[] = [
   {
     id: 'my-action',
@@ -186,7 +186,7 @@ export const myFeatureCommands: AppCommand[] = [
 ### Step 3: Register in Index
 
 ```typescript
-// src/lib/commands/index.ts
+// src/core/commands/index.ts
 import { myFeatureCommands } from './my-feature-commands'
 
 export function initializeCommandSystem(): void {
@@ -199,7 +199,7 @@ export function initializeCommandSystem(): void {
 ### Step 4: Extend Context (if needed)
 
 ```typescript
-// src/hooks/use-command-context.ts
+// src/core/hooks/use-command-context.ts
 export function useCommandContext(): CommandContext {
   return useMemo(
     () => ({

@@ -203,12 +203,12 @@ Native menus are built from JavaScript to use the same i18n system as React comp
 
 ### Menu Builder Location
 
-See `/src/lib/menu.ts` for the menu builder implementation.
+See `src/core/tauri/menu.ts` for the menu builder implementation.
 
 ### Adding Menu Items
 
 ```typescript
-import i18n from '@/i18n/config'
+import i18n from '@/core/i18n/config'
 
 export async function buildAppMenu(): Promise<Menu> {
   const t = i18n.t.bind(i18n)
@@ -228,7 +228,7 @@ export async function buildAppMenu(): Promise<Menu> {
 Menus are automatically rebuilt when the language changes:
 
 ```typescript
-// In /src/lib/menu.ts
+// In src/core/tauri/menu.ts
 export function setupMenuLanguageListener(): void {
   i18n.on('languageChanged', async () => {
     await buildAppMenu()
@@ -291,7 +291,7 @@ t('preferences.title') // ✅ Works
 For non-React contexts (like menu building), import i18n directly:
 
 ```typescript
-import i18n from '@/i18n/config'
+import i18n from '@/core/i18n/config'
 
 // Get the t function
 const t = i18n.t.bind(i18n)

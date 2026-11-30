@@ -62,7 +62,7 @@ Automatically saves and restores window position, size, and state (maximized, et
 
 - Window state is saved when the app closes
 - State is restored when the app opens
-- Only applies to windows listed in capabilities (main window only, not quick-panes)
+- Only applies to windows listed in capabilities
 
 **No frontend code needed** - works automatically.
 
@@ -70,10 +70,10 @@ Automatically saves and restores window position, size, and state (maximized, et
 
 Native context menus using the built-in Tauri Menu API (no plugin required).
 
-**Usage** (`src/lib/context-menu.ts`):
+**Usage** (`src/shared/lib/context-menu.ts`):
 
 ```typescript
-import { showContextMenu, showEditContextMenu } from '@/lib/context-menu'
+import { showContextMenu, showEditContextMenu } from '@/shared/lib/context-menu'
 
 // Custom menu
 await showContextMenu([
@@ -133,7 +133,7 @@ sendNotification({
 Or use the typed command:
 
 ```typescript
-import { commands } from '@/lib/tauri-bindings'
+import { commands } from '@/core/tauri/tauri-bindings'
 await commands.sendNativeNotification('Title', 'Body text')
 ```
 
@@ -173,7 +173,7 @@ Built into Tauri v2 via the `tray-icon` feature. See [Tauri docs](https://v2.tau
 The Menu API is built into `@tauri-apps/api/menu`. This app uses it for:
 
 - Application menu (File, Edit, View, etc.)
-- Context menus via `src/lib/context-menu.ts`
+- Context menus via `src/shared/lib/context-menu.ts`
 
 ## Plugins to Consider Adding
 
@@ -202,7 +202,7 @@ These plugins aren't included by default but are commonly needed:
 
 3. **Add capability permissions** if needed (check plugin docs)
 
-4. **Create frontend utilities** in `src/lib/` if the plugin needs a wrapper
+4. **Create frontend utilities** in `src/shared/lib/` or `src/core/tauri/` if the plugin needs a wrapper
 
 ## Plugin Registration Order
 
