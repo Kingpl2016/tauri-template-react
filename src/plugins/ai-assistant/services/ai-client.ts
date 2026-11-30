@@ -14,6 +14,7 @@ import type {
   AiConfigFile,
   AiContextItem,
   AiMessage,
+  AiModelEntry,
   AiProviderConfig,
   AiTokenUsage,
   ParsedSkill,
@@ -25,12 +26,17 @@ import {
   type ApprovalGateFn,
   type ToolLifecycleReporter,
 } from './mcp-manager'
+import { createModelEntry } from './model-catalog'
 import { buildSkillsPromptSection } from './skills-manager'
 import { createThinkStreamParser } from './think-parser'
 
-export function createLanguageModel(provider: AiProviderConfig): LanguageModel {
+export function createLanguageModel(
+  provider: AiProviderConfig,
+  modelId: string
+): LanguageModel {
   const apiKey = provider.apiKey.trim()
   const baseURL = provider.baseUrl.trim()
+  const customHeaders = provider.headers
 
   switch (provider.protocol) {
     case 'anthropic': {
@@ -39,16 +45,35 @@ export function createLanguageModel(provider: AiProviderConfig): LanguageModel {
         baseURL: baseURL || undefined,
         headers: {
           'anthropic-dangerous-direct-browser-access': 'true',
+          ...(customHeaders ?? {}),
         },
       })
-      return anthropic(provider.model)
+      return anthropic(modelId)
     }
     case 'google': {
       const google = createGoogleGenerativeAI({
         apiKey,
         baseURL: baseURL || undefined,
+        headers: customHeaders,
       })
-      return google(provider.model)
+      return google(modelId)
+    }
+    case 'ollama': {
+      const normalized = (baseURL || 'http://localhost:11434').replace(
+        /\/+$/,
+        ''
+      )
+      const ollamaV1 = normalized.endsWith('/v1')
+        ? normalized
+        : `${normalized}/v1`
+      const compat = createOpenAICompatible({
+        name: provider.id || 'ollama',
+        baseURL: ollamaV1,
+        apiKey: apiKey || 'ollama',
+        headers: customHeaders,
+        includeUsage: true,
+      })
+      return compat.chatModel(modelId)
     }
     case 'openai-compatible':
     default: {
@@ -56,23 +81,59 @@ export function createLanguageModel(provider: AiProviderConfig): LanguageModel {
         name: provider.id || 'openai-compatible',
         baseURL: baseURL || 'https://api.openai.com/v1',
         apiKey: apiKey || 'no-key',
+        headers: customHeaders,
         includeUsage: true,
       })
-      return compat.chatModel(provider.model)
+      return compat.chatModel(modelId)
     }
   }
 }
 
 export async function fetchProviderModels(
   provider: AiProviderConfig
-): Promise<{ ok: boolean; models: string[]; error?: string }> {
+): Promise<{ ok: boolean; models: AiModelEntry[]; error?: string }> {
   if (provider.protocol === 'mock') {
-    return { ok: true, models: ['mock-copilot-v1'] }
+    return {
+      ok: true,
+      models: [createModelEntry('mock-copilot-v1', { source: 'preset' })],
+    }
   }
+
+  if (provider.protocol === 'ollama') {
+    const base = (provider.baseUrl.trim() || 'http://localhost:11434')
+      .replace(/\/+$/, '')
+      .replace(/\/v1$/, '')
+    const url = `${base}/api/tags`
+    try {
+      const resp = await fetch(url, { headers: provider.headers })
+      if (!resp.ok) {
+        return {
+          ok: false,
+          models: [],
+          error: `拉取失败 (${resp.status} ${resp.statusText})`,
+        }
+      }
+      const json = (await resp.json()) as {
+        models?: { name?: string }[]
+      }
+      const entries = (json.models ?? [])
+        .map(item => item.name?.trim())
+        .filter((id): id is string => Boolean(id))
+        .map(id => createModelEntry(id, { source: 'fetched' }))
+      return { ok: true, models: entries }
+    } catch (error) {
+      return {
+        ok: false,
+        models: [],
+        error: formatNetworkOrCorsError(error, url),
+      }
+    }
+  }
+
   if (provider.protocol !== 'openai-compatible') {
     return {
       ok: true,
-      models: provider.recommendedModels ?? [provider.model].filter(Boolean),
+      models: provider.models,
     }
   }
 
@@ -82,7 +143,7 @@ export async function fetchProviderModels(
   )
   const url = `${base}/models`
   try {
-    const headers: Record<string, string> = {}
+    const headers: Record<string, string> = { ...(provider.headers ?? {}) }
     if (provider.apiKey.trim()) {
       headers.Authorization = `Bearer ${provider.apiKey.trim()}`
     }
@@ -99,10 +160,13 @@ export async function fetchProviderModels(
       models?: { name?: string }[]
     }
     const ids = (json.data ?? [])
-      .map(item => item.id)
-      .filter((id): id is string => Boolean(id && id.trim()))
-      .slice(0, 40)
-    return { ok: true, models: ids }
+      .map(item => item.id?.trim())
+      .filter((id): id is string => Boolean(id))
+    const unique = Array.from(new Set(ids)).sort((a, b) => a.localeCompare(b))
+    return {
+      ok: true,
+      models: unique.map(id => createModelEntry(id, { source: 'fetched' })),
+    }
   } catch (error) {
     return {
       ok: false,
@@ -113,28 +177,45 @@ export async function fetchProviderModels(
 }
 
 export async function testProviderConnection(
-  provider: AiProviderConfig
-): Promise<{ ok: boolean; message: string }> {
+  provider: AiProviderConfig,
+  modelId?: string
+): Promise<{ ok: boolean; message: string; latencyMs?: number }> {
   if (provider.protocol === 'mock') {
-    return { ok: true, message: '内置 Mock 演示引擎已就绪（无需 API Key）' }
+    return {
+      ok: true,
+      message: '内置 Mock 演示引擎已就绪（无需 API Key）',
+      latencyMs: 1,
+    }
   }
-  if (!provider.model.trim()) {
-    return { ok: false, message: '请填写模型 ID' }
+  const targetModel =
+    modelId?.trim() ||
+    provider.models.find(m => m.enabled)?.id ||
+    provider.models[0]?.id ||
+    ''
+  if (!targetModel) {
+    return { ok: false, message: '请先添加并启用至少一个模型' }
   }
-  if (provider.protocol !== 'openai-compatible' && !provider.apiKey.trim()) {
+  if (
+    provider.protocol !== 'openai-compatible' &&
+    provider.protocol !== 'ollama' &&
+    !provider.apiKey.trim()
+  ) {
     return { ok: false, message: '请填写 API Key' }
   }
 
+  const startedAt = Date.now()
   try {
-    const model = createLanguageModel(provider)
+    const model = createLanguageModel(provider, targetModel)
     const res = await generateText({
       model,
       prompt: 'Reply with OK',
       maxOutputTokens: 16,
     })
+    const latencyMs = Math.max(1, Date.now() - startedAt)
     return {
       ok: true,
-      message: `连接成功 (${provider.model}): ${res.text.slice(0, 40) || 'OK'}`,
+      latencyMs,
+      message: `连接成功 (${targetModel} · ${latencyMs}ms): ${res.text.slice(0, 40) || 'OK'}`,
     }
   } catch (error) {
     return {
@@ -284,6 +365,7 @@ async function runMockTurn(params: {
 export interface RunAiTurnParams {
   app: PluginApp | null
   provider: AiProviderConfig
+  modelId: string
   config: AiConfigFile
   skills: readonly ParsedSkill[]
   history: readonly AiMessage[]
@@ -342,7 +424,7 @@ export async function runAiTurn(params: RunAiTurnParams): Promise<void> {
       return
     }
 
-    const model = createLanguageModel(params.provider)
+    const model = createLanguageModel(params.provider, params.modelId)
     const system = buildSystemPrompt(
       params.config,
       params.skills,
@@ -418,17 +500,61 @@ export async function runAiTurn(params: RunAiTurnParams): Promise<void> {
 
 export async function runSimpleCompletion(
   provider: AiProviderConfig,
+  modelId: string,
   prompt: string,
   system?: string
 ): Promise<string> {
   if (provider.protocol === 'mock') {
     return `[Mock 补全] ${prompt.slice(0, 120)}`
   }
-  const model = createLanguageModel(provider)
+  const model = createLanguageModel(provider, modelId)
   const res = await generateText({
     model,
     system,
     prompt,
   })
   return res.text
+}
+
+/**
+ * Headless structured JSON completion for domain/industry plugins (`ai:structured`).
+ */
+export async function runStructuredCompletion(
+  provider: AiProviderConfig,
+  modelId: string,
+  prompt: string,
+  schema: Record<string, unknown>,
+  system?: string
+): Promise<unknown> {
+  if (provider.protocol === 'mock') {
+    return {
+      mock: true,
+      modelId,
+      summary: prompt.slice(0, 120),
+      schemaKeys: Object.keys(
+        (schema.properties as Record<string, unknown> | undefined) ?? {}
+      ),
+    }
+  }
+
+  const schemaSystem = [
+    system?.trim(),
+    'You MUST respond with valid raw JSON matching the following JSON Schema. Do not wrap in markdown fences or add explanations.',
+    JSON.stringify(schema),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+
+  const model = createLanguageModel(provider, modelId)
+  const res = await generateText({
+    model,
+    system: schemaSystem,
+    prompt,
+    temperature: 0.1,
+  })
+
+  const raw = res.text.trim()
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(raw)
+  const jsonText = (fenced?.[1] ?? raw).trim()
+  return JSON.parse(jsonText) as unknown
 }

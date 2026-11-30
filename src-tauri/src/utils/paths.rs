@@ -41,6 +41,15 @@ pub struct AppPaths {
 }
 
 impl AppPaths {
+    /// Returns cached `AppPaths` from Tauri managed state when available,
+    /// falling back to resolving and creating directories on demand.
+    pub fn get_or_resolve(app: &AppHandle) -> Result<Self, String> {
+        if let Some(cached) = app.try_state::<Self>() {
+            return Ok((*cached).clone());
+        }
+        Self::resolve(app)
+    }
+
     /// Resolves application paths for the running Tauri app and ensures directories exist.
     pub fn resolve(app: &AppHandle) -> Result<Self, String> {
         let fallback_dir = app

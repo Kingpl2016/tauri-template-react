@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Eraser, History, Plus, Search, Trash2, X } from 'lucide-react'
-import { usePluginTranslation, type PluginApp } from '@app/plugin'
+import {
+  usePluginTranslation,
+  type PluginApp,
+  type WorkspaceSelection,
+} from '@app/plugin'
 import {
   Popover,
   PopoverContent,
@@ -8,6 +12,7 @@ import {
 } from '@/components/ui/popover'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/shared/lib/utils'
+import { resolveModelTarget } from '../services/model-catalog'
 import { useAiStore } from '../store'
 import type { AiContextItem } from '../types'
 import { Conversation } from '../components/ai/Conversation'
@@ -16,18 +21,39 @@ import { PromptInput } from '../components/ai/PromptInput'
 
 interface AiCopilotViewProps {
   app: PluginApp
+  instanceId?: string
 }
 
-export function AiCopilotView({ app }: AiCopilotViewProps) {
+function selectionToContext(
+  sel: WorkspaceSelection | null
+): AiContextItem | null {
+  if (!sel?.id) return null
+  return {
+    id: `selection:${sel.kind}:${sel.id}`,
+    pluginId: 'workspace',
+    title: sel.label ?? `${sel.kind}:${sel.id}`,
+    content: JSON.stringify(sel, null, 2),
+  }
+}
+
+export function AiCopilotView({ app, instanceId }: AiCopilotViewProps) {
   const { t } = usePluginTranslation('ai-assistant')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historySearch, setHistorySearch] = useState('')
   const [sharedContext, setSharedContext] = useState<AiContextItem | null>(
-    () => app.state.sharedGet<AiContextItem>('ai:context') ?? null
+    () =>
+      app.state.sharedGet<AiContextItem>('ai:context') ??
+      selectionToContext(
+        app.state.sharedGet<WorkspaceSelection>('workspace:selection') ?? null
+      )
   )
 
   const conversations = useAiStore(state => state.conversations)
-  const activeConversationId = useAiStore(state => state.activeConversationId)
+  const activeConversationId = useAiStore(state =>
+    instanceId
+      ? (state.instanceConversations[instanceId] ?? state.activeConversationId)
+      : state.activeConversationId
+  )
   const config = useAiStore(state => state.config)
   const skills = useAiStore(state => state.skills)
   const isStreaming = useAiStore(state => state.isStreaming)
@@ -36,9 +62,33 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
   const warnings = useAiStore(state => state.warnings)
 
   useEffect(() => {
-    return app.state.sharedSubscribe<AiContextItem>('ai:context', ctx => {
-      setSharedContext(ctx ?? null)
-    })
+    const offContext = app.state.sharedSubscribe<AiContextItem>(
+      'ai:context',
+      ctx => {
+        if (ctx) {
+          setSharedContext(ctx)
+        } else {
+          setSharedContext(
+            selectionToContext(
+              app.state.sharedGet<WorkspaceSelection>('workspace:selection') ??
+                null
+            )
+          )
+        }
+      }
+    )
+    const offSelection = app.state.sharedSubscribe<WorkspaceSelection>(
+      'workspace:selection',
+      sel => {
+        if (!app.state.sharedGet<AiContextItem>('ai:context')) {
+          setSharedContext(selectionToContext(sel ?? null))
+        }
+      }
+    )
+    return () => {
+      offContext()
+      offSelection()
+    }
   }, [app])
 
   const activeConv =
@@ -48,9 +98,9 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
     .reverse()
     .find(m => m.role === 'assistant')?.id
 
-  const activeProvider =
-    config.providers.find(p => p.id === config.activeProviderId) ??
-    config.providers[0]
+  const selectedModelRef = activeConv?.modelRef ?? config.roles.chat
+  const resolvedTarget = resolveModelTarget(config, selectedModelRef)
+  const activeModelLabel = resolvedTarget?.model.id ?? 'mock-copilot-v1'
 
   const filteredConversations = conversations.filter(c =>
     historySearch.trim()
@@ -77,9 +127,7 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
             {activeConv?.title ?? t('copilot.newChat')}
           </div>
           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-            <span className="truncate font-mono">
-              {activeProvider?.model ?? 'mock'}
-            </span>
+            <span className="truncate font-mono">{activeModelLabel}</span>
             {messages.length > 0 && (
               <span className="shrink-0 tabular-nums">
                 · {t('copilot.messageCount', { count: messages.length })}
@@ -92,7 +140,9 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
           {messages.length > 0 && !isStreaming && (
             <button
               type="button"
-              onClick={() => useAiStore.getState().clearCurrentConversation()}
+              onClick={() =>
+                useAiStore.getState().clearCurrentConversation(activeConv?.id)
+              }
               title={t('copilot.clearChat')}
               aria-label={t('copilot.clearChat')}
               className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
@@ -103,7 +153,7 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
 
           <button
             type="button"
-            onClick={() => useAiStore.getState().createConversation()}
+            onClick={() => useAiStore.getState().createConversation(instanceId)}
             title={t('copilot.newChat')}
             aria-label={t('copilot.newChat')}
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
@@ -148,7 +198,9 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
                       <button
                         type="button"
                         onClick={() => {
-                          useAiStore.getState().selectConversation(conv.id)
+                          useAiStore
+                            .getState()
+                            .selectConversation(conv.id, instanceId)
                           setHistoryOpen(false)
                         }}
                         className="min-w-0 flex-1 truncate text-start"
@@ -201,19 +253,26 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
         skillsCount={enabledSkillsCount}
         mcpCount={enabledMcpServers.length}
         sharedContext={sharedContext}
-        onSelectSuggestion={q => void useAiStore.getState().sendMessage(q)}
+        onSelectSuggestion={q =>
+          void useAiStore.getState().sendMessage(q, undefined, {
+            conversationId: activeConv?.id,
+            modelRef: selectedModelRef,
+          })
+        }
       >
         {messages.map(msg => (
           <Message
             key={msg.id}
             message={msg}
-            modelLabel={activeProvider?.model}
+            modelLabel={activeModelLabel}
             isLastAssistant={msg.id === lastAssistantId}
             pendingApprovals={pendingApprovals}
             onResolveApproval={(id, decision) =>
               useAiStore.getState().resolveApproval(id, decision)
             }
-            onRegenerate={() => void useAiStore.getState().regenerateLast()}
+            onRegenerate={() =>
+              void useAiStore.getState().regenerateLast(activeConv?.id)
+            }
             onApplyCode={handleApplyCode}
           />
         ))}
@@ -221,18 +280,23 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
 
       <PromptInput
         focusKey={activeConv?.id ?? ''}
-        providers={config.providers}
-        activeProviderId={config.activeProviderId}
+        config={config}
+        selectedModelRef={selectedModelRef}
         enableThinking={config.enableThinking}
         skills={skills}
         mcpServers={enabledMcpServers}
         attachedContexts={attachedContexts}
         availableContext={sharedContext}
-        isStreaming={isStreaming}
-        onSelectProvider={id =>
-          void useAiStore
-            .getState()
-            .updateConfig(prev => ({ ...prev, activeProviderId: id }))
+        onSelectModel={ref => {
+          if (activeConv) {
+            useAiStore.getState().setConversationModel(activeConv.id, ref)
+          }
+          if (!instanceId) {
+            void useAiStore.getState().setRoleModel('chat', ref)
+          }
+        }}
+        onToggleFavoriteModel={ref =>
+          void useAiStore.getState().toggleFavoriteModel(ref)
         }
         onToggleThinking={() =>
           void useAiStore.getState().updateConfig(prev => ({
@@ -247,8 +311,14 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
           }
         }}
         onRemoveContext={id => useAiStore.getState().removeAttachedContext(id)}
-        onSend={q => void useAiStore.getState().sendMessage(q)}
+        onSend={q =>
+          void useAiStore.getState().sendMessage(q, undefined, {
+            conversationId: activeConv?.id,
+            modelRef: selectedModelRef,
+          })
+        }
         onStop={() => useAiStore.getState().stopGeneration()}
+        isStreaming={isStreaming}
       />
     </div>
   )

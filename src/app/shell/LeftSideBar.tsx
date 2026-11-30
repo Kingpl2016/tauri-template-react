@@ -112,7 +112,7 @@ function LeftSidebarWorkspaceFallback() {
                       usePluginStore
                         .getState()
                         .setActivePageKey('right-sidebar', page.key)
-                      useUIStore.getState().setRightSidebarVisible(true)
+                      useUIStore.getState().openRightPane(page.key)
                     }}
                     className={cn(
                       'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition-colors',
@@ -177,7 +177,7 @@ function LeftSidebarPluginsView() {
       usePluginStore
         .getState()
         .setActivePageKey('right-sidebar', rightTarget.key)
-      useUIStore.getState().setRightSidebarVisible(true)
+      useUIStore.getState().openRightPane(rightTarget.key)
       return
     }
     useUIStore.getState().openPreferences('plugins')

@@ -5,6 +5,7 @@ import type { CommandContext } from '@/core/commands/types'
 
 /**
  * Handles global keyboard shortcuts for the application:
+ * - Cmd/Ctrl+K : Toggle command palette
  * - Cmd/Ctrl+, : Open preferences
  * - Cmd/Ctrl+1 : Toggle left sidebar
  * - Cmd/Ctrl+2 : Toggle right sidebar
@@ -13,6 +14,10 @@ import type { CommandContext } from '@/core/commands/types'
 export function useKeyboardShortcuts(commandContext: CommandContext) {
   useEffect(() => {
     return tinykeys(window, {
+      '$mod+k': event => {
+        event.preventDefault()
+        useUIStore.getState().toggleCommandPalette()
+      },
       '$mod+,': event => {
         event.preventDefault()
         commandContext.openPreferences()

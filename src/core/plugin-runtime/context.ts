@@ -119,8 +119,17 @@ export function createPluginApp(
       assertPluginPermission(pluginId, declared, 'ui:slots')
       usePluginStore.getState().setActivePageKey(target, key)
       if (target === 'right-sidebar') {
-        useUIStore.getState().setRightSidebarVisible(true)
+        useUIStore.getState().openRightPane(key)
       }
+    },
+    openRightPane: (key, options) => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      usePluginStore.getState().setActivePageKey('right-sidebar', key)
+      return useUIStore.getState().openRightPane(key, options)
+    },
+    setRightDockMode: mode => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setRightDockMode(mode)
     },
     listPages: target => {
       const store = usePluginStore.getState()
@@ -145,6 +154,7 @@ export function createPluginApp(
       return {
         leftSidebarVisible: ui.leftSidebarVisible,
         rightSidebarVisible: ui.rightSidebarVisible,
+        rightDockMode: ui.rightDockMode,
         focusMode: ui.focusMode,
         canvasStyle: ui.canvasStyle,
         activitySection: ui.activitySection,
@@ -173,6 +183,10 @@ export function createPluginApp(
         icon: options.icon,
         component,
         order: options.order ?? 100,
+        keepAlive: options.keepAlive ?? target === 'right-sidebar',
+        allowMultiple: Boolean(options.allowMultiple),
+        whenSelection: options.whenSelection,
+        autoFocusOnSelection: Boolean(options.autoFocusOnSelection),
       },
       Boolean(options.activateOnMount)
     )

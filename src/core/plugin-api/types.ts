@@ -14,6 +14,24 @@ export type SlotName =
 
 export type PluginPageTarget = 'main-content' | 'right-sidebar'
 
+export type RightDockMode = 'tabs' | 'split' | 'stack'
+
+/**
+ * Standard cross-plugin selection payload published on `pluginStateChannel`
+ * under the shared key `'workspace:selection'`.
+ */
+export interface WorkspaceSelection {
+  kind: string
+  id: string
+  label?: string
+  payload?: unknown
+}
+
+export interface PluginPageViewProps {
+  /** Unique pane instance identifier when mounted inside a multi-instance container */
+  instanceId?: string
+}
+
 export type PluginRuntimeType = 'builtin' | 'esm' | 'iframe' | 'worker'
 
 export type PluginPermission =
@@ -111,6 +129,14 @@ export interface PluginPageOptions {
   order?: number
   /** Activate this page immediately on registration */
   activateOnMount?: boolean
+  /** Keep DOM/state alive when hidden in tab mode (default: true for right-sidebar) */
+  keepAlive?: boolean
+  /** Allow opening multiple independent instances in split/tab containers */
+  allowMultiple?: boolean
+  /** Optional selection `kind` values this inspector/panel responds to */
+  whenSelection?: string[]
+  /** Automatically focus this right-sidebar panel when matching `workspace:selection` updates */
+  autoFocusOnSelection?: boolean
 }
 
 export interface PluginPageHandle {
@@ -122,6 +148,7 @@ export interface PluginPageHandle {
 export interface PluginLayoutState {
   leftSidebarVisible: boolean
   rightSidebarVisible: boolean
+  rightDockMode: RightDockMode
   focusMode: boolean
   canvasStyle: 'floating' | 'flush'
   activitySection: string
@@ -145,6 +172,11 @@ export interface PluginLayoutController {
   setCanvasStyle: (style: 'floating' | 'flush') => void
   setTheme: (theme: 'light' | 'dark' | 'system') => void
   activatePage: (target: PluginPageTarget, key: string) => void
+  openRightPane: (
+    key: string,
+    options?: { split?: boolean; duplicate?: boolean }
+  ) => string
+  setRightDockMode: (mode: RightDockMode) => void
   listPages: (target?: PluginPageTarget) => PluginLayoutPageSummary[]
   getState: () => PluginLayoutState
 }
@@ -417,4 +449,8 @@ export interface PageContribution {
   icon?: LucideIcon
   component: PluginReactComponent
   order: number
+  keepAlive: boolean
+  allowMultiple: boolean
+  whenSelection?: string[]
+  autoFocusOnSelection?: boolean
 }

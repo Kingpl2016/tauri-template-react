@@ -128,6 +128,12 @@ export const commands = {
   /**  Opens `<skills_dir>` in the OS file manager. */
   openSkillsDir: (options?: InvokeOptions) =>
     __TAURI_INVOKE<null>('open_skills_dir', undefined, options),
+  /**
+   *  Marks a startup phase (`"backend"` or `"frontend"`) as complete.
+   *  Once both phases complete, closes the splashscreen and shows the main window.
+   */
+  setComplete: (task: string, options?: InvokeOptions) =>
+    __TAURI_INVOKE<null>('set_complete', { task }, options),
 }
 
 /* Types */

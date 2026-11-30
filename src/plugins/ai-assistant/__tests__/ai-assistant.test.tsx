@@ -20,6 +20,11 @@ import {
   serializeSkillMarkdown,
 } from '../services/skills-manager'
 import { buildMcpToolKey, collectActiveMcpTools } from '../services/mcp-manager'
+import {
+  inferModelMetadata,
+  makeModelRef,
+  migrateAiConfig,
+} from '../services/model-catalog'
 import { buildAppAndSkillTools } from '../tools/app-tools'
 import { Reasoning } from '../components/ai/Reasoning'
 import { AiCopilotView } from '../views/AiCopilotView'
@@ -352,20 +357,27 @@ describe('AI Assistant Plugin', () => {
 
     // Click "+ Add" and add DeepSeek from preset templates
     fireEvent.click(screen.getByRole('button', { name: /Add/ }))
-    fireEvent.click(screen.getByRole('button', { name: /DeepSeek/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^DeepSeek/ }))
 
     await waitFor(() => {
       expect(useAiStore.getState().config.providers).toHaveLength(2)
     })
 
-    // Recommended model quick-select pill updates the newly added provider
+    // Both preset models appear in the multi-model list
     expect(screen.getByText('deepseek-reasoner')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'deepseek-reasoner' }))
+    expect(screen.getByText('deepseek-chat')).toBeInTheDocument()
+
+    // Add a custom model under DeepSeek
+    const customInput = screen.getByPlaceholderText(/Enter custom model ID/)
+    fireEvent.change(customInput, { target: { value: 'deepseek-v3-custom' } })
+    fireEvent.click(screen.getByRole('button', { name: /Add Model/ }))
     await waitFor(() => {
       const deepseek = useAiStore
         .getState()
         .config.providers.find(p => p.name === 'DeepSeek')
-      expect(deepseek?.model).toBe('deepseek-reasoner')
+      expect(deepseek?.models.some(m => m.id === 'deepseek-v3-custom')).toBe(
+        true
+      )
     })
 
     // Delete button is now visible and removes the selected provider
@@ -374,5 +386,61 @@ describe('AI Assistant Plugin', () => {
     await waitFor(() => {
       expect(useAiStore.getState().config.providers).toHaveLength(1)
     })
+  })
+
+  it('migrates legacy v1 provider config to v2 multi-model roles and supports ai:structured / ai:listModels', async () => {
+    const migrated = migrateAiConfig({
+      version: 1,
+      activeProviderId: 'ds-1',
+      providers: [
+        {
+          id: 'ds-1',
+          name: 'DeepSeek',
+          protocol: 'openai-compatible',
+          baseUrl: 'https://api.deepseek.com/v1',
+          apiKey: 'sk-test',
+          model: 'deepseek-reasoner',
+          recommendedModels: ['deepseek-chat', 'deepseek-reasoner'],
+          enabled: true,
+          supportsReasoning: true,
+        },
+      ],
+    })
+
+    expect(migrated.version).toBe(2)
+    expect(migrated.roles.chat).toBe(makeModelRef('ds-1', 'deepseek-reasoner'))
+    expect(migrated.providers[0]?.models.map(m => m.id)).toEqual([
+      'deepseek-reasoner',
+      'deepseek-chat',
+    ])
+
+    const meta = inferModelMetadata('claude-sonnet-4-20250514')
+    expect(meta.group).toBe('Claude')
+    expect(meta.capabilities.reasoning).toBe(true)
+    expect(meta.capabilities.vision).toBe(true)
+    expect(meta.contextWindow).toBe(200_000)
+
+    await registerPlugin({
+      id: 'ai-assistant',
+      name: 'AI Copilot',
+      version: '1.0.0',
+      ...aiPlugin,
+    })
+
+    const listed = (await pluginServiceRegistry.call('ai:listModels')) as {
+      models: { modelId: string }[]
+    }
+    expect(listed.models.some(m => m.modelId === 'mock-copilot-v1')).toBe(true)
+
+    const structured = (await pluginServiceRegistry.call('ai:structured', {
+      prompt: 'Extract CAD dimensions',
+      schema: {
+        type: 'object',
+        properties: { width: { type: 'number' }, height: { type: 'number' } },
+      },
+      role: 'fast',
+    })) as { mock: boolean; schemaKeys: string[] }
+    expect(structured.mock).toBe(true)
+    expect(structured.schemaKeys).toEqual(['width', 'height'])
   })
 })

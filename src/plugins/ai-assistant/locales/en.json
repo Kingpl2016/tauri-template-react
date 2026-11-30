@@ -42,6 +42,7 @@
   "input": {
     "placeholder": "Type a prompt or command, / for skills, Enter to send…",
     "selectProvider": "Select provider",
+    "selectModel": "Select model",
     "selectSkillTitle": "Select Agent Skill (/)",
     "availableSkills": "Available Skills (click to attach)",
     "noMatchingSkills": "No matching skills",
@@ -93,23 +94,44 @@
     "copied": "Copied",
     "copy": "Copy"
   },
+  "models": {
+    "searchPlaceholder": "Search models…",
+    "favorites": "Favorites",
+    "emptyMatch": "No enabled models match your filter",
+    "toggleFavorite": "Toggle favorite",
+    "cap": {
+      "all": "All",
+      "reasoning": "Reasoning",
+      "vision": "Vision",
+      "tools": "Tools"
+    }
+  },
   "settings": {
     "tabs": {
-      "providers": "Providers ({{count}})",
+      "providers": "Model Services ({{count}})",
       "skills": "Skills ({{count}})",
       "mcp": "MCP ({{count}})",
       "safety": "Controls & Safety"
     },
+    "roles": {
+      "title": "Default Model Roles",
+      "subtitle": "Shared across Copilot and domain plugins",
+      "chat": "Default Chat",
+      "fast": "Fast & Naming",
+      "reasoning": "Deep Reasoning"
+    },
     "providers": {
-      "addedList": "Configured Providers",
+      "addedList": "Model Providers",
       "add": "Add",
-      "presetTitle": "Quick-add from preset templates",
+      "searchPlaceholder": "Filter providers…",
+      "presetTitle": "Quick-add from preset catalog",
+      "modelsUnit": "models",
       "defaultBadge": "Default",
       "nameAria": "Provider name",
-      "setDefault": "Set as Default",
+      "setDefault": "Set Default",
       "delete": "Delete provider",
       "mockTitle": "Keyless Interactive Demo Engine",
-      "mockDesc": "Try streaming responses, collapsible reasoning, and app control tools without an API Key. Click \"Add\" on the left to connect DeepSeek, OpenAI, Claude, Gemini, or local Ollama.",
+      "mockDesc": "Try streaming responses, collapsible reasoning, and app control tools without an API Key. Click \"Add\" on the left to connect DeepSeek, OpenAI, Claude, Gemini, OpenRouter, or local Ollama.",
       "apiKeyPlaceholder": "Paste API Key (leave empty for local Ollama)…",
       "hideKey": "Hide key",
       "showKey": "Show key",
@@ -118,10 +140,16 @@
       "baseUrl": "Endpoint (Base URL)",
       "baseUrlPlaceholder": "Leave empty to use official default endpoint",
       "endpointPreview": "Request preview: {{url}}",
+      "customHeaders": "Custom HTTP Headers",
+      "modelsTitle": "Models ({{count}})",
       "model": "Model",
-      "syncModels": "Sync models",
-      "modelPlaceholder": "Enter model ID (e.g. deepseek-chat)",
-      "syncedCount": "Synced {{count}} available models",
+      "syncModels": "Fetch Models",
+      "fetchedPickTitle": "Select fetched models to import ({{count}})",
+      "importSelected": "Import Selected",
+      "addModel": "Add Model",
+      "removeModel": "Remove model",
+      "modelPlaceholder": "Enter custom model ID (e.g. deepseek-chat)",
+      "syncedCount": "Fetched {{count}} available models",
       "syncEmpty": "No models returned"
     },
     "skills": {
@@ -165,6 +193,8 @@
       "autoApproveCommandsDesc": "When off, AI prompts for confirmation before running commands, plugin services, or MCP tools.",
       "enableThinking": "Enable deep thinking by default",
       "enableThinkingDesc": "Show collapsible reasoning traces for models supporting chain-of-thought.",
+      "autoTitleWithFast": "Auto-summarize chat titles with Fast model",
+      "autoTitleWithFastDesc": "After the first reply, use the configured Fast role model to generate a concise title.",
       "systemPrompt": "Global System Prompt"
     }
   }

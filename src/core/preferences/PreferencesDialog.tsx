@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Info, Palette, Puzzle, Search, Settings, Zap } from 'lucide-react'
 import {
@@ -199,15 +199,17 @@ export function PreferencesDialog() {
           </header>
 
           <div className="flex-1 overflow-y-auto p-6">
-            {ActiveComponent &&
-              currentPane &&
-              ('pluginId' in currentPane ? (
-                <PluginBoundary pluginId={currentPane.pluginId}>
+            <Suspense fallback={null}>
+              {ActiveComponent &&
+                currentPane &&
+                ('pluginId' in currentPane ? (
+                  <PluginBoundary pluginId={currentPane.pluginId}>
+                    <ActiveComponent />
+                  </PluginBoundary>
+                ) : (
                   <ActiveComponent />
-                </PluginBoundary>
-              ) : (
-                <ActiveComponent />
-              ))}
+                ))}
+            </Suspense>
           </div>
         </main>
       </DialogContent>

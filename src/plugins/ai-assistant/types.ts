@@ -1,5 +1,34 @@
 export type AiProviderProtocol =
-  'mock' | 'openai-compatible' | 'anthropic' | 'google'
+  'mock' | 'openai-compatible' | 'anthropic' | 'google' | 'ollama'
+
+export interface AiModelCapabilities {
+  reasoning?: boolean
+  vision?: boolean
+  tools?: boolean
+  webSearch?: boolean
+}
+
+export interface AiModelEntry {
+  id: string
+  displayName?: string
+  group?: string
+  enabled: boolean
+  capabilities: AiModelCapabilities
+  contextWindow?: number
+  source: 'preset' | 'fetched' | 'custom'
+}
+
+/** Canonical model reference: `${providerId}::${modelId}` */
+export type AiModelRef = `${string}::${string}`
+
+export type AiModelRole = 'chat' | 'fast' | 'reasoning' | 'serviceDefault'
+
+export interface AiModelRoles {
+  chat: AiModelRef
+  fast?: AiModelRef
+  reasoning?: AiModelRef
+  serviceDefault?: AiModelRef
+}
 
 export interface AiProviderConfig {
   id: string
@@ -8,10 +37,9 @@ export interface AiProviderConfig {
   protocol: AiProviderProtocol
   baseUrl: string
   apiKey: string
-  model: string
-  recommendedModels?: string[]
+  headers?: Record<string, string>
   enabled: boolean
-  supportsReasoning: boolean
+  models: AiModelEntry[]
 }
 
 export interface AiMcpServerConfig {
@@ -24,16 +52,34 @@ export interface AiMcpServerConfig {
 }
 
 export interface AiConfigFile {
-  version: number
-  activeProviderId: string
+  version: 2
+  roles: AiModelRoles
+  favoriteModels: AiModelRef[]
   systemPrompt: string
   temperature: number
   enableThinking: boolean
   autoApproveSafeUi: boolean
   autoApproveCommands: boolean
+  autoTitleWithFastModel: boolean
   providers: AiProviderConfig[]
   mcpServers: AiMcpServerConfig[]
   disabledSkills: string[]
+}
+
+/** Legacy v1 provider shape kept strictly for automatic lossless migration */
+export interface LegacyAiProviderConfig {
+  id: string
+  name: string
+  subtitle?: string
+  protocol: AiProviderProtocol
+  baseUrl: string
+  apiKey: string
+  model?: string
+  recommendedModels?: string[]
+  enabled?: boolean
+  supportsReasoning?: boolean
+  headers?: Record<string, string>
+  models?: AiModelEntry[]
 }
 
 export interface AiContextItem {
@@ -81,6 +127,7 @@ export interface AiMessage {
 export interface AiConversation {
   id: string
   title: string
+  modelRef?: AiModelRef
   providerId?: string
   model?: string
   createdAt: number
@@ -108,4 +155,10 @@ export interface PendingApprovalRequest {
   description: string
   input: unknown
   source: AiToolCallRecord['source']
+}
+
+export interface ResolvedModelTarget {
+  provider: AiProviderConfig
+  model: AiModelEntry
+  ref: AiModelRef
 }

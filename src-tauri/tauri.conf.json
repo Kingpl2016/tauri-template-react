@@ -19,6 +19,7 @@
         "height": 800,
         "minWidth": 1000,
         "minHeight": 700,
+        "visible": false,
         "resizable": true,
         "fullscreen": false,
         "maximized": false,
@@ -28,6 +29,21 @@
         "transparent": false,
         "shadow": true,
         "dragDropEnabled": true
+      },
+      {
+        "label": "splashscreen",
+        "title": "Starting tauri-app",
+        "url": "splashscreen.html",
+        "width": 400,
+        "height": 240,
+        "visible": true,
+        "resizable": false,
+        "center": true,
+        "decorations": false,
+        "alwaysOnTop": false,
+        "transparent": false,
+        "shadow": true,
+        "skipTaskbar": true
       }
     ],
     "security": {

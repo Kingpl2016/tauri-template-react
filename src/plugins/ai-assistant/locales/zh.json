@@ -42,6 +42,7 @@
   "input": {
     "placeholder": "输入指令或问题，输入 / 挂载技能，Enter 发送…",
     "selectProvider": "选择服务商",
+    "selectModel": "选择模型",
     "selectSkillTitle": "选择 Agent Skill (/)",
     "availableSkills": "可用 Skills（点击挂载）",
     "noMatchingSkills": "暂无匹配技能",
@@ -93,6 +94,18 @@
     "copied": "已复制",
     "copy": "复制"
   },
+  "models": {
+    "searchPlaceholder": "搜索模型或服务商…",
+    "favorites": "常用收藏",
+    "emptyMatch": "暂无符合条件的已启用模型",
+    "toggleFavorite": "收藏/取消收藏",
+    "cap": {
+      "all": "全部",
+      "reasoning": "推理",
+      "vision": "视觉",
+      "tools": "工具"
+    }
+  },
   "settings": {
     "tabs": {
       "providers": "模型服务 ({{count}})",
@@ -100,16 +113,25 @@
       "mcp": "MCP ({{count}})",
       "safety": "控制与安全"
     },
+    "roles": {
+      "title": "全局角色模型路由",
+      "subtitle": "副驾对话与其它业务插件统一复用",
+      "chat": "默认对话模型",
+      "fast": "快速辅助 / 标题",
+      "reasoning": "深度推理模型"
+    },
     "providers": {
-      "addedList": "已添加服务商",
+      "addedList": "模型服务商",
       "add": "添加",
-      "presetTitle": "选择服务商模板快速添加",
+      "searchPlaceholder": "筛选服务商…",
+      "presetTitle": "从预设目录快速添加",
+      "modelsUnit": "模型",
       "defaultBadge": "默认",
       "nameAria": "服务商名称",
-      "setDefault": "设为当前默认",
+      "setDefault": "设为默认",
       "delete": "删除服务商",
       "mockTitle": "免密钥交互演示引擎",
-      "mockDesc": "无需 API Key 即可体验流式回复、思维链折叠与软件控制工具；点击左侧「添加」可随时接入 DeepSeek、OpenAI、Claude、Gemini 或本地 Ollama。",
+      "mockDesc": "无需 API Key 即可体验流式回复、思维链折叠与软件控制工具；点击左侧「添加」可随时接入 DeepSeek、OpenAI、Claude、Gemini、OpenRouter 或本地 Ollama。",
       "apiKeyPlaceholder": "粘贴 API Key（本地 Ollama 可留空）…",
       "hideKey": "隐藏密钥",
       "showKey": "显示密钥",
@@ -118,10 +140,16 @@
       "baseUrl": "接口地址 (Base URL)",
       "baseUrlPlaceholder": "留空则使用官方默认地址",
       "endpointPreview": "请求预览：{{url}}",
+      "customHeaders": "自定义 HTTP 请求头",
+      "modelsTitle": "已挂载模型 ({{count}})",
       "model": "模型",
       "syncModels": "拉取模型列表",
-      "modelPlaceholder": "输入模型 ID（如 deepseek-chat）",
-      "syncedCount": "已同步 {{count}} 个可用模型",
+      "fetchedPickTitle": "勾选要导入的远端模型（共 {{count}} 个）",
+      "importSelected": "导入所选",
+      "addModel": "添加模型",
+      "removeModel": "移除模型",
+      "modelPlaceholder": "输入自定义模型 ID（如 deepseek-chat）",
+      "syncedCount": "已拉取 {{count}} 个可用模型",
       "syncEmpty": "未拉取到可用模型"
     },
     "skills": {
@@ -165,6 +193,8 @@
       "autoApproveCommandsDesc": "关闭时，AI 执行命令、调用插件服务或 MCP 工具前会弹出确认卡片。",
       "enableThinking": "默认开启深度思考",
       "enableThinkingDesc": "对支持思维链的模型展示折叠思考过程。",
+      "autoTitleWithFast": "使用快速模型自动生成对话标题",
+      "autoTitleWithFastDesc": "首轮回复结束后，后台静默调用「快速辅助」角色模型总结精简标题。",
       "systemPrompt": "全局系统提示词 (System Prompt)"
     }
   }

@@ -14,91 +14,93 @@ import i18n from '@/core/i18n/config'
 import { useUIStore } from '@/core/store/ui-store'
 import { logger } from '@/core/tauri/logger'
 import { checkForAppUpdates } from '@/core/tauri/updater'
+import { getPlatform } from '@/shared/hooks/use-platform'
 
 const APP_NAME = 'Tauri Studio'
 
 /**
  * Build and set the application menu with translated labels.
+ * Skips on Windows where a custom frameless titlebar is used.
  */
-export async function buildAppMenu(): Promise<Menu> {
+export async function buildAppMenu(): Promise<Menu | null> {
+  if (getPlatform() === 'windows') {
+    return null
+  }
+
   const t = i18n.t.bind(i18n)
 
   try {
-    // Build the main application submenu (appears as app name on macOS)
-    const appSubmenu = await Submenu.new({
-      text: APP_NAME,
-      items: [
-        await MenuItem.new({
+    const [appMenuItems, viewMenuItems] = await Promise.all([
+      Promise.all([
+        MenuItem.new({
           id: 'about',
           text: t('menu.about', { appName: APP_NAME }),
           action: handleAbout,
         }),
-        await PredefinedMenuItem.new({ item: 'Separator' }),
-        await MenuItem.new({
+        PredefinedMenuItem.new({ item: 'Separator' }),
+        MenuItem.new({
           id: 'check-updates',
           text: t('menu.checkForUpdates'),
           action: handleCheckForUpdates,
         }),
-        await PredefinedMenuItem.new({ item: 'Separator' }),
-        await MenuItem.new({
+        PredefinedMenuItem.new({ item: 'Separator' }),
+        MenuItem.new({
           id: 'preferences',
           text: t('menu.preferences'),
           accelerator: 'CmdOrCtrl+,',
           action: handleOpenPreferences,
         }),
-        await PredefinedMenuItem.new({ item: 'Separator' }),
-        await PredefinedMenuItem.new({
+        PredefinedMenuItem.new({ item: 'Separator' }),
+        PredefinedMenuItem.new({
           item: 'Hide',
           text: t('menu.hide', { appName: APP_NAME }),
         }),
-        await PredefinedMenuItem.new({
+        PredefinedMenuItem.new({
           item: 'HideOthers',
           text: t('menu.hideOthers'),
         }),
-        await PredefinedMenuItem.new({
+        PredefinedMenuItem.new({
           item: 'ShowAll',
           text: t('menu.showAll'),
         }),
-        await PredefinedMenuItem.new({ item: 'Separator' }),
-        await PredefinedMenuItem.new({
+        PredefinedMenuItem.new({ item: 'Separator' }),
+        PredefinedMenuItem.new({
           item: 'Quit',
           text: t('menu.quit', { appName: APP_NAME }),
         }),
-      ],
-    })
-
-    // Build the View submenu
-    const viewSubmenu = await Submenu.new({
-      text: t('menu.view'),
-      items: [
-        await MenuItem.new({
+      ]),
+      Promise.all([
+        MenuItem.new({
           id: 'toggle-left-sidebar',
           text: t('menu.toggleLeftSidebar'),
           accelerator: 'CmdOrCtrl+1',
           action: handleToggleLeftSidebar,
         }),
-        await MenuItem.new({
+        MenuItem.new({
           id: 'toggle-right-sidebar',
           text: t('menu.toggleRightSidebar'),
           accelerator: 'CmdOrCtrl+2',
           action: handleToggleRightSidebar,
         }),
-        await PredefinedMenuItem.new({ item: 'Separator' }),
-        await MenuItem.new({
+        PredefinedMenuItem.new({ item: 'Separator' }),
+        MenuItem.new({
           id: 'toggle-focus-mode',
           text: t('menu.toggleFocusMode'),
           accelerator: 'CmdOrCtrl+\\',
           action: handleToggleFocusMode,
         }),
-      ],
-    })
+      ]),
+    ])
 
-    // Build the complete menu
+    const [appSubmenu, viewSubmenu] = await Promise.all([
+      Submenu.new({ text: APP_NAME, items: appMenuItems }),
+      Submenu.new({ text: t('menu.view'), items: viewMenuItems }),
+    ])
+
     const menu = await Menu.new({
       items: [appSubmenu, viewSubmenu],
     })
 
-    // Set as the application menu
     await menu.setAsAppMenu()
 
     logger.info('Application menu built successfully')

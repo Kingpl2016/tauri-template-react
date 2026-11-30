@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy, Play } from 'lucide-react'
-import { codeToHtml } from 'shiki'
 import { usePluginTranslation } from '@app/plugin'
 import { cn } from '@/shared/lib/utils'
 
@@ -45,10 +44,13 @@ export function CodeBlock({ code, language, onApplyCode }: CodeBlockProps) {
       return
     }
 
-    codeToHtml(code, {
-      lang,
-      theme: isDark ? 'github-dark' : 'github-light',
-    })
+    import('shiki')
+      .then(({ codeToHtml }) =>
+        codeToHtml(code, {
+          lang,
+          theme: isDark ? 'github-dark' : 'github-light',
+        })
+      )
       .then(html => {
         if (!cancelled) setHighlighted({ key: highlightKey, html })
       })

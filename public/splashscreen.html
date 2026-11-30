@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Starting…</title>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --fg: #0f172a;
+        --muted: #64748b;
+        --border: rgba(15, 23, 42, 0.08);
+        --brand: #6366f1;
+        --brand-soft: rgba(99, 102, 241, 0.14);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1117;
+          --fg: #f1f5f9;
+          --muted: #94a3b8;
+          --border: rgba(255, 255, 255, 0.08);
+          --brand: #818cf8;
+          --brand-soft: rgba(129, 140, 248, 0.16);
+        }
+      }
+
+      html.dark {
+        --bg: #0f1117;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --border: rgba(255, 255, 255, 0.08);
+        --brand: #818cf8;
+        --brand-soft: rgba(129, 140, 248, 0.16);
+      }
+
+      html.light {
+        --bg: #f8fafc;
+        --fg: #0f172a;
+        --muted: #64748b;
+        --border: rgba(15, 23, 42, 0.08);
+        --brand: #6366f1;
+        --brand-soft: rgba(99, 102, 241, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC',
+          'Microsoft YaHei', sans-serif;
+      }
+
+      .shell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        width: 100%;
+        height: 100%;
+        border: 1px solid var(--border);
+        background: radial-gradient(
+          circle at 50% 0%,
+          var(--brand-soft),
+          transparent 65%
+        );
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: var(--brand-soft);
+        color: var(--brand);
+      }
+
+      .title {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle {
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .progress-track {
+        width: 160px;
+        height: 3px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--border);
+      }
+
+      .progress-bar {
+        width: 45%;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--brand);
+        animation: slide 1.15s ease-in-out infinite;
+      }
+
+      @keyframes slide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(260%);
+        }
+      }
+    </style>
+    <script>
+      try {
+        var saved = localStorage.getItem('ui-theme')
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.classList.add(saved)
+        }
+      } catch (_) {}
+    </script>
+  </head>
+  <body>
+    <main class="shell" data-tauri-drag-region>
+      <div class="logo" aria-hidden="true">
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+          <path d="M12 12l8-4.5" />
+          <path d="M12 12v9" />
+          <path d="M12 12L4 7.5" />
+        </svg>
+      </div>
+      <div>
+        <div class="title">Tauri Studio</div>
+        <div class="subtitle">正在初始化工作区…</div>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-bar"></div>
+      </div>
+    </main>
+  </body>
+</html>

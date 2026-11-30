@@ -7,4 +7,5 @@ pub mod notifications;
 pub mod plugins;
 pub mod preferences;
 pub mod recovery;
+pub mod startup;
 pub mod workspace;

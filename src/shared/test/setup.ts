@@ -83,5 +83,6 @@ vi.mock('@/core/tauri/tauri-bindings', () => ({
       })),
     deleteSkill: vi.fn().mockResolvedValue(null),
     openSkillsDir: vi.fn().mockResolvedValue(null),
+    setComplete: vi.fn().mockResolvedValue(null),
   },
 }))

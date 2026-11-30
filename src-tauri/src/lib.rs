@@ -10,6 +10,8 @@ pub mod plugins;
 pub mod types;
 pub mod utils;
 
+use std::sync::Mutex;
+use std::time::Duration;
 use tauri::{Manager, RunEvent, WindowEvent};
 use utils::paths::AppPaths;
 
@@ -31,18 +33,27 @@ pub fn run() {
     {
         app_builder = app_builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_focus();
-                let _ = window.unminimize();
+                if window.is_visible().unwrap_or(false) {
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                    return;
+                }
+            }
+            if let Some(splash) = app.get_webview_window("splashscreen") {
+                let _ = splash.set_focus();
             }
         }));
     }
 
-    // Window state plugin - saves/restores window position and size
+    // Window state plugin - saves/restores window position and size.
+    // Exclude `VISIBLE` and the `splashscreen` window so `main` stays hidden until ready.
     #[cfg(desktop)]
     {
+        use tauri_plugin_window_state::StateFlags;
         app_builder = app_builder.plugin(
             tauri_plugin_window_state::Builder::new()
-                .with_state_flags(tauri_plugin_window_state::StateFlags::all())
+                .with_denylist(&["splashscreen"])
+                .with_state_flags(StateFlags::all().difference(StateFlags::VISIBLE))
                 .build(),
         );
     }
@@ -91,6 +102,7 @@ pub fn run() {
     }
 
     app_builder
+        .manage(Mutex::new(commands::startup::SetupState::default()))
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_dialog::init())
@@ -107,8 +119,13 @@ pub fn run() {
                 app.package_info().name
             );
 
-            if let Err(err) = AppPaths::resolve(app.handle()) {
-                log::warn!("Failed to initialize app workspace directories: {err}");
+            match AppPaths::resolve(app.handle()) {
+                Ok(paths) => {
+                    app.manage(paths);
+                }
+                Err(err) => {
+                    log::warn!("Failed to initialize app workspace directories: {err}");
+                }
             }
 
             // Use custom frameless title bar on Windows/macOS; keep native decorations on Linux
@@ -118,6 +135,36 @@ pub fn run() {
                     log::warn!("Failed to disable native window decorations: {err}");
                 }
             }
+
+            // Run backend startup coordination asynchronously so the splashscreen paints immediately.
+            let backend_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let state = backend_handle.state::<Mutex<commands::startup::SetupState>>();
+                if let Err(err) = commands::startup::set_complete(
+                    backend_handle.clone(),
+                    state,
+                    "backend".to_string(),
+                )
+                .await
+                {
+                    log::warn!("Failed to mark backend startup complete: {err}");
+                }
+            });
+
+            // Fallback watchdog: never leave the user stuck on splashscreen if frontend fails to signal.
+            let watchdog_handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(8));
+                let should_reveal = watchdog_handle
+                    .state::<Mutex<commands::startup::SetupState>>()
+                    .lock()
+                    .map(|mut guard| guard.force_complete())
+                    .unwrap_or(false);
+                if should_reveal {
+                    log::warn!("Splashscreen timeout reached — forcing main window reveal");
+                    commands::startup::reveal_main_window(&watchdog_handle);
+                }
+            });
 
             // NOTE: Application menu is built from JavaScript for i18n support
             // See src/core/tauri/menu.ts for the menu implementation

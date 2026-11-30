@@ -219,7 +219,7 @@ pub fn handle_plugin_protocol(app: &AppHandle, request: Request<Vec<u8>>) -> Res
         asset_rel
     };
 
-    let Ok(paths) = AppPaths::resolve(app) else {
+    let Ok(paths) = AppPaths::get_or_resolve(app) else {
         return text_error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Failed to resolve application paths",

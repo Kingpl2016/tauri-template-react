@@ -6,32 +6,28 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { cn } from '@/shared/lib/utils'
 import type {
+  AiConfigFile,
   AiContextItem,
   AiMcpServerConfig,
-  AiProviderConfig,
+  AiModelRef,
   ParsedSkill,
 } from '../../types'
+import { ModelSelectorPopover } from './ModelSelectorPopover'
 
 interface PromptInputProps {
   focusKey: string
-  providers: readonly AiProviderConfig[]
-  activeProviderId: string
+  config: AiConfigFile
+  selectedModelRef?: AiModelRef
   enableThinking: boolean
   skills: readonly ParsedSkill[]
   mcpServers: readonly AiMcpServerConfig[]
   attachedContexts: readonly AiContextItem[]
   availableContext: AiContextItem | null
   isStreaming: boolean
-  onSelectProvider: (providerId: string) => void
+  onSelectModel: (ref: AiModelRef) => void
+  onToggleFavoriteModel: (ref: AiModelRef) => void
   onToggleThinking: () => void
   onAttachContext: (ctx: AiContextItem) => void
   onRemoveContext: (id: string) => void
@@ -41,15 +37,16 @@ interface PromptInputProps {
 
 export function PromptInput({
   focusKey,
-  providers,
-  activeProviderId,
+  config,
+  selectedModelRef,
   enableThinking,
   skills,
   mcpServers,
   attachedContexts,
   availableContext,
   isStreaming,
-  onSelectProvider,
+  onSelectModel,
+  onToggleFavoriteModel,
   onToggleThinking,
   onAttachContext,
   onRemoveContext,
@@ -62,7 +59,6 @@ export function PromptInput({
   const [selectedSkill, setSelectedSkill] = useState<ParsedSkill | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const enabledProviders = providers.filter(p => p.enabled)
   const enabledSkills = skills.filter(s => s.enabled)
   const skillFilter = text.startsWith('/') ? text.slice(1).toLowerCase() : ''
   const filteredSkills = skillFilter
@@ -177,18 +173,13 @@ export function PromptInput({
 
         <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-border/50 pt-1.5">
           <div className="flex min-w-0 items-center gap-1">
-            <Select value={activeProviderId} onValueChange={onSelectProvider}>
-              <SelectTrigger className="h-6 w-auto max-w-[132px] gap-1 rounded-lg border-border/60 bg-background/80 px-2 text-[10px]">
-                <SelectValue placeholder={t('input.selectProvider')} />
-              </SelectTrigger>
-              <SelectContent>
-                {enabledProviders.map(p => (
-                  <SelectItem key={p.id} value={p.id} className="text-xs">
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ModelSelectorPopover
+              compact
+              config={config}
+              value={selectedModelRef}
+              onChange={onSelectModel}
+              onToggleFavorite={onToggleFavoriteModel}
+            />
 
             <Popover open={skillMenuOpen} onOpenChange={setSkillMenuOpen}>
               <PopoverTrigger asChild>

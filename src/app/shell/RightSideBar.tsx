@@ -1,96 +1,111 @@
-import { Layers, X } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { useEffect } from 'react'
+import { Layers } from 'lucide-react'
+import type { WorkspaceSelection } from '@/core/plugin-api'
 import { cn } from '@/shared/lib/utils'
-import { usePluginStore } from '@/core/plugin-runtime'
-import { useUIStore } from '@/core/store/ui-store'
-import { PluginPageHost } from './PluginPageHost'
+import {
+  PluginSlot,
+  pluginStateChannel,
+  usePluginStore,
+} from '@/core/plugin-runtime'
+import {
+  BUILTIN_INSPECTOR_PAGE_KEY,
+  type RightDockPaneInstance,
+  useUIStore,
+} from '@/core/store/ui-store'
+import { APP_SHELL_CONFIG } from '@/app/app.config'
+import { BuiltinInspectorPane } from './BuiltinInspectorPane'
+import { DockContainer, type DockCatalogItem } from './DockContainer'
 
 interface RightSideBarProps {
   children?: React.ReactNode
   className?: string
 }
 
-function RightSidebarInspectorFallback() {
-  const { t } = useTranslation()
-  const leftCount = usePluginStore(state => state.slots['left-sidebar'].length)
-  const mainCount = usePluginStore(state => state.slots['main-content'].length)
-  const rightCount = usePluginStore(
-    state => state.slots['right-sidebar'].length
-  )
-  const canvasStyle = useUIStore(state => state.canvasStyle)
-
-  const slotRows = [
-    { name: 'left-sidebar', count: leftCount },
-    { name: 'main-content', count: mainCount },
-    { name: 'right-sidebar', count: rightCount },
-  ]
-
-  return (
-    <div className="flex flex-1 flex-col gap-4 p-3">
-      <div className="flex items-center justify-between border-b border-border/60 pb-2">
-        <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-          {t('inspector.title')}
-        </span>
-        <button
-          type="button"
-          onClick={() => useUIStore.getState().setRightSidebarVisible(false)}
-          className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
-          title={t('titlebar.hideRightSidebar')}
-          aria-label={t('titlebar.hideRightSidebar')}
-        >
-          <X className="h-3 w-3" />
-        </button>
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="text-[11px] font-medium text-muted-foreground">
-          {t('inspector.activeSlots')}
-        </div>
-        {slotRows.map(row => (
-          <div
-            key={row.name}
-            className="flex items-center justify-between rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5 text-xs"
-          >
-            <span className="font-mono text-[11px] text-foreground/90">
-              {row.name}
-            </span>
-            <span className="tabular-nums text-[11px] text-muted-foreground">
-              {row.count > 0
-                ? t('inspector.slotCount', { count: row.count })
-                : t('inspector.slotEmpty')}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="text-[11px] font-medium text-muted-foreground">
-          {t('preferences.appearance.canvasStyle')}
-        </div>
-        <button
-          type="button"
-          onClick={() => useUIStore.getState().toggleCanvasStyle()}
-          className="flex w-full items-center justify-between rounded-lg border border-border/60 bg-background/60 px-2.5 py-2 text-xs text-foreground transition-colors hover:bg-accent/60"
-        >
-          <span className="flex items-center gap-2">
-            <Layers className="h-3.5 w-3.5 text-brand" />
-            {canvasStyle === 'floating'
-              ? t('preferences.appearance.canvasStyle.floating')
-              : t('preferences.appearance.canvasStyle.flush')}
-          </span>
-          <span className="text-[11px] text-brand">
-            {t('inspector.switch')}
-          </span>
-        </button>
-      </div>
-    </div>
-  )
-}
-
 export function RightSideBar({ children, className }: RightSideBarProps) {
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const focusMode = useUIStore(state => state.focusMode)
+  const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
+  const rightDockMode = useUIStore(state => state.rightDockMode)
+  const rightDockPanes = useUIStore(state => state.rightDockPanes)
+  const rightDockActiveInstanceId = useUIStore(
+    state => state.rightDockActiveInstanceId
+  )
+  const rightPages = usePluginStore(state => state.pages['right-sidebar'])
+  const activeRightPageKey = usePluginStore(
+    state => state.activePageKeys['right-sidebar']
+  )
+  const rightSlots = usePluginStore(state => state.slots['right-sidebar'])
   const isFloating = canvasStyle === 'floating' && !focusMode
+
+  const catalog: DockCatalogItem[] = [
+    ...rightPages.map(page => ({
+      key: page.key,
+      pluginId: page.pluginId,
+      title: page.title,
+      titleKey: page.titleKey,
+      icon: page.icon,
+      component: page.component,
+      keepAlive: page.keepAlive,
+      allowMultiple: page.allowMultiple,
+    })),
+    ...(APP_SHELL_CONFIG.layout.enableBuiltinInspector
+      ? [
+          {
+            key: BUILTIN_INSPECTOR_PAGE_KEY,
+            pluginId: 'builtin',
+            title: 'Inspector',
+            titleKey: 'inspector.title',
+            icon: Layers,
+            component: BuiltinInspectorPane,
+            keepAlive: true,
+            allowMultiple: false,
+            isBuiltin: true,
+          },
+        ]
+      : []),
+  ]
+
+  const validKeys = new Set(catalog.map(item => item.key))
+  const validPanes = rightDockPanes.filter(pane => validKeys.has(pane.pageKey))
+  const fallbackKey =
+    (activeRightPageKey && validKeys.has(activeRightPageKey)
+      ? activeRightPageKey
+      : null) ??
+    catalog[0]?.key ??
+    null
+
+  // Ensure the first visible open initializes at least one persisted pane instance
+  useEffect(() => {
+    if (!rightSidebarVisible || validPanes.length > 0 || !fallbackKey) return
+    useUIStore.getState().openRightPane(fallbackKey)
+  }, [rightSidebarVisible, validPanes.length, fallbackKey])
+
+  // Selection-driven auto-focus for industry/design inspectors (`workspace:selection`)
+  useEffect(() => {
+    return pluginStateChannel.subscribe<WorkspaceSelection>(
+      'shared:workspace:selection',
+      selection => {
+        if (!selection?.kind) return
+        const pages = usePluginStore.getState().pages['right-sidebar']
+        const matched = pages.find(
+          page =>
+            page.autoFocusOnSelection &&
+            (!page.whenSelection || page.whenSelection.includes(selection.kind))
+        )
+        if (matched) {
+          useUIStore.getState().openRightPane(matched.key)
+        }
+      },
+      { immediate: false }
+    )
+  }, [])
+
+  const effectivePanes: readonly RightDockPaneInstance[] =
+    validPanes.length > 0
+      ? validPanes
+      : fallbackKey
+        ? [{ instanceId: 'default-right-pane', pageKey: fallbackKey }]
+        : []
 
   return (
     <div
@@ -102,17 +117,46 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
     >
       <div
         className={cn(
-          'flex min-h-0 flex-1 flex-col overflow-y-auto',
+          'flex min-h-0 flex-1 flex-col overflow-hidden',
           isFloating &&
             'rounded-xl border border-border/70 bg-canvas/75 shadow-2xs'
         )}
       >
-        {children ?? (
-          <PluginPageHost
-            target="right-sidebar"
-            slotFallback={<RightSidebarInspectorFallback />}
-          />
-        )}
+        {children ??
+          (effectivePanes.length > 0 ? (
+            <DockContainer
+              zone="right"
+              orientation="vertical"
+              mode={rightDockMode}
+              catalog={catalog}
+              panes={effectivePanes}
+              activeInstanceId={rightDockActiveInstanceId}
+              maxPanes={APP_SHELL_CONFIG.layout.rightDockMaxSplit}
+              onSelectInstance={id =>
+                useUIStore.getState().setRightDockActiveInstance(id)
+              }
+              onOpenPage={(pageKey, opts) => {
+                useUIStore.getState().openRightPane(pageKey, opts)
+              }}
+              onCloseInstance={id => useUIStore.getState().closeRightPane(id)}
+              onToggleCollapsed={id =>
+                useUIStore.getState().toggleRightPaneCollapsed(id)
+              }
+              onReorder={(id, dir) =>
+                useUIStore.getState().reorderRightPane(id, dir)
+              }
+              onReplacePage={(id, pageKey) =>
+                useUIStore.getState().replaceRightPanePage(id, pageKey)
+              }
+              onModeChange={mode =>
+                useUIStore.getState().setRightDockMode(mode)
+              }
+            />
+          ) : rightSlots.length > 0 ? (
+            <PluginSlot name="right-sidebar" />
+          ) : (
+            <BuiltinInspectorPane />
+          ))}
       </div>
     </div>
   )

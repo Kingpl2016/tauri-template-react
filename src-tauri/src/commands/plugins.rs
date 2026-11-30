@@ -16,7 +16,7 @@ use crate::utils::paths::{AppPaths, AppPathsInfo};
 #[tauri::command]
 #[specta::specta]
 pub async fn get_app_paths(app: AppHandle) -> Result<AppPathsInfo, String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     Ok(paths.to_info())
 }
 
@@ -24,7 +24,7 @@ pub async fn get_app_paths(app: AppHandle) -> Result<AppPathsInfo, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn open_plugins_dir(app: AppHandle) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     let path_str = paths.plugins_dir.to_string_lossy().into_owned();
     app.opener()
         .open_path(path_str, None::<&str>)
@@ -35,7 +35,7 @@ pub async fn open_plugins_dir(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn list_external_plugins(app: AppHandle) -> Result<Vec<ExternalPluginMeta>, String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     Ok(scan_external_plugins(&paths))
 }
 
@@ -47,7 +47,7 @@ pub async fn set_plugin_enabled(
     plugin_id: String,
     enabled: bool,
 ) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     update_plugin_enabled(&paths, &plugin_id, enabled)
 }
 
@@ -58,7 +58,7 @@ pub async fn install_external_plugin(
     app: AppHandle,
     source_dir: String,
 ) -> Result<ExternalPluginMeta, String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     install_plugin_from_dir(&paths, &PathBuf::from(source_dir))
 }
 
@@ -66,7 +66,7 @@ pub async fn install_external_plugin(
 #[tauri::command]
 #[specta::specta]
 pub async fn uninstall_external_plugin(app: AppHandle, plugin_id: String) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     uninstall_plugin(&paths, &plugin_id)
 }
 
@@ -78,7 +78,7 @@ pub async fn plugin_storage_get(
     plugin_id: String,
     key: String,
 ) -> Result<Option<Value>, String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     storage::get_value(&paths, &plugin_id, &key)
 }
 
@@ -91,7 +91,7 @@ pub async fn plugin_storage_set(
     key: String,
     value: Value,
 ) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     storage::set_value(&paths, &plugin_id, &key, value)
 }
 
@@ -103,6 +103,6 @@ pub async fn plugin_storage_remove(
     plugin_id: String,
     key: String,
 ) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     storage::remove_value(&paths, &plugin_id, &key)
 }

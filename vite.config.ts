@@ -34,6 +34,35 @@ export default defineConfig(async () => ({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
       },
+      output: {
+        manualChunks: id => {
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/')
+          ) {
+            return 'react-vendor'
+          }
+          if (id.includes('node_modules/@radix-ui/')) {
+            return 'radix-vendor'
+          }
+          if (
+            id.includes('node_modules/i18next') ||
+            id.includes('node_modules/react-i18next')
+          ) {
+            return 'i18n-vendor'
+          }
+          if (id.includes('node_modules/shiki')) {
+            return 'shiki-vendor'
+          }
+          if (
+            id.includes('node_modules/ai/') ||
+            id.includes('node_modules/@ai-sdk/')
+          ) {
+            return 'ai-vendor'
+          }
+          return undefined
+        },
+      },
     },
   },
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

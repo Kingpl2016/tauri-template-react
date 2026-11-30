@@ -170,7 +170,7 @@ pub fn delete_skill_in_paths(paths: &AppPaths, dir_name: &str) -> Result<(), Str
 #[tauri::command]
 #[specta::specta]
 pub async fn read_config_file(app: AppHandle, name: String) -> Result<Option<Value>, String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     read_config_in_paths(&paths, &name)
 }
 
@@ -178,7 +178,7 @@ pub async fn read_config_file(app: AppHandle, name: String) -> Result<Option<Val
 #[tauri::command]
 #[specta::specta]
 pub async fn write_config_file(app: AppHandle, name: String, value: Value) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     write_config_in_paths(&paths, &name, &value)
 }
 
@@ -186,7 +186,7 @@ pub async fn write_config_file(app: AppHandle, name: String, value: Value) -> Re
 #[tauri::command]
 #[specta::specta]
 pub async fn open_config_dir(app: AppHandle) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     let path_str = paths.config_dir.to_string_lossy().into_owned();
     app.opener()
         .open_path(path_str, None::<&str>)
@@ -197,7 +197,7 @@ pub async fn open_config_dir(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn list_skills(app: AppHandle) -> Result<Vec<SkillFileEntry>, String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     Ok(list_skills_in_paths(&paths))
 }
 
@@ -209,7 +209,7 @@ pub async fn save_skill(
     dir_name: String,
     content: String,
 ) -> Result<SkillFileEntry, String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     save_skill_in_paths(&paths, &dir_name, &content)
 }
 
@@ -217,7 +217,7 @@ pub async fn save_skill(
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_skill(app: AppHandle, dir_name: String) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     delete_skill_in_paths(&paths, &dir_name)
 }
 
@@ -225,7 +225,7 @@ pub async fn delete_skill(app: AppHandle, dir_name: String) -> Result<(), String
 #[tauri::command]
 #[specta::specta]
 pub async fn open_skills_dir(app: AppHandle) -> Result<(), String> {
-    let paths = AppPaths::resolve(&app)?;
+    let paths = AppPaths::get_or_resolve(&app)?;
     let path_str = paths.skills_dir.to_string_lossy().into_owned();
     app.opener()
         .open_path(path_str, None::<&str>)

@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import i18n from '@/core/i18n/config'
 import { logger } from '@/core/tauri/logger'
 import { commands, type AppPreferences } from '@/core/tauri/tauri-bindings'
+import { queryClient } from '@/shared/lib/query-client'
 
 export const DEFAULT_PREFERENCES: Required<AppPreferences> = {
   theme: 'system',
@@ -23,20 +24,32 @@ export const preferencesQueryKeys = {
   preferences: () => [...preferencesQueryKeys.all] as const,
 }
 
+export async function fetchNormalizedPreferences(): Promise<
+  Required<AppPreferences>
+> {
+  logger.debug('Loading preferences from backend')
+  try {
+    const preferences = await commands.loadPreferences()
+    logger.info('Preferences loaded successfully', { preferences })
+    return { ...DEFAULT_PREFERENCES, ...preferences }
+  } catch (error) {
+    logger.warn('Failed to load preferences, using defaults', { error })
+    return { ...DEFAULT_PREFERENCES }
+  }
+}
+
+export function ensurePreferences(): Promise<Required<AppPreferences>> {
+  return queryClient.ensureQueryData({
+    queryKey: preferencesQueryKeys.preferences(),
+    queryFn: fetchNormalizedPreferences,
+    staleTime: 1000 * 60 * 5,
+  })
+}
+
 export function usePreferences() {
   return useQuery({
     queryKey: preferencesQueryKeys.preferences(),
-    queryFn: async (): Promise<Required<AppPreferences>> => {
-      logger.debug('Loading preferences from backend')
-      try {
-        const preferences = await commands.loadPreferences()
-        logger.info('Preferences loaded successfully', { preferences })
-        return { ...DEFAULT_PREFERENCES, ...preferences }
-      } catch (error) {
-        logger.warn('Failed to load preferences, using defaults', { error })
-        return { ...DEFAULT_PREFERENCES }
-      }
-    },
+    queryFn: fetchNormalizedPreferences,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,
   })

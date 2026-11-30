@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import type { ImperativePanelGroupHandle } from 'react-resizable-panels'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,9 +10,9 @@ import { TitleBar } from '@/app/shell/titlebar/TitleBar'
 import { ActivityRail } from './ActivityRail'
 import { LeftSideBar } from './LeftSideBar'
 import { RightSideBar } from './RightSideBar'
+import { RightDockRail } from './RightDockRail'
 import { MainWindowContent } from './MainWindowContent'
-import { CommandPalette } from '@/core/command-palette/CommandPalette'
-import { PreferencesDialog } from '@/core/preferences/PreferencesDialog'
+import { APP_SHELL_CONFIG } from '@/app/app.config'
 import { Toaster } from 'sonner'
 import { useTheme } from '@/core/hooks/use-theme'
 import { usePreferences } from '@/core/services/preferences'
@@ -22,6 +22,17 @@ import { PluginSlot, usePluginStore } from '@/core/plugin-runtime'
 import { usePlatform } from '@/shared/hooks/use-platform'
 import { formatShortcut } from '@/shared/lib/platform-strings'
 import { cn } from '@/shared/lib/utils'
+
+const LazyCommandPalette = lazy(() =>
+  import('@/core/command-palette/CommandPalette').then(m => ({
+    default: m.CommandPalette,
+  }))
+)
+const LazyPreferencesDialog = lazy(() =>
+  import('@/core/preferences/PreferencesDialog').then(m => ({
+    default: m.PreferencesDialog,
+  }))
+)
 
 /**
  * Layout sizing configuration for resizable panels.
@@ -46,8 +57,11 @@ export function MainWindow() {
   const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
+  const rightDockRailVisible = useUIStore(state => state.rightDockRailVisible)
   const focusMode = useUIStore(state => state.focusMode)
   const canvasStyle = useUIStore(state => state.canvasStyle)
+  const commandPaletteOpen = useUIStore(state => state.commandPaletteOpen)
+  const preferencesOpen = useUIStore(state => state.preferencesOpen)
   const pluginCount = usePluginStore(state => Object.keys(state.records).length)
 
   const showLeftSidebar = leftSidebarVisible && !focusMode
@@ -76,7 +90,7 @@ export function MainWindow() {
       <TitleBar />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {!focusMode && <ActivityRail />}
+        {!focusMode && APP_SHELL_CONFIG.layout.showLeftRail && <ActivityRail />}
 
         <ResizablePanelGroup
           ref={panelGroupRef}
@@ -122,10 +136,14 @@ export function MainWindow() {
             <RightSideBar />
           </ResizablePanel>
         </ResizablePanelGroup>
+
+        {!focusMode &&
+          APP_SHELL_CONFIG.layout.showRightRail &&
+          rightDockRailVisible && <RightDockRail />}
       </div>
 
       {/* Micro telemetry status bar */}
-      {!focusMode && (
+      {!focusMode && APP_SHELL_CONFIG.layout.showStatusBar && (
         <footer className="flex h-[26px] shrink-0 items-center justify-between border-t border-border/60 bg-shell px-3 text-[11px] text-muted-foreground select-none">
           <div className="flex items-center gap-2.5">
             <span className="flex items-center gap-1.5">
@@ -154,8 +172,16 @@ export function MainWindow() {
           </div>
         </footer>
       )}
-      <CommandPalette />
-      <PreferencesDialog />
+      {commandPaletteOpen && (
+        <Suspense fallback={null}>
+          <LazyCommandPalette />
+        </Suspense>
+      )}
+      {preferencesOpen && (
+        <Suspense fallback={null}>
+          <LazyPreferencesDialog />
+        </Suspense>
+      )}
       <PluginSlot name="overlays" />
       <Toaster
         position="bottom-right"

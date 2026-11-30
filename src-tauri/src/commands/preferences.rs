@@ -14,7 +14,7 @@ use crate::utils::paths::AppPaths;
 
 /// Gets the path to the preferences file (`<config_dir>/preferences.json`).
 fn get_preferences_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let paths = AppPaths::resolve(app)?;
+    let paths = AppPaths::get_or_resolve(app)?;
     Ok(paths.config_dir.join("preferences.json"))
 }
 

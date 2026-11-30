@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { resolvePluginText } from '@/core/i18n'
 import { useUIStore } from '@/core/store/ui-store'
@@ -26,7 +26,6 @@ export function CommandPalette() {
   const { t } = useTranslation()
   const commandPaletteOpen = useUIStore(state => state.commandPaletteOpen)
   const setCommandPaletteOpen = useUIStore(state => state.setCommandPaletteOpen)
-  const toggleCommandPalette = useUIStore(state => state.toggleCommandPalette)
   const commandContext = useCommandContext()
   const [search, setSearch] = useState('')
   // Subscribe to dynamic plugin command registrations
@@ -72,19 +71,6 @@ export function CommandPalette() {
       setSearch('') // Clear search when closing
     }
   }
-
-  // Keyboard shortcut handler
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
-        toggleCommandPalette()
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [toggleCommandPalette])
 
   // Helper function to get readable group labels
   const getGroupLabel = (groupName: string): string => {

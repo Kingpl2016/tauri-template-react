@@ -13,7 +13,7 @@ use crate::utils::paths::AppPaths;
 
 /// Gets the path to the recovery directory (`<data_dir>/recovery/`), creating it if necessary.
 fn get_recovery_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let paths = AppPaths::resolve(app)?;
+    let paths = AppPaths::get_or_resolve(app)?;
     Ok(paths.recovery_dir)
 }
 
