@@ -1,5 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import { definePlugin } from '@app/plugin'
+import en from './locales/en.json'
+import zh from './locales/zh.json'
 import { useAiStore } from './store'
 import type { AiContextItem } from './types'
 import { runSimpleCompletion } from './services/ai-client'
@@ -20,14 +22,7 @@ interface CompleteArgs {
 export default definePlugin(app => {
   void useAiStore.getState().hydrate(app)
 
-  app.i18n.add('zh', {
-    'aiAssistant.title': 'AI 助手',
-    'aiAssistant.settings': 'AI 助手',
-  })
-  app.i18n.add('en', {
-    'aiAssistant.title': 'AI Copilot',
-    'aiAssistant.settings': 'AI Copilot',
-  })
+  app.i18n.addResources({ en, zh })
 
   function BoundCopilotView() {
     return <AiCopilotView app={app} />
@@ -39,21 +34,23 @@ export default definePlugin(app => {
 
   const copilotPage = app.ui.page('right-sidebar', {
     id: 'copilot',
-    title: 'AI 助手',
+    title: 'AI Copilot',
+    titleKey: 'title',
     icon: Sparkles,
     order: 10,
     view: BoundCopilotView,
   })
 
-  app.ui.settings('AI 助手', BoundSettingsPane, {
+  app.ui.settings('AI Copilot', BoundSettingsPane, {
     id: 'ai-settings',
+    labelKey: 'settingsTitle',
     icon: Sparkles,
     order: 50,
   })
 
   app.commands.add(
     'ai:toggle-copilot',
-    '切换右侧 AI 副驾',
+    'Toggle AI Copilot',
     () => {
       const state = app.ui.layout.getState()
       const isCopilotActive = state.rightSidebarVisible
@@ -70,22 +67,28 @@ export default definePlugin(app => {
     },
     {
       shortcut: 'mod+shift+a',
-      description: '展开或收起右侧栏 AI 副驾助手',
-      group: 'AI 助手',
+      labelKey: 'commands.toggleCopilot.label',
+      description: 'Expand or collapse the right-sidebar AI Copilot',
+      descriptionKey: 'commands.toggleCopilot.description',
+      group: 'AI Copilot',
+      groupKey: 'group',
       icon: Sparkles,
     }
   )
 
   app.commands.add(
     'ai:new-chat',
-    '新建 AI 对话',
+    'New AI Chat',
     () => {
       copilotPage.activate()
       useAiStore.getState().createConversation()
     },
     {
-      description: '打开 AI 副驾并创建新会话',
-      group: 'AI 助手',
+      labelKey: 'commands.newChat.label',
+      description: 'Open AI Copilot and start a new conversation',
+      descriptionKey: 'commands.newChat.description',
+      group: 'AI Copilot',
+      groupKey: 'group',
       icon: Sparkles,
     }
   )

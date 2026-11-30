@@ -1,0 +1,171 @@
+{
+  "title": "AI Copilot",
+  "settingsTitle": "AI Copilot",
+  "group": "AI Copilot",
+  "commands": {
+    "toggleCopilot": {
+      "label": "Toggle AI Copilot",
+      "description": "Expand or collapse the right-sidebar AI Copilot"
+    },
+    "newChat": {
+      "label": "New AI Chat",
+      "description": "Open AI Copilot and start a new conversation"
+    }
+  },
+  "copilot": {
+    "newChat": "New Chat",
+    "messageCount": "{{count}} msgs",
+    "clearChat": "Clear conversation",
+    "history": "Conversation history",
+    "searchHistory": "Search chats...",
+    "deleteChat": "Delete {{title}}",
+    "dismissWarnings": "Dismiss warnings",
+    "appliedSnippet": "Code snippet sent to workspace event bus",
+    "readyTitle": "AI Copilot Ready",
+    "readySubtitle": "Control workspace UI & commands, invoke Skills & MCP tools",
+    "skillsBadge": "{{count}} skills",
+    "mcpBadge": "{{count}} MCP",
+    "contextBadge": "Attached @{{title}}",
+    "scrollToBottom": "Scroll to bottom",
+    "quickActions": {
+      "statusTitle": "Inspect app & plugin status",
+      "statusDesc": "List loaded plugins, pages, and available commands",
+      "statusPrompt": "Inspect current app state and available commands",
+      "themeTitle": "Switch appearance mode",
+      "themeDesc": "Control light/dark theme or focus mode via AI tools",
+      "themePrompt": "Switch to dark mode",
+      "archTitle": "Micro-plugin architecture guide",
+      "archDesc": "Review boundaries and AI service discovery contract",
+      "archPrompt": "Summarize the micro-plugin architecture conventions"
+    }
+  },
+  "input": {
+    "placeholder": "Type a prompt or command, / for skills, Enter to send…",
+    "selectProvider": "Select provider",
+    "selectSkillTitle": "Select Agent Skill (/)",
+    "availableSkills": "Available Skills (click to attach)",
+    "noMatchingSkills": "No matching skills",
+    "noDescription": "No description",
+    "attachContextTitle": "Attach context: {{title}}",
+    "removeSkill": "Remove skill {{name}}",
+    "removeContext": "Remove {{title}}",
+    "thinkingOn": "Deep thinking enabled",
+    "thinkingOff": "Deep thinking disabled",
+    "mcpCountTitle": "Enabled MCP ({{count}})",
+    "mcpMountedTitle": "Mounted MCP Servers ({{count}})",
+    "mcpEmptyHint": "No enabled MCP servers. Add one in Settings → AI Copilot.",
+    "stop": "Stop generating",
+    "send": "Send",
+    "skillPrefix": "Please use skill \"{{name}}\": {{text}}"
+  },
+  "message": {
+    "assistantName": "AI Copilot",
+    "streaming": "Streaming",
+    "aborted": "Generation stopped",
+    "copyQuestion": "Copy prompt",
+    "copied": "Copied",
+    "copy": "Copy",
+    "regenerate": "Regenerate"
+  },
+  "reasoning": {
+    "thinking": "Thinking deeply…",
+    "thoughtFor": "Thought for {{seconds}}s",
+    "title": "Reasoning"
+  },
+  "tools": {
+    "sources": {
+      "app": "App Control",
+      "skill": "Skill",
+      "service": "Plugin Service",
+      "mcp": "MCP"
+    },
+    "input": "Input",
+    "output": "Output",
+    "confirmTitle": "Action Confirmation Required",
+    "deny": "Deny",
+    "allowSession": "Allow in Session",
+    "allow": "Allow"
+  },
+  "codeBlock": {
+    "applyTitle": "Send to main workspace",
+    "apply": "Apply",
+    "copyTitle": "Copy code",
+    "copied": "Copied",
+    "copy": "Copy"
+  },
+  "settings": {
+    "tabs": {
+      "providers": "Providers ({{count}})",
+      "skills": "Skills ({{count}})",
+      "mcp": "MCP ({{count}})",
+      "safety": "Controls & Safety"
+    },
+    "providers": {
+      "addedList": "Configured Providers",
+      "add": "Add",
+      "presetTitle": "Quick-add from preset templates",
+      "defaultBadge": "Default",
+      "nameAria": "Provider name",
+      "setDefault": "Set as Default",
+      "delete": "Delete provider",
+      "mockTitle": "Keyless Interactive Demo Engine",
+      "mockDesc": "Try streaming responses, collapsible reasoning, and app control tools without an API Key. Click \"Add\" on the left to connect DeepSeek, OpenAI, Claude, Gemini, or local Ollama.",
+      "apiKeyPlaceholder": "Paste API Key (leave empty for local Ollama)…",
+      "hideKey": "Hide key",
+      "showKey": "Show key",
+      "checking": "Checking…",
+      "testConnection": "Test Connection",
+      "baseUrl": "Endpoint (Base URL)",
+      "baseUrlPlaceholder": "Leave empty to use official default endpoint",
+      "endpointPreview": "Request preview: {{url}}",
+      "model": "Model",
+      "syncModels": "Sync models",
+      "modelPlaceholder": "Enter model ID (e.g. deepseek-chat)",
+      "syncedCount": "Synced {{count}} available models",
+      "syncEmpty": "No models returned"
+    },
+    "skills": {
+      "dirPrefix": "Directory:",
+      "newSkill": "New Skill",
+      "importMd": "Import .md",
+      "openDir": "Open Folder",
+      "refresh": "Refresh skills",
+      "createTitle": "Create new SKILL.md",
+      "collapse": "Collapse",
+      "idPlaceholder": "Slug ID (e.g. release-notes)",
+      "descPlaceholder": "Short description of when to trigger this skill",
+      "bodyPlaceholder": "# Instruction body (Markdown)",
+      "save": "Save Skill",
+      "noDesc": "No description",
+      "deleteAria": "Delete skill {{name}}",
+      "validationError": "Please enter a valid slug (a-z0-9_-) and instruction body",
+      "savedToast": "Saved skill {{name}} to skills/{{name}}/SKILL.md",
+      "importedToast": "Imported skill to skills/{{name}}/SKILL.md",
+      "deletedToast": "Deleted skill {{name}}"
+    },
+    "mcp": {
+      "hint": "Supports Streamable HTTP & SSE; local CLI servers can be bridged via supergateway",
+      "addMcp": "Add MCP",
+      "namePlaceholder": "Name (e.g. github)",
+      "authPlaceholder": "Bearer Token (optional)",
+      "save": "Save",
+      "empty": "No MCP servers configured. Click \"Add MCP\" above to connect remote or gateway tools.",
+      "testing": "Fetching…",
+      "test": "Test Connection",
+      "removeAria": "Remove {{name}}",
+      "validationError": "Please fill in both MCP name and endpoint URL",
+      "connected": "Connected ({{count}} tools): {{tools}}",
+      "noTools": "none",
+      "failed": "Connection failed"
+    },
+    "safety": {
+      "autoApproveUi": "Auto-approve safe UI actions",
+      "autoApproveUiDesc": "Allow AI to switch light/dark theme, canvas style, sidebars, and focus mode directly.",
+      "autoApproveCommands": "Auto-approve app command execution",
+      "autoApproveCommandsDesc": "When off, AI prompts for confirmation before running commands, plugin services, or MCP tools.",
+      "enableThinking": "Enable deep thinking by default",
+      "enableThinkingDesc": "Show collapsible reasoning traces for models supporting chain-of-thought.",
+      "systemPrompt": "Global System Prompt"
+    }
+  }
+}

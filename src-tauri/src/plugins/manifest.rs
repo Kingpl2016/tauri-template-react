@@ -3,6 +3,7 @@
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -29,11 +30,15 @@ pub struct ExternalPluginManifest {
     pub name: String,
     pub version: String,
     #[serde(default)]
+    pub name_i18n: Option<HashMap<String, String>>,
+    #[serde(default)]
     pub entry: Option<String>,
     #[serde(default)]
     pub slot: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
+    pub description_i18n: Option<HashMap<String, String>>,
     #[serde(default)]
     pub author: Option<String>,
     #[serde(default)]
@@ -181,9 +186,11 @@ mod tests {
             id: "demo".to_string(),
             name: "Demo".to_string(),
             version: "1.0.0".to_string(),
+            name_i18n: None,
             entry: Some("ui/index.html".to_string()),
             slot: None,
             description: None,
+            description_i18n: None,
             author: None,
             runtime: None,
             permissions: None,

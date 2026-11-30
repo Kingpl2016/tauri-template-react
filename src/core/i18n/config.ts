@@ -1,4 +1,4 @@
-import i18n from 'i18next'
+import i18n, { type TFunction } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import en from '../../../locales/en.json'
 import zh from '../../../locales/zh.json'
@@ -6,6 +6,11 @@ import zh from '../../../locales/zh.json'
 const resources = {
   en: { translation: en },
   zh: { translation: zh },
+}
+
+export const languageDisplayNames: Record<string, string> = {
+  en: 'English',
+  zh: '简体中文',
 }
 
 // RTL language detection (includes languages not yet in resources for future expansion)
@@ -37,3 +42,44 @@ export const availableLanguages = Object.keys(resources)
 
 // Check if a language is RTL
 export const isRTL = (lng: string): boolean => rtlLanguages.includes(lng)
+
+/**
+ * Resolves a plugin-contributed i18n key inside `[pluginId, 'translation']`,
+ * falling back to the provided plain-text label when absent.
+ */
+export function resolvePluginText(
+  t: TFunction,
+  pluginId: string | undefined,
+  key: string | undefined,
+  fallback: string
+): string {
+  if (!key) return fallback
+  if (pluginId) {
+    const namespacedKey = `${pluginId}:${key}`
+    const namespaced = t(namespacedKey)
+    if (namespaced && namespaced !== namespacedKey && namespaced !== key) {
+      return namespaced
+    }
+  }
+  const translated = t(key)
+  if (translated && translated !== key) {
+    return translated
+  }
+  return fallback
+}
+
+/**
+ * Resolves localized `nameI18n` / `descriptionI18n` fields from a plugin manifest.
+ */
+export function resolveManifestText(
+  i18nMap: Record<string, string> | null | undefined,
+  fallback: string,
+  lng: string
+): string {
+  if (!i18nMap) return fallback
+  const exact = i18nMap[lng]
+  if (exact) return exact
+  const base = lng.split('-')[0]
+  if (base && i18nMap[base]) return i18nMap[base]
+  return fallback
+}

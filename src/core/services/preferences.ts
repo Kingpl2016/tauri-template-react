@@ -1,7 +1,22 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import i18n from '@/core/i18n/config'
 import { logger } from '@/core/tauri/logger'
 import { commands, type AppPreferences } from '@/core/tauri/tauri-bindings'
+
+export const DEFAULT_PREFERENCES: Required<AppPreferences> = {
+  theme: 'system',
+  language: null,
+  canvasStyle: 'floating',
+  accentColor: 'indigo',
+  uiDensity: 'default',
+  squareCorners: false,
+  restoreLayout: true,
+  autoCheckUpdates: true,
+  notificationsEnabled: true,
+  developerMode: false,
+  logLevel: 'info',
+}
 
 export const preferencesQueryKeys = {
   all: ['preferences'] as const,
@@ -11,15 +26,15 @@ export const preferencesQueryKeys = {
 export function usePreferences() {
   return useQuery({
     queryKey: preferencesQueryKeys.preferences(),
-    queryFn: async (): Promise<AppPreferences> => {
+    queryFn: async (): Promise<Required<AppPreferences>> => {
       logger.debug('Loading preferences from backend')
       try {
         const preferences = await commands.loadPreferences()
         logger.info('Preferences loaded successfully', { preferences })
-        return preferences
+        return { ...DEFAULT_PREFERENCES, ...preferences }
       } catch (error) {
         logger.warn('Failed to load preferences, using defaults', { error })
-        return { theme: 'system', language: null }
+        return { ...DEFAULT_PREFERENCES }
       }
     },
     staleTime: 1000 * 60 * 5,
@@ -32,21 +47,26 @@ export function useSavePreferences() {
 
   return useMutation({
     mutationFn: async (preferences: AppPreferences) => {
-      logger.debug('Saving preferences to backend', { preferences })
+      const normalized: Required<AppPreferences> = {
+        ...DEFAULT_PREFERENCES,
+        ...preferences,
+      }
+      logger.debug('Saving preferences to backend', { preferences: normalized })
       try {
-        await commands.savePreferences(preferences)
+        await commands.savePreferences(normalized)
         logger.info('Preferences saved successfully')
+        return normalized
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         logger.error('Failed to save preferences', { error, preferences })
-        toast.error('Failed to save preferences', { description: message })
+        toast.error(i18n.t('toast.error.generic'), { description: message })
         throw new Error(message)
       }
     },
-    onSuccess: (_, preferences) => {
-      queryClient.setQueryData(preferencesQueryKeys.preferences(), preferences)
+    onSuccess: normalized => {
+      queryClient.setQueryData(preferencesQueryKeys.preferences(), normalized)
       logger.info('Preferences cache updated')
-      toast.success('Preferences saved')
+      toast.success(i18n.t('toast.success.preferencesSaved'))
     },
   })
 }

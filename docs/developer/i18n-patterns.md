@@ -310,3 +310,12 @@ To test RTL layout:
 2. Change language to Arabic (ar)
 3. Verify layout mirrors correctly
 4. Check all text alignment uses logical properties
+
+## Plugin Internationalization (`@app/plugin`)
+
+Plugins isolate translations under their own namespace (`ns = pluginId` by default), so keys never collide with the host `translation` bundle and are cleaned up automatically on plugin disable/uninstall.
+
+- **Built-in React plugins**: Register bundles via `app.i18n.addResources({ en, zh })` in `setup(app)`, use `usePluginTranslation(app)` inside React components, and pass `titleKey` / `labelKey` / `descriptionKey` / `groupKey` to `app.ui.page`, `app.ui.activity`, `app.ui.settings`, and `app.commands.add`.
+- **External zero-build ESM plugins**: Use `app.i18n.t(key, params)`, `app.i18n.getLanguage()`, and `app.i18n.onLanguageChange(handler)`.
+- **External `manifest.json` metadata**: Add optional `nameI18n` / `descriptionI18n` maps (e.g. `{ "en": "...", "zh": "..." }`) so plugin lists localize immediately.
+- **Sandboxed iframe plugins**: Host automatically posts `{ __bridgeType: 'locale-sync', language, dir }` and exposes `window.AppPlugin.i18n.getLanguage()` and `onLanguageChange(handler)`.

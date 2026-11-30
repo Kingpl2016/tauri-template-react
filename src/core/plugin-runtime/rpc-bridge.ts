@@ -1,4 +1,5 @@
 import type { Disposer, PluginPermission } from '@/core/plugin-api'
+import i18n from '@/core/i18n/config'
 import { executeCommand } from '@/core/commands/registry'
 import { useUIStore } from '@/core/store/ui-store'
 import { notify } from '@/core/tauri/notifications'
@@ -178,6 +179,10 @@ export async function handlePluginRpcRequest(
       assertPluginPermission(pluginId, declaredPermissions, 'ui:slots')
       useUIStore.getState().setFocusMode(Boolean(args[0]))
       return true
+    }
+
+    case 'i18n.getLanguage': {
+      return i18n.language
     }
 
     default:

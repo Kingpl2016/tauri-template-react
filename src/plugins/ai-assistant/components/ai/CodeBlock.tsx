@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy, Play } from 'lucide-react'
 import { codeToHtml } from 'shiki'
+import { usePluginTranslation } from '@app/plugin'
 import { cn } from '@/shared/lib/utils'
 
 interface CodeBlockProps {
@@ -15,6 +16,7 @@ function detectDarkMode(): boolean {
 }
 
 export function CodeBlock({ code, language, onApplyCode }: CodeBlockProps) {
+  const { t } = usePluginTranslation('ai-assistant')
   const [copied, setCopied] = useState(false)
   const [highlighted, setHighlighted] = useState<{
     key: string
@@ -86,27 +88,27 @@ export function CodeBlock({ code, language, onApplyCode }: CodeBlockProps) {
               type="button"
               onClick={() => onApplyCode(code, language)}
               className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-brand transition-colors hover:bg-brand-soft"
-              title="发送到主画布工作区"
+              title={t('codeBlock.applyTitle')}
             >
               <Play className="h-2.5 w-2.5" />
-              应用
+              {t('codeBlock.apply')}
             </button>
           )}
           <button
             type="button"
             onClick={() => void handleCopy()}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] transition-colors hover:bg-foreground/8 hover:text-foreground"
-            title="复制代码"
+            title={t('codeBlock.copyTitle')}
           >
             {copied ? (
               <>
                 <Check className="h-3 w-3 text-emerald-500" />
-                <span>已复制</span>
+                <span>{t('codeBlock.copied')}</span>
               </>
             ) : (
               <>
                 <Copy className="h-3 w-3" />
-                <span>复制</span>
+                <span>{t('codeBlock.copy')}</span>
               </>
             )}
           </button>

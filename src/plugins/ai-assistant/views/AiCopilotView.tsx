@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Eraser, History, Plus, Search, Trash2, X } from 'lucide-react'
-import type { PluginApp } from '@app/plugin'
+import { usePluginTranslation, type PluginApp } from '@app/plugin'
 import {
   Popover,
   PopoverContent,
@@ -19,6 +19,7 @@ interface AiCopilotViewProps {
 }
 
 export function AiCopilotView({ app }: AiCopilotViewProps) {
+  const { t } = usePluginTranslation('ai-assistant')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historySearch, setHistorySearch] = useState('')
   const [sharedContext, setSharedContext] = useState<AiContextItem | null>(
@@ -64,7 +65,7 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
 
   const handleApplyCode = (code: string, language?: string) => {
     app.events.emit('ai:apply-snippet', { code, language })
-    app.toast('已发送代码片段到工作区事件总线', 'success')
+    app.toast(t('copilot.appliedSnippet'), 'success')
   }
 
   return (
@@ -73,7 +74,7 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
       <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-semibold text-foreground">
-            {activeConv?.title ?? '新对话'}
+            {activeConv?.title ?? t('copilot.newChat')}
           </div>
           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
             <span className="truncate font-mono">
@@ -81,7 +82,7 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
             </span>
             {messages.length > 0 && (
               <span className="shrink-0 tabular-nums">
-                · {messages.length} 条
+                · {t('copilot.messageCount', { count: messages.length })}
               </span>
             )}
           </div>
@@ -92,8 +93,8 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
             <button
               type="button"
               onClick={() => useAiStore.getState().clearCurrentConversation()}
-              title="清空当前对话"
-              aria-label="清空当前对话"
+              title={t('copilot.clearChat')}
+              aria-label={t('copilot.clearChat')}
               className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
             >
               <Eraser className="h-3.5 w-3.5" />
@@ -103,8 +104,8 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
           <button
             type="button"
             onClick={() => useAiStore.getState().createConversation()}
-            title="新建对话"
-            aria-label="新建对话"
+            title={t('copilot.newChat')}
+            aria-label={t('copilot.newChat')}
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -114,8 +115,8 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
             <PopoverTrigger asChild>
               <button
                 type="button"
-                title="历史会话"
-                aria-label="历史会话"
+                title={t('copilot.history')}
+                aria-label={t('copilot.history')}
                 className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
               >
                 <History className="h-3.5 w-3.5" />
@@ -127,7 +128,7 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
                 <Input
                   value={historySearch}
                   onChange={e => setHistorySearch(e.target.value)}
-                  placeholder="搜索对话..."
+                  placeholder={t('copilot.searchHistory')}
                   className="h-7 pl-6 text-xs"
                 />
               </div>
@@ -159,7 +160,9 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
                         onClick={() =>
                           useAiStore.getState().deleteConversation(conv.id)
                         }
-                        aria-label={`删除 ${conv.title}`}
+                        aria-label={t('copilot.deleteChat', {
+                          title: conv.title,
+                        })}
                         className="opacity-0 transition-opacity group-hover:opacity-100 text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -184,7 +187,7 @@ export function AiCopilotView({ app }: AiCopilotViewProps) {
             <button
               type="button"
               onClick={() => useAiStore.getState().clearWarnings()}
-              aria-label="关闭警告"
+              aria-label={t('copilot.dismissWarnings')}
             >
               <X className="h-3 w-3" />
             </button>

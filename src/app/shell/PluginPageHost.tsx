@@ -1,5 +1,7 @@
 import { Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { PluginPageTarget } from '@/core/plugin-api'
+import { resolvePluginText } from '@/core/i18n'
 import {
   PluginBoundary,
   PluginSlot,
@@ -17,6 +19,7 @@ interface PluginPageHostProps {
  * Falls back transparently to `<PluginSlot>` when no named page is registered.
  */
 export function PluginPageHost({ target, slotFallback }: PluginPageHostProps) {
+  const { t } = useTranslation()
   const pages = usePluginStore(state => state.pages[target])
   const activeKey = usePluginStore(state => state.activePageKeys[target])
 
@@ -58,7 +61,14 @@ export function PluginPageHost({ target, slotFallback }: PluginPageHostProps) {
                 )}
               >
                 {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
-                <span className="truncate">{page.title}</span>
+                <span className="truncate">
+                  {resolvePluginText(
+                    t,
+                    page.pluginId,
+                    page.titleKey,
+                    page.title
+                  )}
+                </span>
               </button>
             )
           })}

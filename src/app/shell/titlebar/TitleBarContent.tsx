@@ -6,6 +6,7 @@ import { usePlatform } from '@/shared/hooks/use-platform'
 import { formatShortcut } from '@/shared/lib/platform-strings'
 import { useUIStore } from '@/core/store/ui-store'
 import { PluginSlot } from '@/core/plugin-runtime'
+import { ShortcutsPopover } from './ShortcutsPopover'
 import {
   Maximize2,
   Minimize2,
@@ -107,6 +108,7 @@ export function TitleBarRightActions() {
   return (
     <div className="flex items-center gap-1">
       <PluginSlot name="titlebar-right" />
+      <ShortcutsPopover />
       <Button
         onClick={toggleFocusMode}
         variant="ghost"
@@ -165,10 +167,13 @@ interface TitleBarTitleProps {
 /**
  * Centered title for the title bar (kept for custom title bar compositions).
  */
-export function TitleBarTitle({ title = 'Tauri App' }: TitleBarTitleProps) {
+export function TitleBarTitle({ title }: TitleBarTitleProps) {
+  const { t } = useTranslation()
   return (
     <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-      <span className="text-sm font-medium text-foreground/80">{title}</span>
+      <span className="text-sm font-medium text-foreground/80">
+        {title ?? t('app.name')}
+      </span>
     </div>
   )
 }
@@ -176,10 +181,11 @@ export function TitleBarTitle({ title = 'Tauri App' }: TitleBarTitleProps) {
 /**
  * Combined toolbar content for simple layouts.
  */
-export function TitleBarContent({ title = 'Tauri App' }: TitleBarTitleProps) {
+export function TitleBarContent({ title }: TitleBarTitleProps) {
+  const { t } = useTranslation()
   return (
     <>
-      <TitleBarLeftActions title={title} />
+      <TitleBarLeftActions title={title ?? t('app.name')} />
       <TitleBarCommandPill />
       <TitleBarRightActions />
     </>

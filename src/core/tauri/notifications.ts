@@ -8,6 +8,12 @@ import { commands } from './tauri-bindings'
 
 type NotificationType = 'success' | 'error' | 'info' | 'warning'
 
+let notificationsEnabled = true
+
+export function setNotificationsEnabled(enabled: boolean): void {
+  notificationsEnabled = enabled
+}
+
 interface NotificationOptions {
   /** Type of notification (affects styling) */
   type?: NotificationType
@@ -44,6 +50,9 @@ export async function notify(
   const { type = 'info', native = false, duration } = options
 
   try {
+    if (!notificationsEnabled && type !== 'error') {
+      return
+    }
     if (native) {
       // Send native system notification via Tauri
       logger.debug('Sending native notification', { title, message, type })

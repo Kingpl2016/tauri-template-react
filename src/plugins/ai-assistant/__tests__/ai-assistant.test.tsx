@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import i18n from '@/core/i18n/config'
 import {
   pluginEventBus,
   pluginServiceRegistry,
@@ -38,6 +39,7 @@ vi.mock('@ai-sdk/mcp', () => ({
 describe('AI Assistant Plugin', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    await i18n.changeLanguage('en')
     resetAiSessionApprovalsForTest()
     pluginEventBus.clear()
     pluginStateChannel.clear()
@@ -248,11 +250,18 @@ describe('AI Assistant Plugin', () => {
     expect(closeMock).toHaveBeenCalledTimes(1)
   })
 
-  it('auto-expands Reasoning while thinking and collapses when answer starts', () => {
+  it('auto-expands Reasoning while thinking and collapses when answer starts (with i18n)', async () => {
+    await registerPlugin({
+      id: 'ai-assistant',
+      name: 'AI Copilot',
+      version: '1.0.0',
+      ...aiPlugin,
+    })
+
     const { rerender } = render(
       <Reasoning content="Step 1 thinking" isStreaming hasAnswer={false} />
     )
-    expect(screen.getByText('正在深度思考…')).toBeInTheDocument()
+    expect(screen.getByText('Thinking deeply…')).toBeInTheDocument()
     expect(screen.getByText('Step 1 thinking')).toBeInTheDocument()
 
     rerender(
@@ -263,14 +272,19 @@ describe('AI Assistant Plugin', () => {
         durationMs={1500}
       />
     )
-    expect(screen.getByText('已思考 1.5s')).toBeInTheDocument()
+    expect(screen.getByText('Thought for 1.5s')).toBeInTheDocument()
     expect(screen.queryByText('Step 1 thinking')).toBeNull()
+
+    await i18n.changeLanguage('zh')
+    await waitFor(() => {
+      expect(screen.getByText('已思考 1.5s')).toBeInTheDocument()
+    })
   })
 
   it('registers only right-sidebar page (no ActivityRail) and supports ai:askWithContext', async () => {
     await registerPlugin({
       id: 'ai-assistant',
-      name: 'AI Assistant',
+      name: 'AI Copilot',
       version: '1.0.0',
       ...aiPlugin,
     })
@@ -279,7 +293,8 @@ describe('AI Assistant Plugin', () => {
     expect(store.activityItems).toHaveLength(0)
     expect(store.pages['main-content']).toHaveLength(0)
     expect(store.pages['right-sidebar']).toHaveLength(1)
-    expect(store.pages['right-sidebar'][0]?.title).toBe('AI 助手')
+    expect(store.pages['right-sidebar'][0]?.title).toBe('AI Copilot')
+    expect(store.pages['right-sidebar'][0]?.titleKey).toBe('title')
 
     // Render CopilotView directly via a stub PluginApp from a helper plugin
     let helperApp: Parameters<typeof loadAllSkills>[0] = null
@@ -295,11 +310,11 @@ describe('AI Assistant Plugin', () => {
     if (!helperApp) return
 
     render(<AiCopilotView app={helperApp} />)
-    expect(screen.queryByRole('button', { name: 'AI 设置' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'AI Settings' })).toBeNull()
 
-    const textarea = screen.getByPlaceholderText(/输入指令或问题/)
-    fireEvent.change(textarea, { target: { value: '切换到深色模式' } })
-    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    const textarea = screen.getByPlaceholderText(/Type a prompt or command/)
+    fireEvent.change(textarea, { target: { value: 'Switch to dark mode' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 
     await waitFor(
       () => {
@@ -311,6 +326,13 @@ describe('AI Assistant Plugin', () => {
 
   it('starts with 1 default provider and supports adding, editing, and deleting providers', async () => {
     expect(DEFAULT_AI_CONFIG.providers).toHaveLength(1)
+
+    await registerPlugin({
+      id: 'ai-assistant',
+      name: 'AI Copilot',
+      version: '1.0.0',
+      ...aiPlugin,
+    })
 
     let helperApp: Parameters<typeof loadAllSkills>[0] = null
     await registerPlugin({
@@ -326,10 +348,10 @@ describe('AI Assistant Plugin', () => {
 
     render(<AiSettingsPane app={helperApp} />)
     // Only 1 provider initially, so delete button is hidden
-    expect(screen.queryByRole('button', { name: '删除服务商' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete provider' })).toBeNull()
 
-    // Click "+ 添加" and add DeepSeek from preset templates
-    fireEvent.click(screen.getByRole('button', { name: /添加/ }))
+    // Click "+ Add" and add DeepSeek from preset templates
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }))
     fireEvent.click(screen.getByRole('button', { name: /DeepSeek/ }))
 
     await waitFor(() => {
@@ -347,7 +369,7 @@ describe('AI Assistant Plugin', () => {
     })
 
     // Delete button is now visible and removes the selected provider
-    const deleteBtn = screen.getByRole('button', { name: '删除服务商' })
+    const deleteBtn = screen.getByRole('button', { name: 'Delete provider' })
     fireEvent.click(deleteBtn)
     await waitFor(() => {
       expect(useAiStore.getState().config.providers).toHaveLength(1)

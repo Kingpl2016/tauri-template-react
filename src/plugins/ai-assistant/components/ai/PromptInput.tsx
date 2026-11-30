@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowUp, AtSign, Brain, Slash, Square, Wrench, X } from 'lucide-react'
+import { usePluginTranslation } from '@app/plugin'
 import {
   Popover,
   PopoverContent,
@@ -55,6 +56,7 @@ export function PromptInput({
   onSend,
   onStop,
 }: PromptInputProps) {
+  const { t } = usePluginTranslation('ai-assistant')
   const [text, setText] = useState('')
   const [skillMenuOpen, setSkillMenuOpen] = useState(false)
   const [selectedSkill, setSelectedSkill] = useState<ParsedSkill | null>(null)
@@ -79,7 +81,7 @@ export function PromptInput({
     const trimmed = text.trim()
     if (!trimmed || isStreaming) return
     const payload = selectedSkill
-      ? `请使用技能「${selectedSkill.name}」：${trimmed}`
+      ? t('input.skillPrefix', { name: selectedSkill.name, text: trimmed })
       : trimmed
     onSend(payload)
     setText('')
@@ -135,7 +137,9 @@ export function PromptInput({
                 <button
                   type="button"
                   onClick={() => setSelectedSkill(null)}
-                  aria-label={`移除技能 ${selectedSkill.name}`}
+                  aria-label={t('input.removeSkill', {
+                    name: selectedSkill.name,
+                  })}
                   className="hover:text-foreground"
                 >
                   <X className="h-2.5 w-2.5" />
@@ -151,7 +155,7 @@ export function PromptInput({
                 <button
                   type="button"
                   onClick={() => onRemoveContext(ctx.id)}
-                  aria-label={`移除 ${ctx.title}`}
+                  aria-label={t('input.removeContext', { title: ctx.title })}
                   className="text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-2.5 w-2.5" />
@@ -167,7 +171,7 @@ export function PromptInput({
           value={text}
           onChange={e => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="输入指令或问题，输入 / 挂载技能，Enter 发送…"
+          placeholder={t('input.placeholder')}
           className="w-full resize-none bg-transparent text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
         />
 
@@ -175,7 +179,7 @@ export function PromptInput({
           <div className="flex min-w-0 items-center gap-1">
             <Select value={activeProviderId} onValueChange={onSelectProvider}>
               <SelectTrigger className="h-6 w-auto max-w-[132px] gap-1 rounded-lg border-border/60 bg-background/80 px-2 text-[10px]">
-                <SelectValue placeholder="选择服务商" />
+                <SelectValue placeholder={t('input.selectProvider')} />
               </SelectTrigger>
               <SelectContent>
                 {enabledProviders.map(p => (
@@ -190,7 +194,7 @@ export function PromptInput({
               <PopoverTrigger asChild>
                 <button
                   type="button"
-                  title="选择 Agent Skill (/)"
+                  title={t('input.selectSkillTitle')}
                   className={cn(
                     'flex h-6 items-center gap-0.5 rounded-lg border px-1.5 text-[10px] transition-colors',
                     selectedSkill
@@ -204,11 +208,11 @@ export function PromptInput({
               </PopoverTrigger>
               <PopoverContent align="start" className="w-64 p-1.5">
                 <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground">
-                  可用 Skills（点击挂载）
+                  {t('input.availableSkills')}
                 </div>
                 {filteredSkills.length === 0 ? (
                   <div className="px-2 py-2 text-[11px] text-muted-foreground">
-                    暂无匹配技能
+                    {t('input.noMatchingSkills')}
                   </div>
                 ) : (
                   <div className="max-h-48 space-y-0.5 overflow-y-auto">
@@ -223,7 +227,7 @@ export function PromptInput({
                           /{skill.name}
                         </span>
                         <span className="line-clamp-1 text-[10px] text-muted-foreground">
-                          {skill.description || '无描述'}
+                          {skill.description || t('input.noDescription')}
                         </span>
                       </button>
                     ))}
@@ -236,7 +240,9 @@ export function PromptInput({
               <button
                 type="button"
                 onClick={() => onAttachContext(availableContext)}
-                title={`附带上下文: ${availableContext.title}`}
+                title={t('input.attachContextTitle', {
+                  title: availableContext.title,
+                })}
                 className="flex h-6 items-center gap-0.5 rounded-lg border border-border/60 bg-background/60 px-1.5 text-[10px] text-muted-foreground transition-colors hover:border-brand/40 hover:text-brand"
               >
                 <AtSign className="h-2.5 w-2.5" />
@@ -249,7 +255,9 @@ export function PromptInput({
             <button
               type="button"
               onClick={onToggleThinking}
-              title={enableThinking ? '深度思考已开启' : '深度思考已关闭'}
+              title={
+                enableThinking ? t('input.thinkingOn') : t('input.thinkingOff')
+              }
               className={cn(
                 'flex h-6 w-6 items-center justify-center rounded-lg border transition-colors',
                 enableThinking
@@ -264,7 +272,9 @@ export function PromptInput({
               <PopoverTrigger asChild>
                 <button
                   type="button"
-                  title={`已启用 MCP (${mcpServers.length})`}
+                  title={t('input.mcpCountTitle', {
+                    count: mcpServers.length,
+                  })}
                   className="flex h-6 items-center gap-0.5 rounded-lg border border-border/60 px-1.5 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <Wrench className="h-2.5 w-2.5" />
@@ -280,11 +290,11 @@ export function PromptInput({
                 className="w-60 p-2 text-xs space-y-1.5"
               >
                 <div className="text-[11px] font-medium text-foreground">
-                  已挂载 MCP 服务 ({mcpServers.length})
+                  {t('input.mcpMountedTitle', { count: mcpServers.length })}
                 </div>
                 {mcpServers.length === 0 ? (
                   <p className="text-[11px] text-muted-foreground">
-                    暂无已启用的 MCP 服务，可在左下角「设置 → AI 助手」添加。
+                    {t('input.mcpEmptyHint')}
                   </p>
                 ) : (
                   <div className="space-y-1">
@@ -309,7 +319,7 @@ export function PromptInput({
             <button
               type="button"
               onClick={onStop}
-              aria-label="停止生成"
+              aria-label={t('input.stop')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-destructive text-white transition-opacity hover:opacity-90"
             >
               <Square className="h-3 w-3 fill-current" />
@@ -319,7 +329,7 @@ export function PromptInput({
               type="button"
               onClick={submit}
               disabled={!text.trim()}
-              aria-label="发送"
+              aria-label={t('input.send')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-2xs transition-opacity disabled:opacity-35"
             >
               <ArrowUp className="h-3.5 w-3.5" />

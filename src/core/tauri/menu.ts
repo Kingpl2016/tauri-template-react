@@ -10,13 +10,12 @@ import {
   Submenu,
   PredefinedMenuItem,
 } from '@tauri-apps/api/menu'
-import { check } from '@tauri-apps/plugin-updater'
 import i18n from '@/core/i18n/config'
 import { useUIStore } from '@/core/store/ui-store'
 import { logger } from '@/core/tauri/logger'
-import { notifications } from '@/core/tauri/notifications'
+import { checkForAppUpdates } from '@/core/tauri/updater'
 
-const APP_NAME = 'Tauri Template'
+const APP_NAME = 'Tauri Studio'
 
 /**
  * Build and set the application menu with translated labels.
@@ -131,27 +130,12 @@ export function setupMenuLanguageListener(): () => void {
 
 function handleAbout(): void {
   logger.info('About menu item clicked')
-  alert(
-    `${APP_NAME}\n\nVersion: ${__APP_VERSION__}\n\nBuilt with Tauri v2 + React + TypeScript`
-  )
+  useUIStore.getState().openPreferences('about')
 }
 
 async function handleCheckForUpdates(): Promise<void> {
   logger.info('Check for Updates menu item clicked')
-  try {
-    const update = await check()
-    if (update) {
-      notifications.info(
-        'Update Available',
-        `Version ${update.version} is available`
-      )
-    } else {
-      notifications.success('Up to Date', 'You are running the latest version')
-    }
-  } catch (error) {
-    logger.error('Update check failed', { error })
-    notifications.error('Update Check Failed', 'Could not check for updates')
-  }
+  await checkForAppUpdates({ silentIfUpToDate: false })
 }
 
 function handleOpenPreferences(): void {

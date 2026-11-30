@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Brain, ChevronDown, ChevronRight } from 'lucide-react'
+import { usePluginTranslation } from '@app/plugin'
 import { cn } from '@/shared/lib/utils'
 
 interface ReasoningProps {
@@ -15,6 +16,7 @@ export function Reasoning({
   hasAnswer,
   durationMs,
 }: ReasoningProps) {
+  const { t } = usePluginTranslation('ai-assistant')
   const [userExpanded, setUserExpanded] = useState<{
     forStreaming: boolean
     expanded: boolean
@@ -30,9 +32,7 @@ export function Reasoning({
   const isOpen = activeOverride ?? autoOpen
 
   const secondsText =
-    durationMs && durationMs > 0
-      ? `${(durationMs / 1000).toFixed(1)}s`
-      : undefined
+    durationMs && durationMs > 0 ? (durationMs / 1000).toFixed(1) : undefined
 
   return (
     <div className="rounded-lg border border-border/70 bg-background/60 text-xs overflow-hidden">
@@ -52,10 +52,10 @@ export function Reasoning({
           />
           <span>
             {autoOpen
-              ? '正在深度思考…'
+              ? t('reasoning.thinking')
               : secondsText
-                ? `已思考 ${secondsText}`
-                : '思考过程'}
+                ? t('reasoning.thoughtFor', { seconds: secondsText })
+                : t('reasoning.title')}
           </span>
         </span>
         {isOpen ? (

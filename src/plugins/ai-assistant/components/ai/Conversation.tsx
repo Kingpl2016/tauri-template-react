@@ -7,27 +7,28 @@ import {
   Terminal,
   Wrench,
 } from 'lucide-react'
+import { usePluginTranslation } from '@app/plugin'
 import { cn } from '@/shared/lib/utils'
 import type { AiContextItem } from '../../types'
 
 const QUICK_ACTIONS = [
   {
     icon: Terminal,
-    title: '检查软件与插件状态',
-    desc: '列出已加载插件、页面与可用命令',
-    prompt: '查看当前软件状态与可用命令',
+    titleKey: 'copilot.quickActions.statusTitle',
+    descKey: 'copilot.quickActions.statusDesc',
+    promptKey: 'copilot.quickActions.statusPrompt',
   },
   {
     icon: Moon,
-    title: '切换界面外观模式',
-    desc: '通过 AI 工具控制深浅色或专注模式',
-    prompt: '切换到深色模式',
+    titleKey: 'copilot.quickActions.themeTitle',
+    descKey: 'copilot.quickActions.themeDesc',
+    promptKey: 'copilot.quickActions.themePrompt',
   },
   {
     icon: Command,
-    title: '微插件开发指引',
-    desc: '查阅架构边界与 AI 服务自发现契约',
-    prompt: '帮我总结微插件架构规范',
+    titleKey: 'copilot.quickActions.archTitle',
+    descKey: 'copilot.quickActions.archDesc',
+    promptKey: 'copilot.quickActions.archPrompt',
   },
 ] as const
 
@@ -50,6 +51,7 @@ export function Conversation({
   onSelectSuggestion,
   children,
 }: ConversationProps) {
+  const { t } = usePluginTranslation('ai-assistant')
   const scrollRef = useRef<HTMLDivElement>(null)
   const [stickToBottom, setStickToBottom] = useState(true)
 
@@ -88,24 +90,24 @@ export function Conversation({
               </div>
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-foreground">
-                  AI 副驾已就绪
+                  {t('copilot.readyTitle')}
                 </div>
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  可控制软件界面与命令、调用 Skills 与 MCP 工具
+                  {t('copilot.readySubtitle')}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5 text-[10px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/70 px-2 py-0.5">
                   <Sparkles className="h-2.5 w-2.5 text-brand" />
-                  {skillsCount} 个技能
+                  {t('copilot.skillsBadge', { count: skillsCount })}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/70 px-2 py-0.5">
                   <Wrench className="h-2.5 w-2.5 text-brand" />
-                  {mcpCount} 个 MCP
+                  {t('copilot.mcpBadge', { count: mcpCount })}
                 </span>
                 {sharedContext && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand-soft/60 px-2 py-0.5 text-brand">
-                    已感知 @{sharedContext.title}
+                    {t('copilot.contextBadge', { title: sharedContext.title })}
                   </span>
                 )}
               </div>
@@ -116,9 +118,9 @@ export function Conversation({
                 const Icon = item.icon
                 return (
                   <button
-                    key={item.title}
+                    key={item.titleKey}
                     type="button"
-                    onClick={() => onSelectSuggestion(item.prompt)}
+                    onClick={() => onSelectSuggestion(t(item.promptKey))}
                     className="group flex w-full items-center gap-2.5 rounded-xl border border-border/70 bg-background/60 p-2.5 text-start transition-all hover:border-brand/40 hover:bg-brand-soft/25"
                   >
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground transition-colors group-hover:bg-brand-soft group-hover:text-brand">
@@ -126,10 +128,10 @@ export function Conversation({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium text-foreground">
-                        {item.title}
+                        {t(item.titleKey)}
                       </span>
                       <span className="block truncate text-[10px] text-muted-foreground">
-                        {item.desc}
+                        {t(item.descKey)}
                       </span>
                     </span>
                   </button>
@@ -146,7 +148,7 @@ export function Conversation({
         <button
           type="button"
           onClick={scrollToBottom}
-          aria-label="回到底部"
+          aria-label={t('copilot.scrollToBottom')}
           className={cn(
             'absolute bottom-2.5 right-3 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-canvas/95 text-muted-foreground shadow-md transition-colors hover:text-foreground'
           )}

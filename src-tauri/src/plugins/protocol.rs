@@ -20,6 +20,8 @@ const BRIDGE_SCRIPT: &str = r#"
   const pending = new Map();
   const eventListeners = new Map();
   const stateListeners = new Map();
+  const languageListeners = new Set();
+  let currentLanguage = document.documentElement.lang || 'en';
 
   function stateBucketKey(key, scope) {
     return (scope === 'shared' ? 'shared:' : 'scoped:') + key;
@@ -34,6 +36,15 @@ const BRIDGE_SCRIPT: &str = r#"
       else root.classList.remove('dark');
       Object.keys(data.vars).forEach(function(k) {
         root.style.setProperty(k, data.vars[k]);
+      });
+      return;
+    }
+    if (data.__bridgeType === 'locale-sync' && data.language) {
+      currentLanguage = data.language;
+      document.documentElement.lang = data.language;
+      if (data.dir) document.documentElement.dir = data.dir;
+      languageListeners.forEach(function(fn) {
+        try { fn(data.language); } catch (_) {}
       });
       return;
     }
@@ -167,6 +178,17 @@ const BRIDGE_SCRIPT: &str = r#"
     commands: {
       execute: function(commandId) {
         return call('commands.execute', [commandId]);
+      }
+    },
+    i18n: {
+      getLanguage: function() {
+        return currentLanguage;
+      },
+      onLanguageChange: function(handler) {
+        languageListeners.add(handler);
+        return function() {
+          languageListeners.delete(handler);
+        };
       }
     }
   };

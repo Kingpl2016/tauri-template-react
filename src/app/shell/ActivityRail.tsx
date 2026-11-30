@@ -1,12 +1,6 @@
-import {
-  LayoutGrid,
-  Puzzle,
-  Command as CommandIcon,
-  Sun,
-  Moon,
-  Settings,
-} from 'lucide-react'
+import { LayoutGrid, Puzzle, Sun, Moon, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { resolvePluginText } from '@/core/i18n'
 import { cn } from '@/shared/lib/utils'
 import { useTheme } from '@/core/hooks/use-theme'
 import { useUIStore, type ActivitySection } from '@/core/store/ui-store'
@@ -22,7 +16,6 @@ interface RailItem {
 const RAIL_ITEMS: readonly RailItem[] = [
   { id: 'workspace', labelKey: 'rail.workspace', icon: LayoutGrid },
   { id: 'plugins', labelKey: 'rail.plugins', icon: Puzzle },
-  { id: 'shortcuts', labelKey: 'rail.shortcuts', icon: CommandIcon },
 ] as const
 
 export function ActivityRail({ className }: { className?: string }) {
@@ -106,14 +99,20 @@ export function ActivityRail({ className }: { className?: string }) {
           const sectionId = `plugin:${item.key}`
           const isActive = leftSidebarVisible && activitySection === sectionId
           const Icon = item.icon
+          const itemLabel = resolvePluginText(
+            t,
+            item.pluginId,
+            item.labelKey,
+            item.label
+          )
 
           return (
             <button
               key={item.key}
               type="button"
               onClick={item.onActivate}
-              title={item.label}
-              aria-label={item.label}
+              title={itemLabel}
+              aria-label={itemLabel}
               aria-pressed={isActive}
               className={cn(
                 'relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
@@ -129,7 +128,7 @@ export function ActivityRail({ className }: { className?: string }) {
                 <Icon className="h-4 w-4" />
               ) : (
                 <span className="text-[11px] font-semibold uppercase">
-                  {item.iconText ?? item.label.slice(0, 2)}
+                  {item.iconText ?? itemLabel.slice(0, 2)}
                 </span>
               )}
               {item.badge !== undefined && (

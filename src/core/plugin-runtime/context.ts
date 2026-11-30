@@ -169,6 +169,7 @@ export function createPluginApp(
         pluginId,
         target,
         title: options.title,
+        titleKey: options.titleKey,
         icon: options.icon,
         component,
         order: options.order ?? 100,
@@ -203,6 +204,7 @@ export function createPluginApp(
       ? registerNamedPage('main-content', {
           id: `${options.id ?? key}:main`,
           title: options.label,
+          titleKey: options.labelKey,
           icon: options.icon,
           view: options.mainView,
           order: options.order,
@@ -213,6 +215,7 @@ export function createPluginApp(
       ? registerNamedPage('right-sidebar', {
           id: `${options.id ?? key}:inspector`,
           title: options.label,
+          titleKey: options.labelKey,
           icon: options.icon,
           view: options.inspectorView,
           order: options.order,
@@ -223,6 +226,7 @@ export function createPluginApp(
       key,
       pluginId,
       label: options.label,
+      labelKey: options.labelKey,
       icon: options.icon,
       iconText: options.iconText,
       badge: options.badge,
@@ -397,9 +401,12 @@ export function createPluginApp(
         assertPluginPermission(pluginId, declared, 'commands:register')
         const cmd: AppCommand = {
           id,
-          labelKey: id,
+          pluginId,
+          labelKey: options?.labelKey ?? id,
           label,
+          descriptionKey: options?.descriptionKey,
           description: options?.description,
+          groupKey: options?.groupKey,
           group: options?.group ?? manifest.name,
           icon: options?.icon,
           shortcut: options?.shortcut,
@@ -583,12 +590,41 @@ export function createPluginApp(
     },
 
     i18n: {
-      add: (lng, resources, ns = 'translation') => {
+      add: (lng, resources, ns = pluginId) => {
         i18n.addResourceBundle(lng, ns, resources, true, true)
         return track(() => {
           if (ns !== 'translation') {
             i18n.removeResourceBundle(lng, ns)
           }
+        })
+      },
+      addResources: (bundles, ns = pluginId) => {
+        const addedLngs: string[] = []
+        for (const [lng, resources] of Object.entries(bundles)) {
+          i18n.addResourceBundle(lng, ns, resources, true, true)
+          addedLngs.push(lng)
+        }
+        return track(() => {
+          if (ns !== 'translation') {
+            for (const lng of addedLngs) {
+              i18n.removeResourceBundle(lng, ns)
+            }
+          }
+        })
+      },
+      t: (key, options) =>
+        String(
+          i18n.t(key, {
+            ns: [pluginId, 'translation'],
+            ...(options ?? {}),
+          })
+        ),
+      getLanguage: () => i18n.language,
+      onLanguageChange: handler => {
+        const listener = (lng: string) => handler(lng)
+        i18n.on('languageChanged', listener)
+        return track(() => {
+          i18n.off('languageChanged', listener)
         })
       },
     },

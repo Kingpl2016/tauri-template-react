@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AlertCircle, Check, Copy, RotateCcw, Sparkles } from 'lucide-react'
+import { usePluginTranslation } from '@app/plugin'
 import { Badge } from '@/components/ui/badge'
 import type {
   AiMessage,
@@ -30,6 +31,7 @@ export function Message({
   onRegenerate,
   onApplyCode,
 }: MessageProps) {
+  const { t } = usePluginTranslation('ai-assistant')
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
@@ -62,7 +64,7 @@ export function Message({
           <button
             type="button"
             onClick={() => void handleCopy()}
-            aria-label="复制问题"
+            aria-label={t('message.copyQuestion')}
             className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
           >
             {copied ? (
@@ -87,7 +89,7 @@ export function Message({
           <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground">
             <Sparkles className="h-2.5 w-2.5" />
           </span>
-          <span className="text-foreground">AI 副驾</span>
+          <span className="text-foreground">{t('message.assistantName')}</span>
           {modelLabel && (
             <span className="truncate rounded bg-muted/70 px-1.5 py-0.5 font-mono text-[9.5px] text-muted-foreground">
               {modelLabel}
@@ -97,7 +99,7 @@ export function Message({
         {isStreaming && (
           <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-brand">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />
-            输出中
+            {t('message.streaming')}
           </span>
         )}
       </div>
@@ -143,7 +145,7 @@ export function Message({
 
       {message.status === 'aborted' && (
         <div className="text-[11px] text-muted-foreground italic">
-          已停止生成
+          {t('message.aborted')}
         </div>
       )}
 
@@ -168,7 +170,7 @@ export function Message({
                 ) : (
                   <Copy className="h-3 w-3" />
                 )}
-                <span>{copied ? '已复制' : '复制'}</span>
+                <span>{copied ? t('message.copied') : t('message.copy')}</span>
               </button>
             )}
             {isLastAssistant && (
@@ -178,7 +180,7 @@ export function Message({
                 className="flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-foreground/8 hover:text-foreground"
               >
                 <RotateCcw className="h-3 w-3" />
-                <span>重新生成</span>
+                <span>{t('message.regenerate')}</span>
               </button>
             )}
           </div>

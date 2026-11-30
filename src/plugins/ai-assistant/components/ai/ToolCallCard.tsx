@@ -8,15 +8,16 @@ import {
   Wrench,
   XCircle,
 } from 'lucide-react'
+import { usePluginTranslation } from '@app/plugin'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/shared/lib/utils'
 import type { AiToolCallRecord } from '../../types'
 
-const SOURCE_LABEL: Record<AiToolCallRecord['source'], string> = {
-  app: '软件控制',
-  skill: '技能',
-  service: '插件服务',
-  mcp: 'MCP',
+const SOURCE_LABEL_KEY: Record<AiToolCallRecord['source'], string> = {
+  app: 'tools.sources.app',
+  skill: 'tools.sources.skill',
+  service: 'tools.sources.service',
+  mcp: 'tools.sources.mcp',
 }
 
 function formatJson(value: unknown): string {
@@ -29,6 +30,7 @@ function formatJson(value: unknown): string {
 }
 
 export function ToolCallCard({ record }: { record: AiToolCallRecord }) {
+  const { t } = usePluginTranslation('ai-assistant')
   const [expanded, setExpanded] = useState(false)
 
   const statusIcon = (() => {
@@ -66,7 +68,7 @@ export function ToolCallCard({ record }: { record: AiToolCallRecord }) {
         <span className="flex shrink-0 items-center gap-1.5">
           <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
             <Wrench className="mr-0.5 h-2.5 w-2.5" />
-            {SOURCE_LABEL[record.source]}
+            {t(SOURCE_LABEL_KEY[record.source])}
           </Badge>
           {expanded ? (
             <ChevronDown className="h-3 w-3 text-muted-foreground" />
@@ -84,7 +86,7 @@ export function ToolCallCard({ record }: { record: AiToolCallRecord }) {
           {record.input !== undefined && (
             <div>
               <div className="mb-0.5 text-[10px] font-medium text-muted-foreground">
-                输入参数
+                {t('tools.input')}
               </div>
               <pre className="max-h-32 overflow-auto rounded bg-background/80 p-1.5 font-mono text-[10px]">
                 {formatJson(record.input)}
@@ -94,7 +96,7 @@ export function ToolCallCard({ record }: { record: AiToolCallRecord }) {
           {record.output !== undefined && (
             <div>
               <div className="mb-0.5 text-[10px] font-medium text-muted-foreground">
-                执行结果
+                {t('tools.output')}
               </div>
               <pre className="max-h-40 overflow-auto rounded bg-background/80 p-1.5 font-mono text-[10px]">
                 {formatJson(record.output)}

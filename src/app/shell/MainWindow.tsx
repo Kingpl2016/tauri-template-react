@@ -15,6 +15,7 @@ import { CommandPalette } from '@/core/command-palette/CommandPalette'
 import { PreferencesDialog } from '@/core/preferences/PreferencesDialog'
 import { Toaster } from 'sonner'
 import { useTheme } from '@/core/hooks/use-theme'
+import { usePreferences } from '@/core/services/preferences'
 import { useUIStore } from '@/core/store/ui-store'
 import { useMainWindowEventListeners } from '@/core/hooks/useMainWindowEventListeners'
 import { PluginSlot, usePluginStore } from '@/core/plugin-runtime'
@@ -38,9 +39,10 @@ const MAIN_CONTENT_DEFAULT =
   100 - LAYOUT.leftSidebar.default - LAYOUT.rightSidebar.default
 
 export function MainWindow() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { theme } = useTheme()
   const platform = usePlatform()
+  const { data: preferences } = usePreferences()
   const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
@@ -51,9 +53,15 @@ export function MainWindow() {
   const showLeftSidebar = leftSidebarVisible && !focusMode
   const showRightSidebar = rightSidebarVisible && !focusMode
   const isFloating = canvasStyle === 'floating' && !focusMode
+  const restoreLayout = preferences?.restoreLayout ?? true
 
   // Set up global event listeners (keyboard shortcuts, etc.)
   useMainWindowEventListeners()
+
+  const handleToggleStatusLanguage = () => {
+    const nextLng = i18n.language.startsWith('zh') ? 'en' : 'zh'
+    void i18n.changeLanguage(nextLng)
+  }
 
   const handleResetLayout = () => {
     panelGroupRef.current?.setLayout([
@@ -73,7 +81,7 @@ export function MainWindow() {
         <ResizablePanelGroup
           ref={panelGroupRef}
           direction="horizontal"
-          autoSaveId="main-window-layout"
+          autoSaveId={restoreLayout ? 'main-window-layout' : undefined}
         >
           <ResizablePanel
             defaultSize={LAYOUT.leftSidebar.default}
@@ -130,6 +138,15 @@ export function MainWindow() {
           </div>
           <div className="flex items-center gap-2.5">
             <PluginSlot name="statusbar-right" />
+            <button
+              type="button"
+              onClick={handleToggleStatusLanguage}
+              title={t('statusbar.switchLanguage')}
+              aria-label={t('statusbar.switchLanguage')}
+              className="rounded px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
+            >
+              {i18n.language.startsWith('zh') ? '中文' : 'EN'}
+            </button>
             <span className="hidden text-muted-foreground/80 sm:inline">
               {formatShortcut(platform, 'K')} {t('statusbar.commandsHint')} ·{' '}
               {formatShortcut(platform, '\\')} {t('statusbar.focusHint')}

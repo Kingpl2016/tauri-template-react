@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { PluginPermission } from '@/core/plugin-api'
+import { isRTL } from '@/core/i18n'
 import { useTheme } from '@/core/hooks/use-theme'
 import {
   buildPluginAssetUrl,
@@ -69,12 +71,13 @@ export function SandboxedIframeView({
 }: SandboxedIframeViewProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const instanceId = useId()
+  const { i18n } = useTranslation()
   const { theme } = useTheme()
   const resolvedTheme = resolveThemeName(theme)
 
   const src = `${buildPluginAssetUrl(pluginId, entry)}?__instance=${encodeURIComponent(instanceId)}`
 
-  const syncThemeToIframe = () => {
+  const syncThemeAndLocaleToIframe = () => {
     const targetWindow = iframeRef.current?.contentWindow
     if (!targetWindow) return
     targetWindow.postMessage(
@@ -85,10 +88,18 @@ export function SandboxedIframeView({
       },
       '*'
     )
+    targetWindow.postMessage(
+      {
+        __bridgeType: 'locale-sync',
+        language: i18n.language,
+        dir: isRTL(i18n.language) ? 'rtl' : 'ltr',
+      },
+      '*'
+    )
   }
 
   useEffect(() => {
-    syncThemeToIframe()
+    syncThemeAndLocaleToIframe()
   })
 
   useEffect(() => {
@@ -122,7 +133,7 @@ export function SandboxedIframeView({
       title={`Plugin: ${pluginId}`}
       src={src}
       sandbox="allow-scripts allow-forms"
-      onLoad={syncThemeToIframe}
+      onLoad={syncThemeAndLocaleToIframe}
       className="h-full w-full border-0 bg-transparent"
     />
   )

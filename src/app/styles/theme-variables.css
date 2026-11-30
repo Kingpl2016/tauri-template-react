@@ -138,3 +138,68 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+
+/* Accent color presets */
+:root[data-accent='emerald'] {
+  --brand: oklch(0.545 0.165 156);
+  --brand-soft: color-mix(in oklch, var(--brand) 12%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 50%, transparent);
+}
+.dark[data-accent='emerald'] {
+  --brand: oklch(0.685 0.155 156);
+  --brand-soft: color-mix(in oklch, var(--brand) 18%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 55%, transparent);
+}
+
+:root[data-accent='violet'] {
+  --brand: oklch(0.545 0.215 294);
+  --brand-soft: color-mix(in oklch, var(--brand) 12%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 50%, transparent);
+}
+.dark[data-accent='violet'] {
+  --brand: oklch(0.685 0.185 294);
+  --brand-soft: color-mix(in oklch, var(--brand) 18%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 55%, transparent);
+}
+
+:root[data-accent='amber'] {
+  --brand: oklch(0.625 0.175 68);
+  --brand-soft: color-mix(in oklch, var(--brand) 13%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 50%, transparent);
+}
+.dark[data-accent='amber'] {
+  --brand: oklch(0.745 0.165 72);
+  --brand-soft: color-mix(in oklch, var(--brand) 18%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 55%, transparent);
+}
+
+:root[data-accent='rose'] {
+  --brand: oklch(0.575 0.21 14);
+  --brand-soft: color-mix(in oklch, var(--brand) 12%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 50%, transparent);
+}
+.dark[data-accent='rose'] {
+  --brand: oklch(0.685 0.185 14);
+  --brand-soft: color-mix(in oklch, var(--brand) 18%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 55%, transparent);
+}
+
+:root[data-accent='slate'] {
+  --brand: oklch(0.415 0.024 256);
+  --brand-soft: color-mix(in oklch, var(--brand) 12%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 45%, transparent);
+}
+.dark[data-accent='slate'] {
+  --brand: oklch(0.735 0.018 256);
+  --brand-soft: color-mix(in oklch, var(--brand) 18%, transparent);
+  --ring: color-mix(in oklch, var(--brand) 50%, transparent);
+}
+
+/* UI density scaling */
+:root[data-density='compact'] {
+  font-size: 14.5px;
+}
+
+:root[data-density='comfortable'] {
+  font-size: 17px;
+}

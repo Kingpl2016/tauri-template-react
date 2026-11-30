@@ -2,6 +2,8 @@ import type { LucideIcon } from 'lucide-react'
 
 export interface AppCommand {
   id: string
+  /** Optional owning plugin ID used to resolve plugin-namespaced i18n keys */
+  pluginId?: string
   /** Translation key for the command label (e.g., 'commands.showLeftSidebar.label') */
   labelKey: string
   /** Optional plain-text label (used by external plugins without i18n keys) */
@@ -12,6 +14,8 @@ export interface AppCommand {
   description?: string
   icon?: LucideIcon
   group?: string
+  /** Optional translation key for the command group */
+  groupKey?: string
   keywords?: string[]
   execute: (context: CommandContext) => void | Promise<void>
   isAvailable?: (context: CommandContext) => boolean

@@ -241,9 +241,11 @@ export async function refreshExternalPlugins(): Promise<void> {
         id,
         name: meta.manifest.name,
         version: meta.manifest.version,
+        nameI18n: meta.manifest.nameI18n ?? undefined,
         entry: meta.entry,
         slot: (meta.manifest.slot as SlotName | null) ?? undefined,
         description: meta.manifest.description ?? undefined,
+        descriptionI18n: meta.manifest.descriptionI18n ?? undefined,
         author: meta.manifest.author ?? undefined,
         runtime,
         permissions:

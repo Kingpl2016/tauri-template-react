@@ -1,8 +1,16 @@
 {
   "id": "ai-assistant",
-  "name": "AI Assistant",
+  "name": "AI Copilot",
+  "nameI18n": {
+    "en": "AI Copilot",
+    "zh": "AI 助手"
+  },
   "version": "1.0.0",
   "description": "Right-sidebar AI Copilot with Vercel AI SDK, App Control, Agent Skills, and MCP support.",
+  "descriptionI18n": {
+    "en": "Right-sidebar AI Copilot with Vercel AI SDK, App Control, Agent Skills, and MCP support.",
+    "zh": "集成 Vercel AI SDK、软件控制、Agent Skills 与 MCP 工具调用的右侧栏 AI 副驾。"
+  },
   "permissions": [
     "storage:local",
     "commands:register",

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { locale } from '@tauri-apps/plugin-os'
-import { Layers, Maximize2, Monitor, Moon, Sun } from 'lucide-react'
+import { Check, Layers, Maximize2, Monitor, Moon, Sun } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Select,
@@ -9,31 +9,73 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/shared/lib/utils'
 import { useTheme } from '@/core/hooks/use-theme'
-import { useUIStore, type CanvasStyle } from '@/core/store/ui-store'
+import {
+  useUIStore,
+  type AccentColor,
+  type CanvasStyle,
+  type UIDensity,
+} from '@/core/store/ui-store'
 import { SettingsRow, SettingsSection } from '../shared/SettingsComponents'
-import { usePreferences, useSavePreferences } from '@/core/services/preferences'
-import { availableLanguages } from '@/core/i18n'
+import {
+  DEFAULT_PREFERENCES,
+  usePreferences,
+  useSavePreferences,
+} from '@/core/services/preferences'
+import { availableLanguages, languageDisplayNames } from '@/core/i18n'
 import { logger } from '@/core/tauri/logger'
 
-const languageNames: Record<string, string> = {
-  en: 'English',
-  zh: '简体中文',
-}
+const ACCENT_PRESETS: readonly {
+  value: AccentColor
+  swatchClass: string
+}[] = [
+  { value: 'indigo', swatchClass: 'bg-indigo-500' },
+  { value: 'emerald', swatchClass: 'bg-emerald-500' },
+  { value: 'violet', swatchClass: 'bg-violet-500' },
+  { value: 'amber', swatchClass: 'bg-amber-500' },
+  { value: 'rose', swatchClass: 'bg-rose-500' },
+  { value: 'slate', swatchClass: 'bg-slate-500' },
+] as const
 
 export function AppearancePane() {
   const { t, i18n } = useTranslation()
   const { theme, setTheme } = useTheme()
   const canvasStyle = useUIStore(state => state.canvasStyle)
+  const accentColor = useUIStore(state => state.accentColor)
+  const uiDensity = useUIStore(state => state.uiDensity)
+  const squareCornersPreference = useUIStore(
+    state => state.squareCornersPreference
+  )
   const { data: preferences } = usePreferences()
   const savePreferences = useSavePreferences()
 
+  const current = { ...DEFAULT_PREFERENCES, ...preferences }
+
   const handleThemeChange = (value: 'light' | 'dark' | 'system') => {
     setTheme(value)
-    if (preferences) {
-      savePreferences.mutate({ ...preferences, theme: value })
-    }
+    savePreferences.mutate({ ...current, theme: value })
+  }
+
+  const handleAccentChange = (value: AccentColor) => {
+    useUIStore.getState().setAccentColor(value)
+    savePreferences.mutate({ ...current, accentColor: value })
+  }
+
+  const handleCanvasStyleChange = (value: CanvasStyle) => {
+    useUIStore.getState().setCanvasStyle(value)
+    savePreferences.mutate({ ...current, canvasStyle: value })
+  }
+
+  const handleDensityChange = (value: UIDensity) => {
+    useUIStore.getState().setUiDensity(value)
+    savePreferences.mutate({ ...current, uiDensity: value })
+  }
+
+  const handleSquareCornersChange = (enabled: boolean) => {
+    useUIStore.getState().setSquareCornersPreference(enabled)
+    savePreferences.mutate({ ...current, squareCorners: enabled })
   }
 
   const handleLanguageChange = async (value: string) => {
@@ -56,9 +98,7 @@ export function AppearancePane() {
       return
     }
 
-    if (preferences) {
-      savePreferences.mutate({ ...preferences, language })
-    }
+    savePreferences.mutate({ ...current, language })
   }
 
   const currentLanguageValue = preferences?.language ?? 'system'
@@ -102,6 +142,15 @@ export function AppearancePane() {
     },
   ]
 
+  const densityOptions: { value: UIDensity; label: string }[] = [
+    { value: 'compact', label: t('preferences.appearance.density.compact') },
+    { value: 'default', label: t('preferences.appearance.density.default') },
+    {
+      value: 'comfortable',
+      label: t('preferences.appearance.density.comfortable'),
+    },
+  ]
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <SettingsSection title={t('preferences.appearance.theme')}>
@@ -141,43 +190,40 @@ export function AppearancePane() {
         </SettingsRow>
 
         <SettingsRow
-          label={t('preferences.appearance.canvasStyle')}
-          description={t('preferences.appearance.canvasStyleDescription')}
+          label={t('preferences.appearance.accentColor')}
+          description={t('preferences.appearance.accentColorDescription')}
         >
           <div
             role="radiogroup"
-            aria-label={t('preferences.appearance.canvasStyle')}
-            className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5"
+            aria-label={t('preferences.appearance.accentColor')}
+            className="flex items-center gap-2"
           >
-            {canvasOptions.map(opt => {
-              const Icon = opt.icon
-              const active = canvasStyle === opt.value
+            {ACCENT_PRESETS.map(preset => {
+              const active = accentColor === preset.value
+              const label = t(`preferences.appearance.accent.${preset.value}`)
               return (
                 <button
-                  key={opt.value}
+                  key={preset.value}
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  onClick={() =>
-                    useUIStore.getState().setCanvasStyle(opt.value)
-                  }
+                  aria-label={label}
+                  title={label}
+                  onClick={() => handleAccentChange(preset.value)}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-all',
-                    active
-                      ? 'bg-canvas font-medium text-brand shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
+                    'flex h-6 w-6 items-center justify-center rounded-full transition-transform hover:scale-110',
+                    preset.swatchClass,
+                    active &&
+                      'ring-2 ring-foreground/80 ring-offset-2 ring-offset-canvas'
                   )}
                 >
-                  <Icon className="h-3 w-3" />
-                  <span>{opt.label}</span>
+                  {active && <Check className="h-3.5 w-3.5 text-white" />}
                 </button>
               )
             })}
           </div>
         </SettingsRow>
-      </SettingsSection>
 
-      <SettingsSection title={t('preferences.appearance.language')}>
         <SettingsRow
           label={t('preferences.appearance.language')}
           description={t('preferences.appearance.languageDescription')}
@@ -196,11 +242,90 @@ export function AppearancePane() {
               </SelectItem>
               {availableLanguages.map(lang => (
                 <SelectItem key={lang} value={lang}>
-                  {languageNames[lang] ?? lang}
+                  {languageDisplayNames[lang] ?? lang}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title={t('preferences.appearance.layout')}>
+        <SettingsRow
+          label={t('preferences.appearance.canvasStyle')}
+          description={t('preferences.appearance.canvasStyleDescription')}
+        >
+          <div
+            role="radiogroup"
+            aria-label={t('preferences.appearance.canvasStyle')}
+            className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5"
+          >
+            {canvasOptions.map(opt => {
+              const Icon = opt.icon
+              const active = canvasStyle === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => handleCanvasStyleChange(opt.value)}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-all',
+                    active
+                      ? 'bg-canvas font-medium text-brand shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Icon className="h-3 w-3" />
+                  <span>{opt.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </SettingsRow>
+
+        <SettingsRow
+          label={t('preferences.appearance.density')}
+          description={t('preferences.appearance.densityDescription')}
+        >
+          <div
+            role="radiogroup"
+            aria-label={t('preferences.appearance.density')}
+            className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5"
+          >
+            {densityOptions.map(opt => {
+              const active = uiDensity === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => handleDensityChange(opt.value)}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-xs transition-all',
+                    active
+                      ? 'bg-canvas font-medium text-brand shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              )
+            })}
+          </div>
+        </SettingsRow>
+
+        <SettingsRow
+          label={t('preferences.appearance.squareCorners')}
+          description={t('preferences.appearance.squareCornersDescription')}
+        >
+          <Switch
+            checked={squareCornersPreference}
+            disabled={savePreferences.isPending}
+            onCheckedChange={handleSquareCornersChange}
+          />
         </SettingsRow>
       </SettingsSection>
     </div>

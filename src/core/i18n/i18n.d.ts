@@ -6,6 +6,7 @@ declare module 'react-i18next' {
     defaultNS: 'translation'
     resources: {
       translation: typeof en
+      [ns: string]: Record<string, unknown>
     }
   }
 }

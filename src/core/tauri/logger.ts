@@ -5,7 +5,15 @@
  * In production: can optionally send to Tauri backend for system logging
  */
 
-type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error'
+export type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error'
+
+const LEVEL_PRIORITY: Record<LogLevel, number> = {
+  trace: 0,
+  debug: 1,
+  info: 2,
+  warn: 3,
+  error: 4,
+}
 
 interface LogEntry {
   level: LogLevel
@@ -16,6 +24,15 @@ interface LogEntry {
 
 class Logger {
   private isDevelopment = import.meta.env.DEV
+  private minLevel: LogLevel = import.meta.env.DEV ? 'debug' : 'info'
+
+  setLevel(level: LogLevel): void {
+    this.minLevel = level
+  }
+
+  getLevel(): LogLevel {
+    return this.minLevel
+  }
 
   /**
    * Log a trace message (most verbose)
@@ -64,8 +81,11 @@ class Logger {
       context,
     }
 
-    // Always log to console in development
-    if (this.isDevelopment) {
+    // Always log to console in development or when severity meets minLevel
+    if (
+      this.isDevelopment ||
+      LEVEL_PRIORITY[level] >= LEVEL_PRIORITY[this.minLevel]
+    ) {
       this.logToConsole(entry)
     }
 

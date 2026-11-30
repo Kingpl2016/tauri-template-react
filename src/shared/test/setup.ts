@@ -31,9 +31,19 @@ vi.mock('@tauri-apps/plugin-updater', () => ({
 vi.mock('@/core/tauri/tauri-bindings', () => ({
   commands: {
     greet: vi.fn().mockResolvedValue('Hello, test!'),
-    loadPreferences: vi
-      .fn()
-      .mockResolvedValue({ theme: 'system', language: null }),
+    loadPreferences: vi.fn().mockResolvedValue({
+      theme: 'system',
+      language: null,
+      canvasStyle: 'floating',
+      accentColor: 'indigo',
+      uiDensity: 'default',
+      squareCorners: false,
+      restoreLayout: true,
+      autoCheckUpdates: true,
+      notificationsEnabled: true,
+      developerMode: false,
+      logLevel: 'info',
+    }),
     savePreferences: vi.fn().mockResolvedValue(null),
     sendNativeNotification: vi.fn().mockResolvedValue(null),
     saveEmergencyData: vi.fn().mockResolvedValue(null),

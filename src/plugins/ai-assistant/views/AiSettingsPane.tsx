@@ -15,7 +15,7 @@ import {
   Wrench,
   XCircle,
 } from 'lucide-react'
-import type { PluginApp } from '@app/plugin'
+import { usePluginTranslation, type PluginApp } from '@app/plugin'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -58,6 +58,7 @@ function getEndpointPreview(provider: AiProviderConfig): string {
 }
 
 export function AiSettingsPane({ app }: { app: PluginApp }) {
+  const { t } = usePluginTranslation('ai-assistant')
   const [tab, setTab] = useState<SettingsTab>('providers')
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(
     null
@@ -134,7 +135,9 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
         ...prev,
         [provider.id]: {
           ok: true,
-          message: `已同步 ${res.models.length} 个可用模型`,
+          message: t('settings.providers.syncedCount', {
+            count: res.models.length,
+          }),
         },
       }))
     } else {
@@ -142,7 +145,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
         ...prev,
         [provider.id]: {
           ok: false,
-          message: res.error ?? '未拉取到可用模型',
+          message: res.error ?? t('settings.providers.syncEmpty'),
         },
       }))
     }
@@ -156,7 +159,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
       .replace(/[^a-z0-9_-]+/g, '-')
       .replace(/^-+|-+$/g, '')
     if (!cleanDir || !skillBody.trim()) {
-      app.toast('请填写技能英文标识（a-z0-9_-）和指令正文', 'error')
+      app.toast(t('settings.skills.validationError'), 'error')
       return
     }
     const md = serializeSkillMarkdown(cleanDir, skillDesc, skillBody)
@@ -166,10 +169,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
     setSkillDesc('')
     setSkillBody('')
     setShowNewSkill(false)
-    app.toast(
-      `技能 ${cleanDir} 已保存到 skills/${cleanDir}/SKILL.md`,
-      'success'
-    )
+    app.toast(t('settings.skills.savedToast', { name: cleanDir }), 'success')
   }
 
   const handleImportSkillFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -186,13 +186,13 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
     await app.skills.save(dirName, raw)
     await useAiStore.getState().refreshSkills()
     e.target.value = ''
-    app.toast(`已导入技能至 skills/${dirName}/SKILL.md`, 'success')
+    app.toast(t('settings.skills.importedToast', { name: dirName }), 'success')
   }
 
   const handleDeleteSkill = async (dirName: string) => {
     await app.skills.remove(dirName)
     await useAiStore.getState().refreshSkills()
-    app.toast(`已删除技能 ${dirName}`, 'info')
+    app.toast(t('settings.skills.deletedToast', { name: dirName }), 'info')
   }
 
   const handleToggleSkill = (dirName: string, nextEnabled: boolean) => {
@@ -206,7 +206,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
 
   const handleAddMcp = () => {
     if (!newMcpName.trim() || !newMcpUrl.trim()) {
-      app.toast('请填写 MCP 名称与端点 URL', 'error')
+      app.toast(t('settings.mcp.validationError'), 'error')
       return
     }
     const headers: Record<string, string> = {}
@@ -241,18 +241,34 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
       [server.id]: {
         ok: res.ok,
         message: res.ok
-          ? `连接成功（${res.tools.length} 个工具）: ${res.tools.map(t => t.name).join(', ') || '无'}`
-          : (res.error ?? '连接失败'),
+          ? t('settings.mcp.connected', {
+              count: res.tools.length,
+              tools:
+                res.tools.map(tool => tool.name).join(', ') ||
+                t('settings.mcp.noTools'),
+            })
+          : (res.error ?? t('settings.mcp.failed')),
       },
     }))
     setTestingId(null)
   }
 
   const tabs: { id: SettingsTab; label: string }[] = [
-    { id: 'providers', label: `模型服务 (${config.providers.length})` },
-    { id: 'skills', label: `Skills (${skills.filter(s => s.enabled).length})` },
-    { id: 'mcp', label: `MCP (${config.mcpServers.length})` },
-    { id: 'safety', label: '控制与安全' },
+    {
+      id: 'providers',
+      label: t('settings.tabs.providers', { count: config.providers.length }),
+    },
+    {
+      id: 'skills',
+      label: t('settings.tabs.skills', {
+        count: skills.filter(s => s.enabled).length,
+      }),
+    },
+    {
+      id: 'mcp',
+      label: t('settings.tabs.mcp', { count: config.mcpServers.length }),
+    },
+    { id: 'safety', label: t('settings.tabs.safety') },
   ]
 
   const isProviderReady = (p: AiProviderConfig) =>
@@ -302,7 +318,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
           <div className="space-y-2 md:col-span-4">
             <div className="flex items-center justify-between px-1">
               <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                已添加服务商
+                {t('settings.providers.addedList')}
               </span>
               <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
                 <PopoverTrigger asChild>
@@ -313,7 +329,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                     className="h-6 gap-1 px-2 text-[11px]"
                   >
                     <Plus className="h-3 w-3" />
-                    添加
+                    {t('settings.providers.add')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
@@ -321,7 +337,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                   className="w-64 p-1.5 space-y-0.5"
                 >
                   <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground">
-                    选择服务商模板快速添加
+                    {t('settings.providers.presetTitle')}
                   </div>
                   {PROVIDER_PRESET_TEMPLATES.map(tpl => (
                     <button
@@ -388,7 +404,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
 
                     {isActive ? (
                       <Badge className="h-4 shrink-0 bg-brand px-1.5 text-[10px] text-brand-foreground">
-                        默认
+                        {t('settings.providers.defaultBadge')}
                       </Badge>
                     ) : (
                       <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
@@ -408,7 +424,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                   onChange={e =>
                     patchProvider(currentProvider.id, { name: e.target.value })
                   }
-                  aria-label="服务商名称"
+                  aria-label={t('settings.providers.nameAria')}
                   className="h-7 w-full max-w-[220px] border-transparent bg-transparent px-1.5 text-sm font-semibold hover:border-border/60 focus-visible:border-border focus-visible:bg-canvas"
                 />
                 {currentProvider.subtitle && (
@@ -431,7 +447,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                       }))
                     }
                   >
-                    设为当前默认
+                    {t('settings.providers.setDefault')}
                   </Button>
                 )}
                 <Switch
@@ -446,8 +462,8 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                     size="icon"
                     variant="ghost"
                     className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                    title="删除服务商"
-                    aria-label="删除服务商"
+                    title={t('settings.providers.delete')}
+                    aria-label={t('settings.providers.delete')}
                     onClick={() =>
                       void handleDeleteProvider(currentProvider.id)
                     }
@@ -462,12 +478,10 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
               <div className="rounded-xl border border-brand/25 bg-brand-soft/30 p-3.5 text-xs leading-relaxed text-foreground/90 space-y-1.5">
                 <div className="flex items-center gap-1.5 font-medium text-brand">
                   <Sparkles className="h-3.5 w-3.5" />
-                  免密钥交互演示引擎
+                  {t('settings.providers.mockTitle')}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  无需 API Key
-                  即可体验流式回复、思维链折叠与软件控制工具；点击左侧「添加」可随时接入
-                  DeepSeek、OpenAI、Claude、Gemini 或本地 Ollama。
+                  {t('settings.providers.mockDesc')}
                 </p>
               </div>
             ) : (
@@ -484,13 +498,17 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                             apiKey: e.target.value,
                           })
                         }
-                        placeholder="粘贴 API Key（本地 Ollama 可留空）…"
+                        placeholder={t('settings.providers.apiKeyPlaceholder')}
                         className="h-8 pr-8 font-mono text-xs"
                       />
                       <button
                         type="button"
                         onClick={() => setShowApiKey(prev => !prev)}
-                        aria-label={showApiKey ? '隐藏密钥' : '显示密钥'}
+                        aria-label={
+                          showApiKey
+                            ? t('settings.providers.hideKey')
+                            : t('settings.providers.showKey')
+                        }
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       >
                         {showApiKey ? (
@@ -509,8 +527,8 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                       onClick={() => void handleTestProvider(currentProvider)}
                     >
                       {testingId === currentProvider.id
-                        ? '检查中…'
-                        : '测试连接'}
+                        ? t('settings.providers.checking')
+                        : t('settings.providers.testConnection')}
                     </Button>
                   </div>
                 </div>
@@ -518,7 +536,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-medium">
-                      接口地址 (Base URL)
+                      {t('settings.providers.baseUrl')}
                     </Label>
                     <span className="font-mono text-[10px] text-muted-foreground">
                       {currentProvider.protocol}
@@ -531,17 +549,21 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                         baseUrl: e.target.value,
                       })
                     }
-                    placeholder="留空则使用官方默认地址"
+                    placeholder={t('settings.providers.baseUrlPlaceholder')}
                     className="h-8 font-mono text-xs"
                   />
                   <div className="truncate font-mono text-[10px] text-muted-foreground/80">
-                    请求预览：{getEndpointPreview(currentProvider)}
+                    {t('settings.providers.endpointPreview', {
+                      url: getEndpointPreview(currentProvider),
+                    })}
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">模型</Label>
+                    <Label className="text-xs font-medium">
+                      {t('settings.providers.model')}
+                    </Label>
                     {currentProvider.protocol === 'openai-compatible' && (
                       <button
                         type="button"
@@ -556,7 +578,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                               'animate-spin'
                           )}
                         />
-                        拉取模型列表
+                        {t('settings.providers.syncModels')}
                       </button>
                     )}
                   </div>
@@ -595,7 +617,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                         model: e.target.value,
                       })
                     }
-                    placeholder="输入模型 ID（如 deepseek-chat）"
+                    placeholder={t('settings.providers.modelPlaceholder')}
                     className="h-8 font-mono text-xs"
                   />
                 </div>
@@ -630,7 +652,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] text-muted-foreground">
-              目录：
+              {t('settings.skills.dirPrefix')}
               <code className="font-mono">skills/&lt;name&gt;/SKILL.md</code>
             </span>
             <div className="flex items-center gap-1.5">
@@ -641,11 +663,11 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                 onClick={() => setShowNewSkill(prev => !prev)}
               >
                 <Plus className="h-3.5 w-3.5" />
-                新建技能
+                {t('settings.skills.newSkill')}
               </Button>
               <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-input bg-background px-2.5 text-xs font-medium hover:bg-accent">
                 <Upload className="h-3.5 w-3.5" />
-                <span>导入 .md</span>
+                <span>{t('settings.skills.importMd')}</span>
                 <input
                   type="file"
                   accept=".md,.markdown"
@@ -661,14 +683,14 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                 onClick={() => void app.skills.openDir()}
               >
                 <FolderOpen className="h-3.5 w-3.5" />
-                打开目录
+                {t('settings.skills.openDir')}
               </Button>
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
                 className="h-7 w-7"
-                title="刷新技能"
+                title={t('settings.skills.refresh')}
                 onClick={() => void useAiStore.getState().refreshSkills()}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -680,27 +702,27 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
             <div className="rounded-xl border border-brand/30 bg-brand-soft/15 p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-foreground">
-                  创建新的 SKILL.md
+                  {t('settings.skills.createTitle')}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowNewSkill(false)}
                   className="text-[11px] text-muted-foreground hover:text-foreground"
                 >
-                  收起
+                  {t('settings.skills.collapse')}
                 </button>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Input
                   value={skillName}
                   onChange={e => setSkillName(e.target.value)}
-                  placeholder="英文标识 (如 release-notes)"
+                  placeholder={t('settings.skills.idPlaceholder')}
                   className="h-8 font-mono text-xs"
                 />
                 <Input
                   value={skillDesc}
                   onChange={e => setSkillDesc(e.target.value)}
-                  placeholder="何时触发该技能的简短描述"
+                  placeholder={t('settings.skills.descPlaceholder')}
                   className="h-8 text-xs"
                 />
               </div>
@@ -708,7 +730,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                 rows={4}
                 value={skillBody}
                 onChange={e => setSkillBody(e.target.value)}
-                placeholder="# 指令正文（Markdown）"
+                placeholder={t('settings.skills.bodyPlaceholder')}
                 className="font-mono text-xs"
               />
               <div className="flex justify-end">
@@ -718,7 +740,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                   className="h-7 text-xs"
                   onClick={() => void handleSaveSkill()}
                 >
-                  保存技能
+                  {t('settings.skills.save')}
                 </Button>
               </div>
             </div>
@@ -741,7 +763,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                     </Badge>
                   </div>
                   <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    {skill.description || '无描述'}
+                    {skill.description || t('settings.skills.noDesc')}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
@@ -749,7 +771,9 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                     <button
                       type="button"
                       onClick={() => void handleDeleteSkill(skill.dirName)}
-                      aria-label={`删除技能 ${skill.name}`}
+                      aria-label={t('settings.skills.deleteAria', {
+                        name: skill.name,
+                      })}
                       className="text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -773,8 +797,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] text-muted-foreground">
-              支持 Streamable HTTP 与 SSE；本地 CLI 服务可通过 supergateway
-              代理接入
+              {t('settings.mcp.hint')}
             </span>
             <Button
               type="button"
@@ -783,7 +806,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
               onClick={() => setShowNewMcp(prev => !prev)}
             >
               <Plus className="h-3.5 w-3.5" />
-              添加 MCP
+              {t('settings.mcp.addMcp')}
             </Button>
           </div>
 
@@ -793,7 +816,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                 <Input
                   value={newMcpName}
                   onChange={e => setNewMcpName(e.target.value)}
-                  placeholder="名称 (如 github)"
+                  placeholder={t('settings.mcp.namePlaceholder')}
                   className="h-8 text-xs"
                 />
                 <Select
@@ -812,7 +835,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                   type="password"
                   value={newMcpAuth}
                   onChange={e => setNewMcpAuth(e.target.value)}
-                  placeholder="Bearer Token (可选)"
+                  placeholder={t('settings.mcp.authPlaceholder')}
                   className="h-8 font-mono text-xs"
                 />
               </div>
@@ -829,7 +852,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                   className="h-8 text-xs"
                   onClick={handleAddMcp}
                 >
-                  保存
+                  {t('settings.mcp.save')}
                 </Button>
               </div>
             </div>
@@ -837,7 +860,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
 
           {config.mcpServers.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border/80 p-6 text-center text-xs text-muted-foreground">
-              暂无 MCP 工具服务，点击右上角「添加 MCP」接入远程或网关工具。
+              {t('settings.mcp.empty')}
             </div>
           ) : (
             <div className="divide-y divide-border/50 rounded-xl border border-border/70 bg-background/50">
@@ -865,7 +888,9 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                         className="h-6 text-[11px]"
                         onClick={() => void handleTestMcp(srv)}
                       >
-                        {testingId === srv.id ? '拉取中…' : '测试连接'}
+                        {testingId === srv.id
+                          ? t('settings.mcp.testing')
+                          : t('settings.mcp.test')}
                       </Button>
                       <button
                         type="button"
@@ -877,7 +902,9 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
                             ),
                           }))
                         }
-                        aria-label={`移除 ${srv.name}`}
+                        aria-label={t('settings.mcp.removeAria', {
+                          name: srv.name,
+                        })}
                         className="text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -918,10 +945,10 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
               <div className="space-y-0.5">
                 <div className="flex items-center gap-1.5 font-medium text-foreground">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                  自动批准安全界面操作
+                  {t('settings.safety.autoApproveUi')}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  允许 AI 直接切换深浅色主题、画布风格、侧栏开关与专注模式。
+                  {t('settings.safety.autoApproveUiDesc')}
                 </p>
               </div>
               <Switch
@@ -939,10 +966,10 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
               <div className="space-y-0.5">
                 <div className="flex items-center gap-1.5 font-medium text-foreground">
                   <Shield className="h-3.5 w-3.5 text-amber-500" />
-                  自动批准软件命令执行
+                  {t('settings.safety.autoApproveCommands')}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  关闭时，AI 执行命令、调用插件服务或 MCP 工具前会弹出确认卡片。
+                  {t('settings.safety.autoApproveCommandsDesc')}
                 </p>
               </div>
               <Switch
@@ -960,10 +987,10 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
               <div className="space-y-0.5">
                 <div className="flex items-center gap-1.5 font-medium text-foreground">
                   <Brain className="h-3.5 w-3.5 text-brand" />
-                  默认开启深度思考
+                  {t('settings.safety.enableThinking')}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  对支持思维链的模型展示折叠思考过程。
+                  {t('settings.safety.enableThinkingDesc')}
                 </p>
               </div>
               <Switch
@@ -980,7 +1007,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
 
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">
-              全局系统提示词 (System Prompt)
+              {t('settings.safety.systemPrompt')}
             </Label>
             <Textarea
               rows={4}

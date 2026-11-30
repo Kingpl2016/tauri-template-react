@@ -83,8 +83,14 @@ describe('UIStore', () => {
     expect(useUIStore.getState().rightSidebarVisible).toBe(true)
   })
 
-  it('switches canvas style and activity section', () => {
-    const { toggleCanvasStyle, setActivitySection } = useUIStore.getState()
+  it('switches canvas style, accent color, density, preferences tab, and activity section', () => {
+    const {
+      toggleCanvasStyle,
+      setActivitySection,
+      openPreferences,
+      setAccentColor,
+      setUiDensity,
+    } = useUIStore.getState()
 
     toggleCanvasStyle()
     expect(useUIStore.getState().canvasStyle).toBe('flush')
@@ -95,5 +101,15 @@ describe('UIStore', () => {
     setActivitySection('plugins')
     expect(useUIStore.getState().activitySection).toBe('plugins')
     expect(useUIStore.getState().leftSidebarVisible).toBe(true)
+
+    openPreferences('plugins')
+    expect(useUIStore.getState().preferencesOpen).toBe(true)
+    expect(useUIStore.getState().preferencesTab).toBe('plugins')
+
+    setAccentColor('emerald')
+    expect(useUIStore.getState().accentColor).toBe('emerald')
+
+    setUiDensity('compact')
+    expect(useUIStore.getState().uiDensity).toBe('compact')
   })
 })

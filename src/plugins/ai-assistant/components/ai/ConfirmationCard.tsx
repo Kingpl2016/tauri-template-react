@@ -1,4 +1,5 @@
 import { ShieldAlert } from 'lucide-react'
+import { usePluginTranslation } from '@app/plugin'
 import { Button } from '@/components/ui/button'
 import type { ApprovalDecision, PendingApprovalRequest } from '../../types'
 
@@ -11,6 +12,7 @@ export function ConfirmationCard({
   request,
   onResolve,
 }: ConfirmationCardProps) {
+  const { t } = usePluginTranslation('ai-assistant')
   let formattedInput = ''
   try {
     formattedInput = JSON.stringify(request.input, null, 2)
@@ -23,7 +25,9 @@ export function ConfirmationCard({
       <div className="flex items-start gap-2">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="font-semibold text-foreground">需要确认执行操作</div>
+          <div className="font-semibold text-foreground">
+            {t('tools.confirmTitle')}
+          </div>
           <p className="text-muted-foreground leading-relaxed">
             {request.description}
           </p>
@@ -43,7 +47,7 @@ export function ConfirmationCard({
           className="h-7 px-2.5 text-xs"
           onClick={() => onResolve(request.toolCallId, 'deny')}
         >
-          拒绝
+          {t('tools.deny')}
         </Button>
         <Button
           type="button"
@@ -52,7 +56,7 @@ export function ConfirmationCard({
           className="h-7 px-2.5 text-xs"
           onClick={() => onResolve(request.toolCallId, 'allow-session')}
         >
-          本会话允许
+          {t('tools.allowSession')}
         </Button>
         <Button
           type="button"
@@ -60,7 +64,7 @@ export function ConfirmationCard({
           className="h-7 px-2.5 text-xs"
           onClick={() => onResolve(request.toolCallId, 'allow')}
         >
-          允许执行
+          {t('tools.allow')}
         </Button>
       </div>
     </div>

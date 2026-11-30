@@ -37,9 +37,11 @@ export interface PluginManifest {
   id: string
   name: string
   version: string
+  nameI18n?: Record<string, string>
   entry?: string
   slot?: SlotName
   description?: string
+  descriptionI18n?: Record<string, string>
   author?: string
   runtime?: PluginRuntimeType
   permissions?: PluginPermission[]
@@ -62,8 +64,11 @@ export type PluginView = PluginReactComponent | PluginMountFn
 
 export interface PluginCommandOptions {
   shortcut?: string
+  labelKey?: string
   description?: string
+  descriptionKey?: string
   group?: string
+  groupKey?: string
   icon?: LucideIcon
   isAvailable?: (context: CommandContext) => boolean
 }
@@ -83,6 +88,7 @@ export interface PluginSettingsOptions {
 export interface PluginActivityOptions {
   id?: string
   label: string
+  labelKey?: string
   /** Icon component for built-in React plugins */
   icon?: LucideIcon
   /** Short fallback text/glyph for external zero-build plugins */
@@ -99,6 +105,7 @@ export interface PluginActivityOptions {
 export interface PluginPageOptions {
   id?: string
   title: string
+  titleKey?: string
   icon?: LucideIcon
   view: PluginView
   order?: number
@@ -319,6 +326,13 @@ export interface PluginApp {
       resources: Record<string, unknown>,
       ns?: string
     ) => Disposer
+    addResources: (
+      bundles: Record<string, Record<string, unknown>>,
+      ns?: string
+    ) => Disposer
+    t: (key: string, options?: Record<string, unknown>) => string
+    getLanguage: () => string
+    onLanguageChange: (handler: (lng: string) => void) => Disposer
   }
 
   toast: (message: string, type?: 'success' | 'error' | 'info') => void
@@ -385,6 +399,7 @@ export interface ActivityContribution {
   key: string
   pluginId: string
   label: string
+  labelKey?: string
   icon?: LucideIcon
   iconText?: string
   badge?: string | number
@@ -398,6 +413,7 @@ export interface PageContribution {
   pluginId: string
   target: PluginPageTarget
   title: string
+  titleKey?: string
   icon?: LucideIcon
   component: PluginReactComponent
   order: number

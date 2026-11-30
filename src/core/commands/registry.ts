@@ -49,12 +49,46 @@ export function unregisterCommands(commandIds: string[]): void {
   }
 }
 
+function translateWithOptionalPlugin(
+  t: TFunction,
+  key: string,
+  pluginId?: string
+): string | null {
+  if (pluginId) {
+    const namespacedKey = `${pluginId}:${key}`
+    const namespaced = t(namespacedKey)
+    if (namespaced && namespaced !== namespacedKey && namespaced !== key) {
+      return namespaced
+    }
+  }
+  const translated = t(key)
+  if (translated && translated !== key) {
+    return translated
+  }
+  return null
+}
+
 export function getCommandLabel(cmd: AppCommand, t?: TFunction): string {
-  if (cmd.label) return cmd.label
-  return t ? t(cmd.labelKey) : cmd.labelKey
+  if (cmd.labelKey && t) {
+    const translated = translateWithOptionalPlugin(
+      t,
+      cmd.labelKey,
+      cmd.pluginId
+    )
+    if (translated) return translated
+  }
+  return cmd.label ?? cmd.labelKey
 }
 
 export function getCommandDescription(cmd: AppCommand, t?: TFunction): string {
+  if (cmd.descriptionKey && t) {
+    const translated = translateWithOptionalPlugin(
+      t,
+      cmd.descriptionKey,
+      cmd.pluginId
+    )
+    if (translated) return translated
+  }
   if (cmd.description) return cmd.description
   if (!cmd.descriptionKey) return ''
   return t ? t(cmd.descriptionKey) : cmd.descriptionKey

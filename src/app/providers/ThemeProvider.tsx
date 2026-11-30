@@ -2,6 +2,14 @@ import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { emit } from '@tauri-apps/api/event'
 import { ThemeProviderContext, type Theme } from '@/shared/lib/theme-context'
 import { usePreferences } from '@/core/services/preferences'
+import { logger, type LogLevel } from '@/core/tauri/logger'
+import { setNotificationsEnabled } from '@/core/tauri/notifications'
+import {
+  useUIStore,
+  type AccentColor,
+  type CanvasStyle,
+  type UIDensity,
+} from '@/core/store/ui-store'
 
 interface ThemeProviderProps {
   children: React.ReactNode
@@ -15,23 +23,47 @@ export function ThemeProvider({
   storageKey = 'ui-theme',
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
-  )
+  const [localTheme, setLocalTheme] = useState<Theme | null>(null)
 
-  // Load theme from persistent preferences
+  // Load theme & visual preferences from persistent preferences
   const { data: preferences } = usePreferences()
   const hasSyncedPreferences = useRef(false)
 
-  // Sync theme with preferences when they load
-  // This is a legitimate case of syncing with external async state (persistent preferences)
-  // The ref ensures this only happens once when preferences first load
+  const theme: Theme =
+    localTheme ??
+    (preferences?.theme as Theme | undefined) ??
+    ((localStorage.getItem(storageKey) as Theme) || defaultTheme)
+
+  // Sync non-React external stores (Zustand UIStore, logger, notifications) once on load
   useLayoutEffect(() => {
-    if (preferences?.theme && !hasSyncedPreferences.current) {
-      hasSyncedPreferences.current = true
-      setTheme(preferences.theme as Theme)
+    if (!preferences || hasSyncedPreferences.current) return
+    hasSyncedPreferences.current = true
+    const ui = useUIStore.getState()
+    if (
+      preferences.canvasStyle === 'floating' ||
+      preferences.canvasStyle === 'flush'
+    ) {
+      ui.setCanvasStyle(preferences.canvasStyle as CanvasStyle)
     }
-  }, [preferences?.theme])
+    if (preferences.accentColor) {
+      ui.setAccentColor(preferences.accentColor as AccentColor)
+    }
+    if (preferences.uiDensity) {
+      ui.setUiDensity(preferences.uiDensity as UIDensity)
+    }
+    if (typeof preferences.squareCorners === 'boolean') {
+      ui.setSquareCornersPreference(preferences.squareCorners)
+    }
+    if (typeof preferences.developerMode === 'boolean') {
+      ui.setDeveloperMode(preferences.developerMode)
+    }
+    if (typeof preferences.notificationsEnabled === 'boolean') {
+      setNotificationsEnabled(preferences.notificationsEnabled)
+    }
+    if (preferences.logLevel) {
+      logger.setLevel(preferences.logLevel as LogLevel)
+    }
+  }, [preferences])
 
   useEffect(() => {
     const root = window.document.documentElement
@@ -58,7 +90,7 @@ export function ThemeProvider({
       const next = (event as CustomEvent<Theme>).detail
       if (next === 'light' || next === 'dark' || next === 'system') {
         localStorage.setItem(storageKey, next)
-        setTheme(next)
+        setLocalTheme(next)
       }
     }
     window.addEventListener('app:theme-set', handleExternalTheme)
@@ -70,7 +102,7 @@ export function ThemeProvider({
     theme,
     setTheme: (newTheme: Theme) => {
       localStorage.setItem(storageKey, newTheme)
-      setTheme(newTheme)
+      setLocalTheme(newTheme)
       // Notify other windows of theme change
       emit('theme-changed', { theme: newTheme })
     },

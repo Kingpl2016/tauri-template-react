@@ -22,18 +22,72 @@ pub static FILENAME_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
 /// Application preferences that persist to disk.
 /// Only contains settings that should be saved between sessions.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub struct AppPreferences {
+    #[serde(default = "default_theme")]
     pub theme: String,
-    /// User's preferred language (e.g., "en", "es", "de")
+    /// User's preferred language (e.g., "en", "zh")
     /// If None, uses system locale detection
+    #[serde(default)]
     pub language: Option<String>,
+    #[serde(default = "default_canvas_style")]
+    pub canvas_style: String,
+    #[serde(default = "default_accent_color")]
+    pub accent_color: String,
+    #[serde(default = "default_ui_density")]
+    pub ui_density: String,
+    #[serde(default)]
+    pub square_corners: bool,
+    #[serde(default = "default_true")]
+    pub restore_layout: bool,
+    #[serde(default = "default_true")]
+    pub auto_check_updates: bool,
+    #[serde(default = "default_true")]
+    pub notifications_enabled: bool,
+    #[serde(default)]
+    pub developer_mode: bool,
+    #[serde(default = "default_log_level")]
+    pub log_level: String,
+}
+
+fn default_theme() -> String {
+    "system".to_string()
+}
+
+fn default_canvas_style() -> String {
+    "floating".to_string()
+}
+
+fn default_accent_color() -> String {
+    "indigo".to_string()
+}
+
+fn default_ui_density() -> String {
+    "default".to_string()
+}
+
+fn default_log_level() -> String {
+    "info".to_string()
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for AppPreferences {
     fn default() -> Self {
         Self {
-            theme: "system".to_string(),
+            theme: default_theme(),
             language: None, // None means use system locale
+            canvas_style: default_canvas_style(),
+            accent_color: default_accent_color(),
+            ui_density: default_ui_density(),
+            square_corners: false,
+            restore_layout: true,
+            auto_check_updates: true,
+            notifications_enabled: true,
+            developer_mode: false,
+            log_level: default_log_level(),
         }
     }
 }
@@ -111,5 +165,37 @@ pub fn validate_theme(theme: &str) -> Result<(), String> {
     match theme {
         "light" | "dark" | "system" => Ok(()),
         _ => Err("Invalid theme: must be 'light', 'dark', or 'system'".to_string()),
+    }
+}
+
+/// Validates canvas style value.
+pub fn validate_canvas_style(style: &str) -> Result<(), String> {
+    match style {
+        "floating" | "flush" => Ok(()),
+        _ => Err("Invalid canvas style: must be 'floating' or 'flush'".to_string()),
+    }
+}
+
+/// Validates accent color preset value.
+pub fn validate_accent_color(accent: &str) -> Result<(), String> {
+    match accent {
+        "indigo" | "emerald" | "violet" | "amber" | "rose" | "slate" => Ok(()),
+        _ => Err("Invalid accent color preset".to_string()),
+    }
+}
+
+/// Validates UI density preset value.
+pub fn validate_ui_density(density: &str) -> Result<(), String> {
+    match density {
+        "compact" | "default" | "comfortable" => Ok(()),
+        _ => Err("Invalid UI density: must be 'compact', 'default', or 'comfortable'".to_string()),
+    }
+}
+
+/// Validates log level value.
+pub fn validate_log_level(level: &str) -> Result<(), String> {
+    match level {
+        "error" | "warn" | "info" | "debug" => Ok(()),
+        _ => Err("Invalid log level: must be 'error', 'warn', 'info', or 'debug'".to_string()),
     }
 }

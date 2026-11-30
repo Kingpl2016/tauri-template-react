@@ -20,7 +20,12 @@ import {
   unregisterPlugin,
   usePluginStore,
 } from '../index'
-import { executeCommand } from '@/core/commands/registry'
+import {
+  executeCommand,
+  getAllCommands,
+  getCommandLabel,
+} from '@/core/commands/registry'
+import i18n from '@/core/i18n/config'
 
 function FirstWidget() {
   return <div>First Widget</div>
@@ -470,5 +475,59 @@ describe('Plugin runtime', () => {
 
     expect(serviceListCount).toBe(1)
     expect(cmdExecuted).toBe(true)
+  })
+
+  it('isolates plugin i18n namespaces, resolves reactive labels, and cleans up on unregister', async () => {
+    await i18n.changeLanguage('en')
+    const langSpy = vi.fn()
+
+    await registerPlugin({
+      id: 'i18n-demo',
+      name: 'I18n Demo',
+      version: '1.0.0',
+      setup(app) {
+        app.i18n.addResources({
+          en: {
+            activity: 'Demo Tool',
+            cmdLabel: 'Run Demo',
+          },
+          zh: {
+            activity: '示例工具',
+            cmdLabel: '运行示例',
+          },
+        })
+        app.i18n.onLanguageChange(langSpy)
+        app.ui.activity({
+          id: 'demo-act',
+          label: 'Demo Tool',
+          labelKey: 'activity',
+          mainView: () => <div>{app.i18n.t('activity')}</div>,
+        })
+        app.commands.add('i18n-demo:run', 'Run Demo', vi.fn(), {
+          labelKey: 'cmdLabel',
+        })
+      },
+    })
+
+    expect(i18n.hasResourceBundle('en', 'i18n-demo')).toBe(true)
+    const cmd = getAllCommands({
+      openPreferences: vi.fn(),
+      showToast: vi.fn(),
+    }).find(c => c.id === 'i18n-demo:run')
+    expect(cmd).toBeDefined()
+    if (cmd) {
+      expect(getCommandLabel(cmd, i18n.t.bind(i18n))).toBe('Run Demo')
+    }
+
+    await i18n.changeLanguage('zh')
+    expect(langSpy).toHaveBeenCalledWith('zh')
+    if (cmd) {
+      expect(getCommandLabel(cmd, i18n.t.bind(i18n))).toBe('运行示例')
+    }
+
+    await unregisterPlugin('i18n-demo')
+    expect(i18n.hasResourceBundle('en', 'i18n-demo')).toBe(false)
+    expect(i18n.hasResourceBundle('zh', 'i18n-demo')).toBe(false)
+    await i18n.changeLanguage('en')
   })
 })

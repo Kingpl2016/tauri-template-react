@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
+import { resolvePluginText } from '@/core/i18n'
 import { useUIStore } from '@/core/store/ui-store'
 import { useCommandContext } from '@/core/hooks/use-command-context'
 import {
@@ -35,7 +36,14 @@ export function CommandPalette() {
   const commands = getAllCommands(commandContext, search, t)
   const commandGroups = commands.reduce(
     (groups, command) => {
-      const group = command.group || 'other'
+      const group = command.groupKey
+        ? resolvePluginText(
+            t,
+            command.pluginId,
+            command.groupKey,
+            command.group || 'other'
+          )
+        : command.group || 'other'
       if (!groups[group]) {
         groups[group] = []
       }

@@ -2,8 +2,10 @@ import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 
 export type CanvasStyle = 'floating' | 'flush'
-export type ActivitySection =
-  'workspace' | 'plugins' | 'shortcuts' | `plugin:${string}`
+export type AccentColor =
+  'indigo' | 'emerald' | 'violet' | 'amber' | 'rose' | 'slate'
+export type UIDensity = 'compact' | 'default' | 'comfortable'
+export type ActivitySection = 'workspace' | 'plugins' | `plugin:${string}`
 
 const CANVAS_STYLE_STORAGE_KEY = 'app.canvasStyle'
 
@@ -29,9 +31,15 @@ interface UIState {
   rightSidebarVisible: boolean
   focusMode: boolean
   canvasStyle: CanvasStyle
+  accentColor: AccentColor
+  uiDensity: UIDensity
+  squareCornersPreference: boolean
+  windowFullscreen: boolean
+  developerMode: boolean
   activitySection: ActivitySection
   commandPaletteOpen: boolean
   preferencesOpen: boolean
+  preferencesTab: string
 
   toggleLeftSidebar: () => void
   setLeftSidebarVisible: (visible: boolean) => void
@@ -41,11 +49,17 @@ interface UIState {
   setFocusMode: (enabled: boolean) => void
   setCanvasStyle: (style: CanvasStyle) => void
   toggleCanvasStyle: () => void
+  setAccentColor: (accent: AccentColor) => void
+  setUiDensity: (density: UIDensity) => void
+  setSquareCornersPreference: (enabled: boolean) => void
+  setDeveloperMode: (enabled: boolean) => void
   setActivitySection: (section: ActivitySection) => void
   toggleCommandPalette: () => void
   setCommandPaletteOpen: (open: boolean) => void
   togglePreferences: () => void
-  setPreferencesOpen: (open: boolean) => void
+  setPreferencesOpen: (open: boolean, tab?: string) => void
+  setPreferencesTab: (tab: string) => void
+  openPreferences: (tab?: string) => void
   setSquareCorners: (enabled: boolean) => void
 }
 
@@ -56,9 +70,15 @@ export const useUIStore = create<UIState>()(
       rightSidebarVisible: false,
       focusMode: false,
       canvasStyle: readInitialCanvasStyle(),
+      accentColor: 'indigo',
+      uiDensity: 'default',
+      squareCornersPreference: false,
+      windowFullscreen: false,
+      developerMode: false,
       activitySection: 'workspace',
       commandPaletteOpen: false,
       preferencesOpen: false,
+      preferencesTab: 'general',
 
       toggleLeftSidebar: () =>
         set(
@@ -127,6 +147,32 @@ export const useUIStore = create<UIState>()(
           'toggleCanvasStyle'
         ),
 
+      setAccentColor: accentColor => {
+        document.documentElement.dataset.accent = accentColor
+        set({ accentColor }, undefined, 'setAccentColor')
+      },
+
+      setUiDensity: uiDensity => {
+        document.documentElement.dataset.density = uiDensity
+        set({ uiDensity }, undefined, 'setUiDensity')
+      },
+
+      setSquareCornersPreference: squareCornersPreference =>
+        set(
+          state => {
+            document.documentElement.classList.toggle(
+              'square-corners',
+              squareCornersPreference || state.windowFullscreen
+            )
+            return { squareCornersPreference }
+          },
+          undefined,
+          'setSquareCornersPreference'
+        ),
+
+      setDeveloperMode: developerMode =>
+        set({ developerMode }, undefined, 'setDeveloperMode'),
+
       setActivitySection: section =>
         set(
           {
@@ -155,12 +201,38 @@ export const useUIStore = create<UIState>()(
           'togglePreferences'
         ),
 
-      setPreferencesOpen: open =>
-        set({ preferencesOpen: open }, undefined, 'setPreferencesOpen'),
+      setPreferencesOpen: (open, tab) =>
+        set(
+          state => ({
+            preferencesOpen: open,
+            preferencesTab: tab ?? state.preferencesTab,
+          }),
+          undefined,
+          'setPreferencesOpen'
+        ),
 
-      setSquareCorners: (enabled: boolean) => {
-        document.documentElement.classList.toggle('square-corners', enabled)
-      },
+      setPreferencesTab: preferencesTab =>
+        set({ preferencesTab }, undefined, 'setPreferencesTab'),
+
+      openPreferences: (tab = 'general') =>
+        set(
+          { preferencesOpen: true, preferencesTab: tab },
+          undefined,
+          'openPreferences'
+        ),
+
+      setSquareCorners: (enabled: boolean) =>
+        set(
+          state => {
+            document.documentElement.classList.toggle(
+              'square-corners',
+              enabled || state.squareCornersPreference
+            )
+            return { windowFullscreen: enabled }
+          },
+          undefined,
+          'setSquareCorners'
+        ),
     }),
     {
       name: 'ui-store',

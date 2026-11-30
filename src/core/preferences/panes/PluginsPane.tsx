@@ -8,6 +8,7 @@ import {
   RotateCw,
   Trash2,
 } from 'lucide-react'
+import { resolveManifestText } from '@/core/i18n'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -25,7 +26,7 @@ import { commands } from '@/core/tauri/tauri-bindings'
 import { SettingsSection } from '../shared/SettingsComponents'
 
 export function PluginsPane() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const records = usePluginStore(state => state.records)
   const appPaths = usePluginStore(state => state.appPaths)
   const [busy, setBusy] = useState(false)
@@ -179,6 +180,18 @@ export function PluginsPane() {
             const { manifest, status, source, runtime, readonly, error } =
               record
             const isEnabled = status !== 'disabled'
+            const displayName = resolveManifestText(
+              manifest.nameI18n,
+              manifest.name,
+              i18n.language
+            )
+            const displayDesc = manifest.description
+              ? resolveManifestText(
+                  manifest.descriptionI18n,
+                  manifest.description,
+                  i18n.language
+                )
+              : undefined
 
             return (
               <div key={manifest.id} className="space-y-2 p-3.5">
@@ -196,7 +209,7 @@ export function PluginsPane() {
                         )}
                       />
                       <span className="text-xs font-semibold text-foreground">
-                        {manifest.name}
+                        {displayName}
                       </span>
                       <Badge variant="outline" className="h-4 text-[10px]">
                         v{manifest.version}
@@ -205,9 +218,9 @@ export function PluginsPane() {
                         {source} / {runtime}
                       </Badge>
                     </div>
-                    {manifest.description && (
+                    {displayDesc && (
                       <p className="text-[11px] leading-relaxed text-muted-foreground">
-                        {manifest.description}
+                        {displayDesc}
                       </p>
                     )}
                   </div>
