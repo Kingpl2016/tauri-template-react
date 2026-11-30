@@ -63,4 +63,18 @@ describe('App', () => {
     expect(settingsButtons).toHaveLength(1)
     expect(settingsButtons[0]?.closest('aside')).not.toBeNull()
   })
+
+  it('does not render plugin count in the bottom-left status bar and renders top-left app icon without collapse button', () => {
+    render(<App />)
+    const footer = document.querySelector('footer')
+    expect(footer).not.toBeNull()
+    expect(footer?.textContent ?? '').not.toMatch(/plugins|个插件/i)
+    const appIcon = document.querySelector('img[src="/Icon.svg"]')
+    expect(appIcon).not.toBeNull()
+    expect(
+      screen.queryByRole('button', {
+        name: /左侧边栏|left sidebar/i,
+      })
+    ).toBeNull()
+  })
 })

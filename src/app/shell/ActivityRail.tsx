@@ -1,11 +1,10 @@
-import { LayoutGrid, Puzzle, Sun, Moon, Settings } from 'lucide-react'
+import { LayoutGrid, Puzzle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { resolvePluginText } from '@/core/i18n'
 import { cn } from '@/shared/lib/utils'
-import { useTheme } from '@/core/hooks/use-theme'
 import { useUIStore, type ActivitySection } from '@/core/store/ui-store'
-import { executeCommand, useCommandContext } from '@/core/commands'
 import { usePluginStore } from '@/core/plugin-runtime'
+import { SidebarUtilityActions } from './SidebarUtilityActions'
 
 interface RailItem {
   id: ActivitySection
@@ -28,8 +27,6 @@ export function ActivityRail({
   side?: 'left' | 'right'
 }) {
   const { t } = useTranslation()
-  const { theme, setTheme } = useTheme()
-  const commandContext = useCommandContext()
   const activitySection = useUIStore(state => state.activitySection)
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const pluginCount = usePluginStore(state => Object.keys(state.records).length)
@@ -42,21 +39,6 @@ export function ActivityRail({
       return
     }
     store.setActivitySection(section)
-  }
-
-  const handleToggleTheme = () => {
-    const isDark =
-      theme === 'dark' ||
-      (theme === 'system' &&
-        document.documentElement.classList.contains('dark'))
-    setTheme(isDark ? 'light' : 'dark')
-  }
-
-  const handleOpenPreferences = async () => {
-    const result = await executeCommand('open-preferences', commandContext)
-    if (!result.success && result.error) {
-      commandContext.showToast(result.error, 'error')
-    }
   }
 
   const isHorizontal = orientation === 'horizontal'
@@ -184,33 +166,9 @@ export function ActivityRail({
         })}
       </div>
 
-      <div
-        className={cn(
-          'flex items-center gap-1.5',
-          isHorizontal ? 'flex-row' : 'flex-col'
-        )}
-      >
-        <button
-          type="button"
-          onClick={handleToggleTheme}
-          title={t('rail.toggleTheme')}
-          aria-label={t('rail.toggleTheme')}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
-        >
-          <Sun className="hidden h-4 w-4 dark:block" />
-          <Moon className="block h-4 w-4 dark:hidden" />
-        </button>
-
-        <button
-          type="button"
-          onClick={handleOpenPreferences}
-          title={t('titlebar.settings')}
-          aria-label={t('titlebar.settings')}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
-        >
-          <Settings className="h-4 w-4" />
-        </button>
-      </div>
+      <SidebarUtilityActions
+        orientation={isHorizontal ? 'horizontal' : 'vertical'}
+      />
     </aside>
   )
 }

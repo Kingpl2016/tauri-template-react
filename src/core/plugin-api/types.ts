@@ -16,6 +16,7 @@ export type SlotName =
 export type PluginPageTarget = 'main-content' | 'right-sidebar' | 'bottom-panel'
 
 export type DockZone = 'left-sidebar' | 'right-sidebar' | 'bottom-panel'
+export type LeftNavMode = 'dual' | 'tree' | 'compact'
 export type ActivityBarPosition = 'side' | 'top' | 'hidden'
 export type PrimarySideBarPosition = 'left' | 'right'
 export type BottomPanelAlignment = 'center' | 'justify' | 'left' | 'right'
@@ -24,6 +25,7 @@ export type RightDockMode = 'tabs' | 'split' | 'stack'
 
 export interface WorkbenchLayoutSnapshot {
   leftSidebarVisible: boolean
+  leftNavMode: LeftNavMode
   rightSidebarVisible: boolean
   rightDockMode: RightDockMode
   bottomPanelVisible: boolean
@@ -147,6 +149,23 @@ export interface PluginActivityOptions {
   onClick?: () => void
 }
 
+export interface PluginMenuItemOptions {
+  id?: string
+  label: string
+  labelKey?: string
+  /** Optional menu group id/title; defaults to plugin name */
+  group?: string
+  groupKey?: string
+  /** Optional parent menu item id (within the same plugin) for multi-level tree nesting */
+  parentId?: string
+  icon?: LucideIcon
+  badge?: string | number
+  order?: number
+  onSelect?: () => void
+  mainView?: PluginView
+  inspectorView?: PluginView
+}
+
 export interface PluginPageOptions {
   id?: string
   title: string
@@ -174,6 +193,7 @@ export interface PluginPageHandle {
 
 export interface PluginLayoutState {
   leftSidebarVisible: boolean
+  leftNavMode: LeftNavMode
   rightSidebarVisible: boolean
   rightDockMode: RightDockMode
   bottomPanelVisible: boolean
@@ -202,6 +222,7 @@ export interface PluginLayoutPageSummary {
 export interface PluginLayoutController {
   openLeftSidebar: () => void
   closeLeftSidebar: () => void
+  setLeftNavMode: (mode: LeftNavMode) => void
   openRightSidebar: () => void
   closeRightSidebar: () => void
   toggleRightPane: (key: string) => void
@@ -341,6 +362,8 @@ export interface PluginApp {
     ) => Disposer
     /** Register an icon button on the left ActivityRail with optional linked views */
     activity: (options: PluginActivityOptions) => Disposer
+    /** Register a grouped / nested navigation menu item for the left sidebar */
+    menu: (options: PluginMenuItemOptions) => Disposer
     /** Register a named, switchable page in main-content or right-sidebar */
     page: (
       target: PluginPageTarget,
@@ -495,6 +518,21 @@ export interface ActivityContribution {
   badge?: string | number
   order: number
   sidebarComponent?: PluginReactComponent
+  onActivate: () => void
+}
+
+export interface MenuContribution {
+  key: string
+  id: string
+  pluginId: string
+  label: string
+  labelKey?: string
+  group: string
+  groupKey?: string
+  parentId?: string
+  icon?: LucideIcon
+  badge?: string | number
+  order: number
   onActivate: () => void
 }
 

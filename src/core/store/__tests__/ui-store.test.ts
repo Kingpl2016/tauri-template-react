@@ -18,6 +18,7 @@ describe('UIStore', () => {
   it('has correct initial state', () => {
     const state = useUIStore.getState()
     expect(state.leftSidebarVisible).toBe(true)
+    expect(state.leftNavMode).toBe('dual')
     expect(state.rightSidebarVisible).toBe(false)
     expect(state.focusMode).toBe(false)
     expect(state.canvasStyle).toBe('floating')
@@ -127,6 +128,13 @@ describe('UIStore', () => {
 
     store.cycleActivityBarPosition()
     expect(useUIStore.getState().activityBarPosition).toBe('top')
+
+    store.cycleLeftNavMode()
+    expect(useUIStore.getState().leftNavMode).toBe('tree')
+    store.cycleLeftNavMode()
+    expect(useUIStore.getState().leftNavMode).toBe('compact')
+    store.cycleLeftNavMode()
+    expect(useUIStore.getState().leftNavMode).toBe('dual')
 
     store.toggleRightPaneByKey('personalization:studio')
     expect(useUIStore.getState().rightSidebarVisible).toBe(true)

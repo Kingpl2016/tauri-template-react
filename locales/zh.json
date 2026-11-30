@@ -125,6 +125,7 @@
   "common.open": "打开",
   "common.save": "保存",
   "common.delete": "删除",
+  "common.back": "返回",
 
   "commands.group.navigation": "导航",
   "commands.group.settings": "设置",
@@ -147,6 +148,8 @@
   "commands.togglePrimarySideBarPosition.description": "切换主侧边栏与辅助侧边栏所在位置",
   "commands.cycleActivityBarPosition.label": "切换活动栏位置",
   "commands.cycleActivityBarPosition.description": "在侧边、顶部与隐藏之间切换活动栏",
+  "commands.cycleLeftNavMode.label": "切换左侧菜单模式",
+  "commands.cycleLeftNavMode.description": "在双栏导轨、树形菜单与紧凑图标栏之间切换",
   "commands.toggleStatusBar.label": "显示 / 隐藏状态栏",
   "commands.toggleStatusBar.description": "切换底部状态栏显示状态",
   "commands.resetWorkbenchLayout.label": "重置工作台布局",
@@ -194,11 +197,16 @@
 
   "sidebar.workspaceSection": "工作区",
   "sidebar.pagesSection": "已注册视图",
+  "sidebar.extensionsNavSection": "扩展导航",
+  "sidebar.navigationTitle": "导航菜单",
   "sidebar.launchpadItem": "工作台启动页",
   "sidebar.noPages": "暂无已注册的插件视图。",
   "sidebar.appearanceShortcut": "外观与布局设置",
   "sidebar.noPlugins": "暂未发现插件。将外部插件放入 plugins 目录，或在 src/plugins/ 下新增内置插件即可。",
   "sidebar.managePlugins": "管理插件...",
+  "sidebar.expandTree": "展开为树形菜单",
+  "sidebar.collapseCompact": "收起为紧凑图标栏",
+  "sidebar.emptyGroup": "暂无菜单项。",
 
   "inspector.title": "检查器",
   "inspector.activeSlots": "扩展槽位状态",
@@ -244,7 +252,6 @@
 
   "shell.resetLayoutHint": "拖拽调整宽度 · 双击恢复默认比例",
 
-  "statusbar.ready": "就绪 · {{count}} 个插件",
   "statusbar.commandsHint": "命令",
   "statusbar.focusHint": "专注",
   "statusbar.bottomPanelHint": "底部面板",
@@ -265,6 +272,10 @@
   "layout.statusBar": "状态栏",
   "layout.commandCenter": "命令中心",
   "layout.activityBarLabel": "活动栏位置",
+  "layout.leftNavMode": "左侧菜单模式",
+  "layout.leftNavMode.dual": "双栏",
+  "layout.leftNavMode.tree": "树形",
+  "layout.leftNavMode.compact": "图标",
   "layout.activityBar.side": "侧边",
   "layout.activityBar.top": "顶部",
   "layout.activityBar.hidden": "隐藏",

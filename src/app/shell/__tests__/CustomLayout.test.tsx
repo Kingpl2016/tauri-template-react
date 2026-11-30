@@ -11,6 +11,7 @@ import {
 } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
 import { BottomPanel } from '../BottomPanel'
+import { CompactNavRail } from '../CompactNavRail'
 import { LeftSideBar } from '../LeftSideBar'
 import { WorkspaceLayoutPopover } from '../titlebar/WorkspaceLayoutPopover'
 
@@ -45,9 +46,11 @@ describe('VS Code-style Custom Layout & Cross-Zone View Movement', () => {
     useUIStore.getState().setPrimarySideBarPosition('right')
     useUIStore.getState().setActivityBarPosition('top')
     useUIStore.getState().setBottomPanelAlignment('justify')
+    useUIStore.getState().setLeftNavMode('tree')
 
     const saved = useUIStore.getState().saveCustomLayoutPreset('My Coding Flow')
     expect(saved.name).toBe('My Coding Flow')
+    expect(saved.layout.leftNavMode).toBe('tree')
     expect(useUIStore.getState().customLayoutPresets).toHaveLength(1)
 
     // Reset layout -> back to studio defaults
@@ -55,12 +58,54 @@ describe('VS Code-style Custom Layout & Cross-Zone View Movement', () => {
     expect(useUIStore.getState().activeLayoutPresetId).toBe('studio')
     expect(useUIStore.getState().primarySideBarPosition).toBe('left')
     expect(useUIStore.getState().activityBarPosition).toBe('side')
+    expect(useUIStore.getState().leftNavMode).toBe('dual')
 
     // Re-apply custom preset -> restores saved configuration
     useUIStore.getState().applyLayoutPreset(saved.id)
     expect(useUIStore.getState().primarySideBarPosition).toBe('right')
     expect(useUIStore.getState().activityBarPosition).toBe('top')
     expect(useUIStore.getState().bottomPanelAlignment).toBe('justify')
+    expect(useUIStore.getState().leftNavMode).toBe('tree')
+  })
+
+  it('adapts left sidebar to tree and compact multi-menu modes including plugin menus', async () => {
+    await registerPlugin({
+      id: 'nav-plugin',
+      name: 'Nav Plugin',
+      version: '1.0.0',
+      setup(app) {
+        app.ui.menu({
+          id: 'reports',
+          label: 'Reports',
+          group: 'Analytics',
+          order: 10,
+        })
+        app.ui.menu({
+          id: 'daily-report',
+          label: 'Daily Summary',
+          group: 'Analytics',
+          parentId: 'reports',
+          order: 20,
+        })
+      },
+    })
+
+    // Tree mode renders grouped collapsible navigation & nested plugin menu
+    useUIStore.getState().setLeftNavMode('tree')
+    const { unmount } = render(<LeftSideBar />)
+    expect(screen.getByText('Analytics')).toBeInTheDocument()
+    const reportsBtn = screen.getByRole('button', { name: /Reports/i })
+    expect(reportsBtn).toBeInTheDocument()
+    fireEvent.click(reportsBtn)
+    expect(screen.getByText('Daily Summary')).toBeInTheDocument()
+    unmount()
+
+    // Compact mode renders icon rail and opens multi-level submenu in Popover
+    useUIStore.getState().setLeftNavMode('compact')
+    render(<CompactNavRail />)
+    const analyticsTrigger = screen.getByRole('button', { name: 'Analytics' })
+    fireEvent.click(analyticsTrigger)
+    expect(await screen.findByText('Daily Summary')).toBeInTheDocument()
   })
 
   it('moves plugin views between right-sidebar, bottom-panel, and left-sidebar', async () => {

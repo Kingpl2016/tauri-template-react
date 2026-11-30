@@ -3,6 +3,7 @@ import type {
   BottomPanelAlignment,
   BottomPanelMode,
   DockZone,
+  LeftNavMode,
   PrimarySideBarPosition,
   RightDockMode,
   SavedLayoutPreset,
@@ -36,6 +37,7 @@ const VALID_DOCK_ZONES = new Set<DockZone>([
   'right-sidebar',
   'bottom-panel',
 ])
+const VALID_LEFT_NAV_MODES = new Set<LeftNavMode>(['dual', 'tree', 'compact'])
 const VALID_ACTIVITY_POS = new Set<ActivityBarPosition>([
   'side',
   'top',
@@ -61,6 +63,9 @@ function normalizeLayoutSnapshot(raw: unknown): WorkbenchLayoutSnapshot {
       typeof obj.leftSidebarVisible === 'boolean'
         ? obj.leftSidebarVisible
         : DEFAULT_WORKBENCH_LAYOUT.leftSidebarVisible,
+    leftNavMode: VALID_LEFT_NAV_MODES.has(obj.leftNavMode as LeftNavMode)
+      ? (obj.leftNavMode as LeftNavMode)
+      : DEFAULT_WORKBENCH_LAYOUT.leftNavMode,
     rightSidebarVisible:
       typeof obj.rightSidebarVisible === 'boolean'
         ? obj.rightSidebarVisible

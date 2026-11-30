@@ -125,6 +125,7 @@
   "common.open": "Open",
   "common.save": "Save",
   "common.delete": "Delete",
+  "common.back": "Back",
 
   "commands.group.navigation": "Navigation",
   "commands.group.settings": "Settings",
@@ -147,6 +148,8 @@
   "commands.togglePrimarySideBarPosition.description": "Swap primary and secondary sidebar positions",
   "commands.cycleActivityBarPosition.label": "Cycle Activity Bar Position",
   "commands.cycleActivityBarPosition.description": "Switch activity bar between side, top, and hidden",
+  "commands.cycleLeftNavMode.label": "Cycle Left Navigation Mode",
+  "commands.cycleLeftNavMode.description": "Switch left sidebar between dual rail, tree menu, and compact icon rail",
   "commands.toggleStatusBar.label": "Toggle Status Bar",
   "commands.toggleStatusBar.description": "Show or hide the bottom status bar",
   "commands.resetWorkbenchLayout.label": "Reset Workbench Layout",
@@ -194,11 +197,16 @@
 
   "sidebar.workspaceSection": "Workspace",
   "sidebar.pagesSection": "Registered Views",
+  "sidebar.extensionsNavSection": "Extensions",
+  "sidebar.navigationTitle": "Navigation",
   "sidebar.launchpadItem": "Workbench Launchpad",
   "sidebar.noPages": "No plugin views registered yet.",
   "sidebar.appearanceShortcut": "Customize Theme & Layout",
   "sidebar.noPlugins": "No plugins discovered yet. Drop external plugins into the plugins directory or add one under src/plugins/.",
   "sidebar.managePlugins": "Manage Plugins...",
+  "sidebar.expandTree": "Expand to tree menu",
+  "sidebar.collapseCompact": "Collapse to compact icon rail",
+  "sidebar.emptyGroup": "No menu items.",
 
   "inspector.title": "Inspector",
   "inspector.activeSlots": "Extension Slots",
@@ -244,7 +252,6 @@
 
   "shell.resetLayoutHint": "Drag to resize · Double-click to reset layout",
 
-  "statusbar.ready": "Ready · {{count}} plugins",
   "statusbar.commandsHint": "Commands",
   "statusbar.focusHint": "Focus",
   "statusbar.bottomPanelHint": "Panel",
@@ -265,6 +272,10 @@
   "layout.statusBar": "Status Bar",
   "layout.commandCenter": "Command Center",
   "layout.activityBarLabel": "Activity Bar",
+  "layout.leftNavMode": "Left Menu Mode",
+  "layout.leftNavMode.dual": "Dual",
+  "layout.leftNavMode.tree": "Tree",
+  "layout.leftNavMode.compact": "Icons",
   "layout.activityBar.side": "Side",
   "layout.activityBar.top": "Top",
   "layout.activityBar.hidden": "Hidden",

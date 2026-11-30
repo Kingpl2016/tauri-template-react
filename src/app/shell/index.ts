@@ -1,5 +1,6 @@
 export { TitleBar } from './titlebar/TitleBar'
 export { ActivityRail } from './ActivityRail'
+export { CompactNavRail } from './CompactNavRail'
 export { LeftSideBar } from './LeftSideBar'
 export { RightSideBar } from './RightSideBar'
 export { MainWindowContent } from './MainWindowContent'

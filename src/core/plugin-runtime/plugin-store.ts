@@ -3,6 +3,7 @@ import { devtools } from 'zustand/middleware'
 import type {
   ActivityContribution,
   Disposer,
+  MenuContribution,
   PageContribution,
   PluginDefinition,
   PluginManifest,
@@ -77,6 +78,7 @@ function stripPluginContributions(
   | 'preferencePanes'
   | 'shortcuts'
   | 'activityItems'
+  | 'menuItems'
   | 'pages'
   | 'activePageKeys'
 > {
@@ -119,6 +121,7 @@ function stripPluginContributions(
     activityItems: state.activityItems.filter(
       item => item.pluginId !== pluginId
     ),
+    menuItems: state.menuItems.filter(item => item.pluginId !== pluginId),
     pages: {
       'main-content': nextMainPages,
       'right-sidebar': nextRightPages,
@@ -140,6 +143,7 @@ interface PluginState {
   preferencePanes: PreferencePaneContribution[]
   shortcuts: ShortcutContribution[]
   activityItems: ActivityContribution[]
+  menuItems: MenuContribution[]
   pages: Record<PluginPageTarget, PageContribution[]>
   activePageKeys: Record<PluginPageTarget, string | null>
   appPaths: AppPathsInfo | null
@@ -169,6 +173,8 @@ interface PluginState {
   removeShortcut: (id: string) => void
   addActivityContribution: (item: ActivityContribution) => void
   removeActivityContribution: (key: string) => void
+  addMenuContribution: (item: MenuContribution) => void
+  removeMenuContribution: (key: string) => void
   addPageContribution: (page: PageContribution, activate?: boolean) => void
   removePageContribution: (target: PluginPageTarget, key: string) => void
   setActivePageKey: (target: PluginPageTarget, key: string | null) => void
@@ -185,6 +191,7 @@ export const usePluginStore = create<PluginState>()(
       preferencePanes: [],
       shortcuts: [],
       activityItems: [],
+      menuItems: [],
       pages: createEmptyPages(),
       activePageKeys: {
         'main-content': null,
@@ -442,6 +449,28 @@ export const usePluginStore = create<PluginState>()(
           }),
           undefined,
           'removeActivityContribution'
+        ),
+
+      addMenuContribution: item =>
+        set(
+          state => {
+            const filtered = state.menuItems.filter(
+              existing => existing.key !== item.key
+            )
+            const next = [...filtered, item].sort((a, b) => a.order - b.order)
+            return { menuItems: next }
+          },
+          undefined,
+          'addMenuContribution'
+        ),
+
+      removeMenuContribution: key =>
+        set(
+          state => ({
+            menuItems: state.menuItems.filter(item => item.key !== key),
+          }),
+          undefined,
+          'removeMenuContribution'
         ),
 
       addPageContribution: (page, activate = false) =>

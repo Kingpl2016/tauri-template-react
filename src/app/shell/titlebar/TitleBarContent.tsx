@@ -8,54 +8,23 @@ import { useUIStore } from '@/core/store/ui-store'
 import { PluginSlot } from '@/core/plugin-runtime'
 import { ShortcutsPopover } from './ShortcutsPopover'
 import { WorkspaceLayoutPopover } from './WorkspaceLayoutPopover'
-import {
-  Maximize2,
-  Minimize2,
-  PanelLeft,
-  PanelLeftClose,
-  Search,
-} from 'lucide-react'
+import { Maximize2, Minimize2, Search } from 'lucide-react'
 
 /**
- * Left-side toolbar actions (sidebar toggle + compact workspace title).
+ * Left-side toolbar actions (static app icon + compact workspace title).
  * Place this after window controls on macOS, or at the start on Windows/Linux.
  */
 export function TitleBarLeftActions({ title }: { title?: string }) {
-  const { t } = useTranslation()
-  const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
-  const focusMode = useUIStore(state => state.focusMode)
-  const toggleLeftSidebar = useUIStore(state => state.toggleLeftSidebar)
-  const isSidebarOpen = leftSidebarVisible && !focusMode
-
   return (
     <div className="flex min-w-0 items-center gap-1.5">
-      <Button
-        onClick={toggleLeftSidebar}
-        variant="ghost"
-        size="icon"
-        className={cn(
-          'h-7 w-7 text-foreground/70 hover:text-foreground',
-          isSidebarOpen && 'bg-foreground/6 text-foreground'
-        )}
-        title={t(
-          isSidebarOpen
-            ? 'titlebar.hideLeftSidebar'
-            : 'titlebar.showLeftSidebar'
-        )}
-        aria-label={t(
-          isSidebarOpen
-            ? 'titlebar.hideLeftSidebar'
-            : 'titlebar.showLeftSidebar'
-        )}
-      >
-        {isSidebarOpen ? (
-          <PanelLeftClose className="h-3.5 w-3.5" />
-        ) : (
-          <PanelLeft className="h-3.5 w-3.5" />
-        )}
-      </Button>
+      <img
+        src="/Icon.svg"
+        alt=""
+        draggable={false}
+        className="h-5 w-5 shrink-0 rounded-[5px] select-none"
+      />
       {title && (
-        <span className="hidden truncate text-xs font-medium text-foreground/80 sm:inline-block">
+        <span className="hidden truncate text-xs font-medium text-foreground/85 sm:inline-block">
           {title}
         </span>
       )}

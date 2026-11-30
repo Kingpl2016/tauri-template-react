@@ -5,6 +5,7 @@ import type {
 
 export const DEFAULT_WORKBENCH_LAYOUT: WorkbenchLayoutSnapshot = {
   leftSidebarVisible: true,
+  leftNavMode: 'dual',
   rightSidebarVisible: false,
   rightDockMode: 'tabs',
   bottomPanelVisible: false,
@@ -30,6 +31,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly SavedLayoutPreset[] = [
     builtin: true,
     layout: {
       leftSidebarVisible: true,
+      leftNavMode: 'dual',
       rightSidebarVisible: false,
       rightDockMode: 'split',
       bottomPanelVisible: true,
@@ -48,6 +50,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly SavedLayoutPreset[] = [
     builtin: true,
     layout: {
       leftSidebarVisible: true,
+      leftNavMode: 'dual',
       rightSidebarVisible: true,
       rightDockMode: 'split',
       bottomPanelVisible: true,
@@ -66,6 +69,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly SavedLayoutPreset[] = [
     builtin: true,
     layout: {
       leftSidebarVisible: false,
+      leftNavMode: 'dual',
       rightSidebarVisible: true,
       rightDockMode: 'stack',
       bottomPanelVisible: false,
@@ -84,6 +88,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly SavedLayoutPreset[] = [
     builtin: true,
     layout: {
       leftSidebarVisible: true,
+      leftNavMode: 'dual',
       rightSidebarVisible: false,
       rightDockMode: 'tabs',
       bottomPanelVisible: false,

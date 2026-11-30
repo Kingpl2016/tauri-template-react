@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import type {
   ActivityBarPosition,
   BottomPanelAlignment,
+  LeftNavMode,
   PrimarySideBarPosition,
   RightDockMode,
 } from '@/core/plugin-api'
@@ -52,6 +53,7 @@ export function WorkspaceLayoutPopover() {
   const rightDockPanes = useUIStore(state => state.rightDockPanes)
   const rightDockMode = useUIStore(state => state.rightDockMode)
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
+  const leftNavMode = useUIStore(state => state.leftNavMode)
   const bottomPanelVisible = useUIStore(state => state.bottomPanelVisible)
   const statusBarVisible = useUIStore(state => state.statusBarVisible)
   const commandCenterVisible = useUIStore(state => state.commandCenterVisible)
@@ -83,6 +85,15 @@ export function WorkspaceLayoutPopover() {
     setPresetName('')
     setSavingPreset(false)
   }
+
+  const leftNavModeOptions: readonly {
+    value: LeftNavMode
+    label: string
+  }[] = [
+    { value: 'dual', label: t('layout.leftNavMode.dual') },
+    { value: 'tree', label: t('layout.leftNavMode.tree') },
+    { value: 'compact', label: t('layout.leftNavMode.compact') },
+  ]
 
   const activityOptions: readonly {
     value: ActivityBarPosition
@@ -400,8 +411,39 @@ export function WorkspaceLayoutPopover() {
             ))}
           </div>
 
-          {/* Activity Bar Position */}
+          {/* Left Navigation Mode */}
           <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted-foreground">
+              {t('layout.leftNavMode')}
+            </span>
+            <div className="inline-flex rounded-md border border-border/70 bg-muted/50 p-0.5">
+              {leftNavModeOptions.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() =>
+                    useUIStore.getState().setLeftNavMode(opt.value)
+                  }
+                  className={cn(
+                    'rounded px-1.5 py-0.5 text-[11px] transition-colors',
+                    leftNavMode === opt.value
+                      ? 'bg-canvas font-medium text-brand shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Activity Bar Position */}
+          <div
+            className={cn(
+              'flex items-center justify-between gap-2',
+              leftNavMode !== 'dual' && 'pointer-events-none opacity-45'
+            )}
+          >
             <span className="text-[11px] text-muted-foreground">
               {t('layout.activityBarLabel')}
             </span>
@@ -410,6 +452,7 @@ export function WorkspaceLayoutPopover() {
                 <button
                   key={opt.value}
                   type="button"
+                  disabled={leftNavMode !== 'dual'}
                   onClick={() =>
                     useUIStore.getState().setActivityBarPosition(opt.value)
                   }

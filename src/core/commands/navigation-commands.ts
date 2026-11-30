@@ -118,6 +118,27 @@ export const navigationCommands: AppCommand[] = [
   },
 
   {
+    id: 'cycle-left-nav-mode',
+    labelKey: 'commands.cycleLeftNavMode.label',
+    descriptionKey: 'commands.cycleLeftNavMode.description',
+    icon: Sidebar,
+    group: 'navigation',
+    keywords: [
+      'sidebar',
+      'menu',
+      'tree',
+      'compact',
+      'dual',
+      'navigation',
+      'layout',
+    ],
+
+    execute: () => {
+      useUIStore.getState().cycleLeftNavMode()
+    },
+  },
+
+  {
     id: 'toggle-status-bar',
     labelKey: 'commands.toggleStatusBar.label',
     descriptionKey: 'commands.toggleStatusBar.description',

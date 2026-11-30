@@ -22,6 +22,7 @@ import type {
   PluginApp,
   PluginLayoutController,
   PluginManifest,
+  PluginMenuItemOptions,
   PluginMountFn,
   PluginPageHandle,
   PluginPageOptions,
@@ -95,6 +96,10 @@ export function createPluginApp(
     closeLeftSidebar: () => {
       assertPluginPermission(pluginId, declared, 'ui:slots')
       useUIStore.getState().setLeftSidebarVisible(false)
+    },
+    setLeftNavMode: mode => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setLeftNavMode(mode)
     },
     openRightSidebar: () => {
       assertPluginPermission(pluginId, declared, 'ui:slots')
@@ -233,6 +238,7 @@ export function createPluginApp(
         savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'system'
       return {
         leftSidebarVisible: ui.leftSidebarVisible,
+        leftNavMode: ui.leftNavMode,
         rightSidebarVisible: ui.rightSidebarVisible,
         rightDockMode: ui.rightDockMode,
         bottomPanelVisible: ui.bottomPanelVisible,
@@ -364,6 +370,63 @@ export function createPluginApp(
     })
   }
 
+  const registerMenuItem = (options: PluginMenuItemOptions): Disposer => {
+    assertPluginPermission(pluginId, declared, 'ui:slots')
+    const id = options.id ?? nextKey('menu-id')
+    const key = `${pluginId}:menu:${id}`
+
+    const mainHandle = options.mainView
+      ? registerNamedPage('main-content', {
+          id: `${id}:main`,
+          title: options.label,
+          titleKey: options.labelKey,
+          icon: options.icon,
+          view: options.mainView,
+          order: options.order,
+        })
+      : null
+
+    const inspectorHandle = options.inspectorView
+      ? registerNamedPage('right-sidebar', {
+          id: `${id}:inspector`,
+          title: options.label,
+          titleKey: options.labelKey,
+          icon: options.icon,
+          view: options.inspectorView,
+          order: options.order,
+        })
+      : null
+
+    usePluginStore.getState().addMenuContribution({
+      key,
+      id,
+      pluginId,
+      label: options.label,
+      labelKey: options.labelKey,
+      group: options.group ?? manifest.name,
+      groupKey: options.groupKey,
+      parentId: options.parentId,
+      icon: options.icon,
+      badge: options.badge,
+      order: options.order ?? 100,
+      onActivate: () => {
+        if (mainHandle) {
+          mainHandle.activate()
+        }
+        if (inspectorHandle) {
+          inspectorHandle.activate()
+        }
+        options.onSelect?.()
+      },
+    })
+
+    return track(() => {
+      usePluginStore.getState().removeMenuContribution(key)
+      mainHandle?.dispose()
+      inspectorHandle?.dispose()
+    })
+  }
+
   const registerSlotView = (
     slot: Parameters<PluginApp['ui']['slot']>[0],
     view: PluginView,
@@ -420,6 +483,8 @@ export function createPluginApp(
       },
 
       activity: registerActivityItem,
+
+      menu: registerMenuItem,
 
       page: registerNamedPage,
 

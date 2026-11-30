@@ -5,6 +5,7 @@ import type {
   BottomPanelAlignment,
   BottomPanelMode,
   DockZone,
+  LeftNavMode,
   PrimarySideBarPosition,
   RightDockMode,
   SavedLayoutPreset,
@@ -57,6 +58,7 @@ function readLegacyCanvasStyle(): CanvasStyle {
 
 function extractLayoutSnapshot(state: {
   leftSidebarVisible: boolean
+  leftNavMode: LeftNavMode
   rightSidebarVisible: boolean
   rightDockMode: RightDockMode
   bottomPanelVisible: boolean
@@ -70,6 +72,7 @@ function extractLayoutSnapshot(state: {
 }): WorkbenchLayoutSnapshot {
   return {
     leftSidebarVisible: state.leftSidebarVisible,
+    leftNavMode: state.leftNavMode,
     rightSidebarVisible: state.rightSidebarVisible,
     rightDockMode: state.rightDockMode,
     bottomPanelVisible: state.bottomPanelVisible,
@@ -98,6 +101,7 @@ function persistFromState(state: UIState): void {
 
 interface UIState {
   leftSidebarVisible: boolean
+  leftNavMode: LeftNavMode
   rightSidebarVisible: boolean
   rightDockMode: RightDockMode
   rightDockPanes: RightDockPaneInstance[]
@@ -130,6 +134,8 @@ interface UIState {
 
   toggleLeftSidebar: () => void
   setLeftSidebarVisible: (visible: boolean) => void
+  setLeftNavMode: (mode: LeftNavMode) => void
+  cycleLeftNavMode: () => void
   toggleRightSidebar: () => void
   setRightSidebarVisible: (visible: boolean) => void
   setRightDockMode: (mode: RightDockMode) => void
@@ -208,6 +214,7 @@ export const useUIStore = create<UIState>()(
   devtools(
     (set, get) => ({
       leftSidebarVisible: initialLayout.leftSidebarVisible,
+      leftNavMode: initialLayout.leftNavMode,
       rightSidebarVisible: initialLayout.rightSidebarVisible,
       rightDockMode: initialLayout.rightDockMode,
       rightDockPanes: initialRightDockPanes,
@@ -261,6 +268,29 @@ export const useUIStore = create<UIState>()(
           'setLeftSidebarVisible'
         )
         persistFromState(get())
+      },
+
+      setLeftNavMode: leftNavMode => {
+        set(
+          state => ({
+            leftNavMode,
+            leftSidebarVisible:
+              leftNavMode === 'dual' ? state.leftSidebarVisible : true,
+            focusMode: false,
+            activeLayoutPresetId: 'custom',
+          }),
+          undefined,
+          'setLeftNavMode'
+        )
+        persistFromState(get())
+      },
+
+      cycleLeftNavMode: () => {
+        const order: LeftNavMode[] = ['dual', 'tree', 'compact']
+        const current = get().leftNavMode
+        const next =
+          order[(order.indexOf(current) + 1) % order.length] ?? 'dual'
+        get().setLeftNavMode(next)
       },
 
       toggleRightSidebar: () => {

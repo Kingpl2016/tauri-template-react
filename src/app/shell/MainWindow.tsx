@@ -9,6 +9,7 @@ import {
 import { TitleBar } from '@/app/shell/titlebar/TitleBar'
 import { ActivityRail } from './ActivityRail'
 import { BottomPanel } from './BottomPanel'
+import { CompactNavRail } from './CompactNavRail'
 import { LeftSideBar } from './LeftSideBar'
 import { RightSideBar } from './RightSideBar'
 import { MainWindowContent } from './MainWindowContent'
@@ -17,7 +18,7 @@ import { useTheme } from '@/core/hooks/use-theme'
 import { usePreferences } from '@/core/services/preferences'
 import { useUIStore } from '@/core/store/ui-store'
 import { useMainWindowEventListeners } from '@/core/hooks/useMainWindowEventListeners'
-import { PluginSlot, usePluginStore } from '@/core/plugin-runtime'
+import { PluginSlot } from '@/core/plugin-runtime'
 import { usePlatform } from '@/shared/hooks/use-platform'
 import { formatShortcut } from '@/shared/lib/platform-strings'
 import { cn } from '@/shared/lib/utils'
@@ -52,6 +53,7 @@ export function MainWindow() {
   const verticalGroupRef = useRef<ImperativePanelGroupHandle>(null)
 
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
+  const leftNavMode = useUIStore(state => state.leftNavMode)
   const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
   const bottomPanelVisible = useUIStore(state => state.bottomPanelVisible)
   const bottomPanelMaximized = useUIStore(state => state.bottomPanelMaximized)
@@ -66,12 +68,15 @@ export function MainWindow() {
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const commandPaletteOpen = useUIStore(state => state.commandPaletteOpen)
   const preferencesOpen = useUIStore(state => state.preferencesOpen)
-  const pluginCount = usePluginStore(state => Object.keys(state.records).length)
 
-  const showPrimarySidebar = leftSidebarVisible && !focusMode
+  const showPrimarySidebar =
+    leftSidebarVisible && !focusMode && leftNavMode !== 'compact'
   const showSecondarySidebar = rightSidebarVisible && !focusMode
   const showBottomPanel = bottomPanelVisible && !focusMode
-  const showSideActivityRail = !focusMode && activityBarPosition === 'side'
+  const showSideActivityRail =
+    !focusMode && leftNavMode === 'dual' && activityBarPosition === 'side'
+  const showCompactNavRail =
+    !focusMode && leftSidebarVisible && leftNavMode === 'compact'
   const showStatusBar = !focusMode && statusBarVisible
   const isFloating = canvasStyle === 'floating' && !focusMode
   const restoreLayout = preferences?.restoreLayout ?? true
@@ -381,11 +386,15 @@ export function MainWindow() {
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {showSideActivityRail && isPrimaryLeft && <ActivityRail side="left" />}
+        {showCompactNavRail && isPrimaryLeft && <CompactNavRail side="left" />}
 
         <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {renderWorkbenchColumns()}
         </div>
 
+        {showCompactNavRail && !isPrimaryLeft && (
+          <CompactNavRail side="right" />
+        )}
         {showSideActivityRail && !isPrimaryLeft && (
           <ActivityRail side="right" />
         )}
@@ -395,12 +404,6 @@ export function MainWindow() {
       {showStatusBar && (
         <footer className="flex h-[26px] shrink-0 items-center justify-between border-t border-border/60 bg-shell px-3 text-[11px] text-muted-foreground select-none">
           <div className="flex items-center gap-2.5">
-            <span className="flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              <span className="tabular-nums">
-                {t('statusbar.ready', { count: pluginCount })}
-              </span>
-            </span>
             <PluginSlot name="statusbar-left" />
           </div>
           <div className="flex items-center gap-2.5">
