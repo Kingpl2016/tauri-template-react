@@ -21,7 +21,8 @@ export type ActivityBarPosition = 'side' | 'top' | 'hidden'
 export type PrimarySideBarPosition = 'left' | 'right'
 export type BottomPanelAlignment = 'center' | 'justify' | 'left' | 'right'
 export type BottomPanelMode = 'tabs' | 'split'
-export type RightDockMode = 'tabs' | 'split' | 'stack'
+export type UIDensity = 'compact' | 'default' | 'comfortable'
+export type RightDockMode = 'tabs' | 'split' | 'columns' | 'stack' | 'drawer'
 
 export interface WorkbenchLayoutSnapshot {
   leftSidebarVisible: boolean
@@ -207,6 +208,8 @@ export interface PluginLayoutState {
   activeLayoutPresetId: string
   focusMode: boolean
   canvasStyle: 'floating' | 'flush'
+  uiDensity: UIDensity
+  squareCorners: boolean
   activitySection: string
   theme: 'light' | 'dark' | 'system'
 }
@@ -238,6 +241,8 @@ export interface PluginLayoutController {
   setCommandCenterVisible: (visible: boolean) => void
   setFocusMode: (enabled: boolean) => void
   setCanvasStyle: (style: 'floating' | 'flush') => void
+  setUiDensity: (density: UIDensity) => void
+  setSquareCorners: (enabled: boolean) => void
   setTheme: (theme: 'light' | 'dark' | 'system') => void
   activatePage: (target: PluginPageTarget, key: string) => void
   openRightPane: (
@@ -248,6 +253,8 @@ export interface PluginLayoutController {
     key: string,
     options?: { split?: boolean; duplicate?: boolean }
   ) => string
+  openFloatingPane: (pageKey: string) => void
+  closeFloatingPane: (pageKey: string) => void
   setRightDockMode: (mode: RightDockMode) => void
   moveView: (pageKey: string, targetZone: DockZone) => void
   resetViewLocations: () => void

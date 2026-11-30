@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { WorkspaceSelection } from '@/core/plugin-api'
 import { cn } from '@/shared/lib/utils'
 import {
@@ -14,9 +16,15 @@ import { useZoneCatalog } from './view-routing'
 interface RightSideBarProps {
   children?: React.ReactNode
   className?: string
+  isDrawer?: boolean
 }
 
-export function RightSideBar({ children, className }: RightSideBarProps) {
+export function RightSideBar({
+  children,
+  className,
+  isDrawer = false,
+}: RightSideBarProps) {
+  const { t } = useTranslation()
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const focusMode = useUIStore(state => state.focusMode)
   const primarySideBarPosition = useUIStore(
@@ -80,22 +88,29 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
   return (
     <div
       className={cn(
-        'flex h-full flex-col overflow-hidden bg-shell',
-        isFloating
-          ? primarySideBarPosition === 'left'
-            ? 'p-1.5 pt-1 pl-0.5'
-            : 'p-1.5 pt-1 pr-0.5'
-          : primarySideBarPosition === 'left'
-            ? 'border-l border-border/60'
-            : 'border-r border-border/60',
+        'flex h-full flex-col overflow-hidden',
+        isDrawer
+          ? 'bg-transparent'
+          : cn(
+              'bg-shell',
+              isFloating
+                ? primarySideBarPosition === 'left'
+                  ? 'p-1.5 pt-1 pl-0.5'
+                  : 'p-1.5 pt-1 pr-0.5'
+                : primarySideBarPosition === 'left'
+                  ? 'border-l border-border/60'
+                  : 'border-r border-border/60'
+            ),
         className
       )}
     >
       <div
         className={cn(
           'flex min-h-0 flex-1 flex-col overflow-hidden',
-          isFloating &&
-            'rounded-xl border border-border/70 bg-canvas/75 shadow-2xs'
+          isDrawer
+            ? 'rounded-xl border border-border/80 bg-canvas/95 shadow-2xl backdrop-blur-md'
+            : isFloating &&
+                'rounded-xl border border-border/70 bg-canvas/75 shadow-2xs'
         )}
       >
         {children ??
@@ -108,6 +123,21 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
               panes={effectivePanes}
               activeInstanceId={rightDockActiveInstanceId}
               maxPanes={APP_SHELL_CONFIG.layout.rightDockMaxSplit}
+              headerExtraActions={
+                isDrawer ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      useUIStore.getState().setRightSidebarVisible(false)
+                    }
+                    title={t('dock.closePane')}
+                    aria-label={t('dock.closePane')}
+                    className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : undefined
+              }
               onSelectInstance={id =>
                 useUIStore.getState().setRightDockActiveInstance(id)
               }
@@ -129,6 +159,9 @@ export function RightSideBar({ children, className }: RightSideBarProps) {
               }
               onMoveView={(pageKey, targetZone) =>
                 useUIStore.getState().moveViewToZone(pageKey, targetZone)
+              }
+              onPopoutView={pageKey =>
+                useUIStore.getState().openFloatingPane(pageKey)
               }
             />
           ) : rightSlots.length > 0 ? (

@@ -51,7 +51,13 @@ const VALID_BOTTOM_ALIGN = new Set<BottomPanelAlignment>([
   'right',
 ])
 const VALID_BOTTOM_MODE = new Set<BottomPanelMode>(['tabs', 'split'])
-const VALID_RIGHT_MODE = new Set<RightDockMode>(['tabs', 'split', 'stack'])
+const VALID_RIGHT_MODE = new Set<RightDockMode>([
+  'tabs',
+  'split',
+  'columns',
+  'stack',
+  'drawer',
+])
 
 function normalizeLayoutSnapshot(raw: unknown): WorkbenchLayoutSnapshot {
   if (!raw || typeof raw !== 'object') {

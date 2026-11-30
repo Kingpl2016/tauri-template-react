@@ -9,6 +9,7 @@ import type {
   PrimarySideBarPosition,
   RightDockMode,
   SavedLayoutPreset,
+  UIDensity,
   WorkbenchLayoutSnapshot,
 } from '@/core/plugin-api'
 import {
@@ -26,7 +27,7 @@ import {
 export type CanvasStyle = 'floating' | 'flush'
 export type AccentColor =
   'indigo' | 'emerald' | 'violet' | 'amber' | 'rose' | 'slate'
-export type UIDensity = 'compact' | 'default' | 'comfortable'
+export type { UIDensity }
 export type ActivitySection = 'workspace' | 'plugins' | `plugin:${string}`
 
 export interface RightDockPaneInstance {
@@ -131,6 +132,7 @@ interface UIState {
   commandPaletteOpen: boolean
   preferencesOpen: boolean
   preferencesTab: string
+  floatingModalPageKeys: string[]
 
   toggleLeftSidebar: () => void
   setLeftSidebarVisible: (visible: boolean) => void
@@ -145,6 +147,10 @@ interface UIState {
   ) => string
   toggleRightPaneByKey: (pageKey: string) => void
   closeRightPane: (instanceId: string) => void
+  closeAllRightPanes: () => void
+  openFloatingPane: (pageKey: string) => void
+  closeFloatingPane: (pageKey: string) => void
+  toggleFloatingPane: (pageKey: string) => void
   setRightDockActiveInstance: (instanceId: string) => void
   toggleRightPaneCollapsed: (instanceId: string) => void
   reorderRightPane: (instanceId: string, direction: 'up' | 'down') => void
@@ -245,6 +251,7 @@ export const useUIStore = create<UIState>()(
       commandPaletteOpen: false,
       preferencesOpen: false,
       preferencesTab: 'general',
+      floatingModalPageKeys: [],
 
       toggleLeftSidebar: () => {
         set(
@@ -481,6 +488,52 @@ export const useUIStore = create<UIState>()(
           'closeRightPane'
         )
         persistFromState(get())
+      },
+
+      closeAllRightPanes: () => {
+        set(
+          {
+            rightDockPanes: [],
+            rightDockActiveInstanceId: null,
+            rightSidebarVisible: false,
+          },
+          undefined,
+          'closeAllRightPanes'
+        )
+        persistFromState(get())
+      },
+
+      openFloatingPane: pageKey => {
+        set(
+          state => ({
+            floatingModalPageKeys: state.floatingModalPageKeys.includes(pageKey)
+              ? state.floatingModalPageKeys
+              : [...state.floatingModalPageKeys, pageKey],
+          }),
+          undefined,
+          'openFloatingPane'
+        )
+      },
+
+      closeFloatingPane: pageKey => {
+        set(
+          state => ({
+            floatingModalPageKeys: state.floatingModalPageKeys.filter(
+              k => k !== pageKey
+            ),
+          }),
+          undefined,
+          'closeFloatingPane'
+        )
+      },
+
+      toggleFloatingPane: pageKey => {
+        const exists = get().floatingModalPageKeys.includes(pageKey)
+        if (exists) {
+          get().closeFloatingPane(pageKey)
+        } else {
+          get().openFloatingPane(pageKey)
+        }
       },
 
       setRightDockActiveInstance: instanceId => {

@@ -161,6 +161,14 @@ export function createPluginApp(
       assertPluginPermission(pluginId, declared, 'ui:slots')
       useUIStore.getState().setCanvasStyle(style)
     },
+    setUiDensity: density => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setUiDensity(density)
+    },
+    setSquareCorners: enabled => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().setSquareCornersPreference(enabled)
+    },
     setTheme: theme => {
       assertPluginPermission(pluginId, declared, 'ui:slots')
       window.dispatchEvent(new CustomEvent('app:theme-set', { detail: theme }))
@@ -183,6 +191,14 @@ export function createPluginApp(
       assertPluginPermission(pluginId, declared, 'ui:slots')
       usePluginStore.getState().setActivePageKey('bottom-panel', key)
       return useUIStore.getState().openBottomPane(key, options)
+    },
+    openFloatingPane: pageKey => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().openFloatingPane(pageKey)
+    },
+    closeFloatingPane: pageKey => {
+      assertPluginPermission(pluginId, declared, 'ui:slots')
+      useUIStore.getState().closeFloatingPane(pageKey)
     },
     setRightDockMode: mode => {
       assertPluginPermission(pluginId, declared, 'ui:slots')
@@ -252,6 +268,8 @@ export function createPluginApp(
         activeLayoutPresetId: ui.activeLayoutPresetId,
         focusMode: ui.focusMode,
         canvasStyle: ui.canvasStyle,
+        uiDensity: ui.uiDensity,
+        squareCorners: ui.squareCornersPreference,
         activitySection: ui.activitySection,
         theme,
       }

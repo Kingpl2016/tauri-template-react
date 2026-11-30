@@ -12,8 +12,9 @@ import {
   usePluginStore,
 } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
+import { FloatingPaneHost } from '../FloatingPaneHost'
 import { RightSideBar } from '../RightSideBar'
-import { WorkspaceLayoutPopover } from '../titlebar/WorkspaceLayoutPopover'
+import { RightPanelsPopover } from '../titlebar/RightPanelsPopover'
 
 function StatefulDraftPane({ instanceId }: PluginPageViewProps) {
   const [draft, setDraft] = useState('')
@@ -50,6 +51,7 @@ describe('RightDock multi-select panel container', () => {
       rightDockPanes: [],
       rightDockActiveInstanceId: null,
       viewLocations: {},
+      floatingModalPageKeys: [],
       focusMode: false,
     })
   })
@@ -162,13 +164,14 @@ describe('RightDock multi-select panel container', () => {
 
     render(
       <div>
-        <WorkspaceLayoutPopover />
+        <RightPanelsPopover />
         <RightSideBar />
+        <FloatingPaneHost />
       </div>
     )
 
-    // Open top-right dropdown and check Panel Alpha & Panel Beta
-    fireEvent.click(screen.getByTestId('workspace-layout-trigger'))
+    // Open top-right Panels dropdown and check Panel Alpha & Panel Beta
+    fireEvent.click(screen.getByTestId('right-panels-trigger'))
     const alphaToggle = await screen.findByRole('menuitemcheckbox', {
       name: /Panel Alpha/i,
     })
@@ -184,10 +187,42 @@ describe('RightDock multi-select panel container', () => {
     expect(useUIStore.getState().rightDockPanes).toHaveLength(2)
     expect(useUIStore.getState().rightDockMode).toBe('split')
 
-    // Uncheck both -> right sidebar collapses automatically
-    fireEvent.click(alphaToggle)
+    // Switch between columns & drawer panel forms
+    const colsRadio = screen.getByRole('radio', { name: /columns|并排/i })
+    fireEvent.click(colsRadio)
+    expect(useUIStore.getState().rightDockMode).toBe('columns')
+
+    const drawerRadio = screen.getByRole('radio', { name: /drawer|抽屉/i })
+    fireEvent.click(drawerRadio)
+    expect(useUIStore.getState().rightDockMode).toBe('drawer')
+
+    // Pop out Panel Alpha to floating modal dialog & dock back
+    const popoutAlpha = screen.getByRole('button', {
+      name: /Pop out.*Panel Alpha|独立弹窗预览.*Panel Alpha/i,
+    })
+    fireEvent.click(popoutAlpha)
+    expect(useUIStore.getState().floatingModalPageKeys).toContain(
+      'multi-select-demo:panel-a'
+    )
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+
+    const dockBackBtn = screen.getByRole('button', {
+      name: /Dock back|停靠回右侧/i,
+    })
+    fireEvent.click(dockBackBtn)
+    expect(useUIStore.getState().floatingModalPageKeys).toHaveLength(0)
+
+    // Reopen popover and uncheck both -> right sidebar collapses automatically
+    fireEvent.click(screen.getByTestId('right-panels-trigger'))
+    const alphaToggle2 = await screen.findByRole('menuitemcheckbox', {
+      name: /Panel Alpha/i,
+    })
+    const betaToggle2 = await screen.findByRole('menuitemcheckbox', {
+      name: /Panel Beta/i,
+    })
+    fireEvent.click(alphaToggle2)
     expect(useUIStore.getState().rightDockPanes).toHaveLength(1)
-    fireEvent.click(betaToggle)
+    fireEvent.click(betaToggle2)
     expect(useUIStore.getState().rightDockPanes).toHaveLength(0)
     expect(useUIStore.getState().rightSidebarVisible).toBe(false)
 

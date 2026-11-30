@@ -10,6 +10,7 @@ import {
   PanelBottom,
   PanelLeft,
   PanelRight,
+  PictureInPicture2,
   Plus,
   Puzzle,
   Rows2,
@@ -71,6 +72,7 @@ interface DockContainerProps {
   onReplacePage: (instanceId: string, pageKey: string) => void
   onModeChange: (mode: RightDockMode) => void
   onMoveView?: (pageKey: string, targetZone: DockZone) => void
+  onPopoutView?: (pageKey: string) => void
 }
 
 function MoveViewButton({
@@ -191,6 +193,7 @@ export function DockContainer({
   onReplacePage,
   onModeChange,
   onMoveView,
+  onPopoutView,
 }: DockContainerProps) {
   const { t } = useTranslation()
   const [addMenuOpen, setAddMenuOpen] = useState(false)
@@ -331,8 +334,8 @@ export function DockContainer({
     </Popover>
   )
 
-  // ================= MODE 1: TABS (Keep-Alive) =================
-  if (mode === 'tabs') {
+  // ================= MODE 1: TABS / DRAWER (Keep-Alive) =================
+  if (mode === 'tabs' || mode === 'drawer') {
     const activeId = activeEntry?.pane.instanceId ?? ''
     return (
       <div
@@ -408,6 +411,17 @@ export function DockContainer({
                   <CopyPlus className="h-3.5 w-3.5" />
                 </button>
               )}
+            {activeEntry && onPopoutView && (
+              <button
+                type="button"
+                onClick={() => onPopoutView(activeEntry.pane.pageKey)}
+                title={t('dock.popoutPane')}
+                aria-label={t('dock.popoutPane')}
+                className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
+              >
+                <PictureInPicture2 className="h-3.5 w-3.5" />
+              </button>
+            )}
             {activeEntry && onMoveView && (
               <MoveViewButton
                 currentZone={zone}
@@ -454,13 +468,14 @@ export function DockContainer({
     )
   }
 
-  // ================= MODE 2: SPLIT (Resizable Multi-Pane) =================
-  if (mode === 'split') {
+  // ================= MODE 2: SPLIT / COLUMNS (Resizable Multi-Pane) =================
+  if (mode === 'split' || mode === 'columns') {
     const defaultSize = Math.floor(100 / labeledPanes.length)
+    const splitDirection = mode === 'columns' ? 'horizontal' : orientation
     return (
       <div
         data-dock-zone={zone}
-        data-dock-mode="split"
+        data-dock-mode={mode}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -470,8 +485,8 @@ export function DockContainer({
         )}
       >
         <ResizablePanelGroup
-          direction={orientation}
-          autoSaveId={`dock-${zone}-split-${labeledPanes.length}`}
+          direction={splitDirection}
+          autoSaveId={`dock-${zone}-${mode}-${labeledPanes.length}`}
         >
           {labeledPanes.map(({ pane, item, displayTitle }, index) => {
             const Icon = item.icon ?? (item.isBuiltin ? Layers : Puzzle)
@@ -568,6 +583,17 @@ export function DockContainer({
                             <ArrowDown className="h-3 w-3" />
                           </button>
                         )}
+                        {onPopoutView && (
+                          <button
+                            type="button"
+                            onClick={() => onPopoutView(pane.pageKey)}
+                            title={t('dock.popoutPane')}
+                            aria-label={t('dock.popoutPane')}
+                            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                          >
+                            <PictureInPicture2 className="h-3 w-3" />
+                          </button>
+                        )}
                         {onMoveView && (
                           <MoveViewButton
                             currentZone={zone}
@@ -650,6 +676,17 @@ export function DockContainer({
               </button>
 
               <div className="flex shrink-0 items-center gap-0.5">
+                {onPopoutView && (
+                  <button
+                    type="button"
+                    onClick={() => onPopoutView(pane.pageKey)}
+                    title={t('dock.popoutPane')}
+                    aria-label={t('dock.popoutPane')}
+                    className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                  >
+                    <PictureInPicture2 className="h-3 w-3" />
+                  </button>
+                )}
                 {onMoveView && (
                   <MoveViewButton
                     currentZone={zone}

@@ -10,6 +10,7 @@ import { TitleBar } from '@/app/shell/titlebar/TitleBar'
 import { ActivityRail } from './ActivityRail'
 import { BottomPanel } from './BottomPanel'
 import { CompactNavRail } from './CompactNavRail'
+import { FloatingPaneHost } from './FloatingPaneHost'
 import { LeftSideBar } from './LeftSideBar'
 import { RightSideBar } from './RightSideBar'
 import { MainWindowContent } from './MainWindowContent'
@@ -55,6 +56,7 @@ export function MainWindow() {
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const leftNavMode = useUIStore(state => state.leftNavMode)
   const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
+  const rightDockMode = useUIStore(state => state.rightDockMode)
   const bottomPanelVisible = useUIStore(state => state.bottomPanelVisible)
   const bottomPanelMaximized = useUIStore(state => state.bottomPanelMaximized)
   const bottomPanelAlignment = useUIStore(state => state.bottomPanelAlignment)
@@ -72,6 +74,9 @@ export function MainWindow() {
   const showPrimarySidebar =
     leftSidebarVisible && !focusMode && leftNavMode !== 'compact'
   const showSecondarySidebar = rightSidebarVisible && !focusMode
+  const showSecondaryPanelInGrid =
+    showSecondarySidebar && rightDockMode !== 'drawer'
+  const showRightDrawer = showSecondarySidebar && rightDockMode === 'drawer'
   const showBottomPanel = bottomPanelVisible && !focusMode
   const showSideActivityRail =
     !focusMode && leftNavMode === 'dual' && activityBarPosition === 'side'
@@ -108,9 +113,9 @@ export function MainWindow() {
 
   const leftEdgeVisible = isPrimaryLeft
     ? showPrimarySidebar
-    : showSecondarySidebar
+    : showSecondaryPanelInGrid
   const rightEdgeVisible = isPrimaryLeft
-    ? showSecondarySidebar
+    ? showSecondaryPanelInGrid
     : showPrimarySidebar
 
   const leftEdgeContent = isPrimaryLeft ? <LeftSideBar /> : <RightSideBar />
@@ -388,8 +393,19 @@ export function MainWindow() {
         {showSideActivityRail && isPrimaryLeft && <ActivityRail side="left" />}
         {showCompactNavRail && isPrimaryLeft && <CompactNavRail side="left" />}
 
-        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {renderWorkbenchColumns()}
+          {showRightDrawer && (
+            <div
+              data-right-drawer="true"
+              className={cn(
+                'pointer-events-auto absolute inset-y-0 z-30 w-[360px] max-w-[85vw] p-1.5',
+                isPrimaryLeft ? 'right-0' : 'left-0'
+              )}
+            >
+              <RightSideBar isDrawer className="h-full" />
+            </div>
+          )}
         </div>
 
         {showCompactNavRail && !isPrimaryLeft && (
@@ -435,6 +451,7 @@ export function MainWindow() {
         </Suspense>
       )}
       <PluginSlot name="overlays" />
+      <FloatingPaneHost />
       <Toaster
         position="bottom-right"
         theme={

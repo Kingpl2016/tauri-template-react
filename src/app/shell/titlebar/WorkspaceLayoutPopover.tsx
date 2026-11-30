@@ -1,14 +1,9 @@
 import { useState } from 'react'
 import {
-  AppWindow,
-  Check,
   ChevronDown,
   LayoutPanelLeft,
-  ListCollapse,
   Plus,
-  Puzzle,
   RotateCcw,
-  Rows2,
   Trash2,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -17,10 +12,8 @@ import type {
   BottomPanelAlignment,
   LeftNavMode,
   PrimarySideBarPosition,
-  RightDockMode,
 } from '@/core/plugin-api'
 import { BUILTIN_LAYOUT_PRESETS } from '@/core/layout/layout-presets'
-import { resolvePluginText } from '@/core/i18n'
 import { useUIStore } from '@/core/store/ui-store'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,17 +23,6 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { cn } from '@/shared/lib/utils'
-import { useZoneCatalog } from '../view-routing'
-
-const DOCK_MODE_OPTIONS: readonly {
-  mode: RightDockMode
-  labelKey: string
-  icon: typeof AppWindow
-}[] = [
-  { mode: 'tabs', labelKey: 'dock.mode.tabs', icon: AppWindow },
-  { mode: 'split', labelKey: 'dock.mode.split', icon: Rows2 },
-  { mode: 'stack', labelKey: 'dock.mode.stack', icon: ListCollapse },
-] as const
 
 export function WorkspaceLayoutPopover() {
   const { t } = useTranslation()
@@ -48,12 +30,9 @@ export function WorkspaceLayoutPopover() {
   const [savingPreset, setSavingPreset] = useState(false)
   const [presetName, setPresetName] = useState('')
 
-  const rightCatalog = useZoneCatalog('right-sidebar')
-  const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
-  const rightDockPanes = useUIStore(state => state.rightDockPanes)
-  const rightDockMode = useUIStore(state => state.rightDockMode)
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const leftNavMode = useUIStore(state => state.leftNavMode)
+  const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
   const bottomPanelVisible = useUIStore(state => state.bottomPanelVisible)
   const statusBarVisible = useUIStore(state => state.statusBarVisible)
   const commandCenterVisible = useUIStore(state => state.commandCenterVisible)
@@ -68,14 +47,6 @@ export function WorkspaceLayoutPopover() {
   const viewLocations = useUIStore(state => state.viewLocations)
   const focusMode = useUIStore(state => state.focusMode)
 
-  const openRightKeys = new Set(
-    rightSidebarVisible && !focusMode
-      ? rightDockPanes.map(pane => pane.pageKey)
-      : []
-  )
-  const checkedCount = rightCatalog.filter(item =>
-    openRightKeys.has(item.key)
-  ).length
   const hasMovedViews = Object.keys(viewLocations).length > 0
 
   const handleSavePreset = () => {
@@ -130,6 +101,12 @@ export function WorkspaceLayoutPopover() {
       onToggle: () => useUIStore.getState().toggleLeftSidebar(),
     },
     {
+      id: 'right-sidebar',
+      label: t('layout.secondarySidebar'),
+      checked: rightSidebarVisible && !focusMode,
+      onToggle: () => useUIStore.getState().toggleRightSidebar(),
+    },
+    {
       id: 'bottom-panel',
       label: t('layout.bottomPanel'),
       checked: bottomPanelVisible && !focusMode,
@@ -162,16 +139,11 @@ export function WorkspaceLayoutPopover() {
           title={t('layout.customizeTitle')}
           className={cn(
             'h-7 gap-1.5 rounded-md px-2 text-xs text-foreground/75 hover:text-foreground',
-            (open || checkedCount > 0) && 'bg-brand-soft text-brand'
+            open && 'bg-brand-soft text-brand'
           )}
         >
           <LayoutPanelLeft className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden sm:inline">{t('layout.triggerLabel')}</span>
-          {checkedCount > 0 && (
-            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-mono text-[10px] font-semibold text-brand-foreground tabular-nums">
-              {checkedCount}
-            </span>
-          )}
           <ChevronDown className="h-3 w-3 opacity-70" />
         </Button>
       </PopoverTrigger>
@@ -181,102 +153,7 @@ export function WorkspaceLayoutPopover() {
         sideOffset={6}
         className="w-84 max-h-[82vh] overflow-y-auto p-3 text-xs space-y-3"
       >
-        {/* Section 1: Right-side panels multi-select */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-foreground">
-              {t('layout.rightPanelsTitle')}
-            </span>
-            <div
-              role="radiogroup"
-              aria-label={t('layout.rightDockMode')}
-              className="inline-flex rounded-md border border-border/70 bg-muted/50 p-0.5"
-            >
-              {DOCK_MODE_OPTIONS.map(({ mode, labelKey, icon: Icon }) => {
-                const active = rightDockMode === mode
-                const label = t(labelKey)
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    title={label}
-                    aria-label={label}
-                    onClick={() => useUIStore.getState().setRightDockMode(mode)}
-                    className={cn(
-                      'flex h-5 w-6 items-center justify-center rounded transition-colors',
-                      active
-                        ? 'bg-canvas text-brand shadow-2xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <Icon className="h-3 w-3" />
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {rightCatalog.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border/70 px-2.5 py-2 text-[11px] text-muted-foreground">
-              {t('layout.noRightPanels')}
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {rightCatalog.map(item => {
-                const checked = openRightKeys.has(item.key)
-                const Icon = item.icon ?? Puzzle
-                const title =
-                  item.isBuiltin && item.titleKey
-                    ? t(item.titleKey)
-                    : resolvePluginText(
-                        t,
-                        item.pluginId,
-                        item.titleKey,
-                        item.title
-                      )
-
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={checked}
-                    onClick={() =>
-                      useUIStore.getState().toggleRightPaneByKey(item.key)
-                    }
-                    className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-start transition-colors',
-                      checked
-                        ? 'border-brand/30 bg-brand-soft text-brand'
-                        : 'border-border/60 bg-canvas/50 text-foreground hover:bg-accent'
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate font-medium">{title}</span>
-                    </span>
-                    <span
-                      className={cn(
-                        'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors',
-                        checked
-                          ? 'border-brand bg-brand text-brand-foreground'
-                          : 'border-border/80 bg-transparent'
-                      )}
-                    >
-                      {checked && <Check className="h-3 w-3" />}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="h-px bg-border/60" />
-
-        {/* Section 2: VS Code-style Customize Layout */}
+        {/* Customize Layout */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-foreground">

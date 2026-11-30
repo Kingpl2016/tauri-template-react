@@ -60,18 +60,28 @@ function buildTokenDeclarations(
   return lines
 }
 
+function sanitizeFontFamilyName(raw: string): string {
+  return raw.replace(/[;{}\n\r"']/g, '').trim()
+}
+
 export function buildPersonalizationCss(config: PersonalizationConfig): string {
   const pack = getThemePack(config.themePack)
-  const uiFont =
+  const uiPreset =
     UI_FONT_STACKS[config.uiFont]?.stack ?? UI_FONT_STACKS.system.stack
-  const monoFont =
+  const monoPreset =
     MONO_FONT_STACKS[config.monoFont]?.stack ??
     MONO_FONT_STACKS['system-mono'].stack
+
+  const customUi = sanitizeFontFamilyName(config.customUiFont)
+  const customMono = sanitizeFontFamilyName(config.customMonoFont)
+  const uiFont = customUi ? `'${customUi}', ${uiPreset}` : uiPreset
+  const monoFont = customMono ? `'${customMono}', ${monoPreset}` : monoPreset
 
   const rootLines: string[] = [
     `  --radius: ${config.borderRadiusPx}px;`,
     `  --app-font-sans: ${uiFont};`,
     `  --app-font-mono: ${monoFont};`,
+    `  --app-line-height: ${config.lineHeightScale};`,
     `  font-size: ${config.fontSizePx}px;`,
     ...buildTokenDeclarations(pack.light, config.customAccentHex, false),
   ]
@@ -82,7 +92,10 @@ export function buildPersonalizationCss(config: PersonalizationConfig): string {
     true
   )
 
-  const blocks: string[] = [`:root {\n${rootLines.join('\n')}\n}`]
+  const blocks: string[] = [
+    `:root {\n${rootLines.join('\n')}\n}`,
+    `code, pre, kbd, .font-mono {\n  font-family: var(--app-font-mono);\n}`,
+  ]
   if (darkLines.length > 0) {
     blocks.push(`.dark {\n${darkLines.join('\n')}\n}`)
   }
@@ -105,6 +118,9 @@ export function applyPersonalizationToDocument(
   styleEl.textContent = buildPersonalizationCss(config)
 
   const root = document.documentElement
+  root.dataset.surfaceStyle = config.surfaceStyle
+  root.dataset.shadowLevel = config.shadowLevel
+  root.dataset.borderContrast = config.borderContrast
   if (config.reducedMotion) {
     root.dataset.reducedMotion = 'true'
   } else {
@@ -116,5 +132,9 @@ export function clearPersonalizationFromDocument(): void {
   if (typeof document === 'undefined') return
   const styleEl = document.getElementById(PERSONALIZATION_STYLE_ID)
   styleEl?.remove()
-  delete document.documentElement.dataset.reducedMotion
+  const root = document.documentElement
+  delete root.dataset.reducedMotion
+  delete root.dataset.surfaceStyle
+  delete root.dataset.shadowLevel
+  delete root.dataset.borderContrast
 }

@@ -24,6 +24,44 @@
     scroll-behavior: auto !important;
   }
 
+  /* Personalization surface style, shadow level & border contrast */
+  :root[data-surface-style='glass'] .bg-shell,
+  :root[data-surface-style='glass'] .bg-popover {
+    background-color: color-mix(in oklch, var(--shell) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.15);
+  }
+
+  :root[data-surface-style='glass'] .bg-card,
+  :root[data-surface-style='glass'] .bg-card\/75,
+  :root[data-surface-style='glass'] .bg-card\/85 {
+    background-color: color-mix(in oklch, var(--card) 78%, transparent);
+    backdrop-filter: blur(10px);
+  }
+
+  :root[data-surface-style='bordered'] .bg-card,
+  :root[data-surface-style='bordered'] .bg-popover {
+    box-shadow: none !important;
+  }
+
+  :root[data-shadow-level='none'] * {
+    --tw-shadow: 0 0 #0000;
+  }
+
+  :root[data-shadow-level='elevated'] .bg-card,
+  :root[data-shadow-level='elevated'] .bg-popover {
+    box-shadow:
+      0 10px 30px -10px color-mix(in oklch, var(--foreground) 14%, transparent),
+      0 2px 6px -1px color-mix(in oklch, var(--foreground) 8%, transparent);
+  }
+
+  :root[data-border-contrast='soft'] {
+    --border: color-mix(in oklch, var(--foreground) 7%, transparent);
+  }
+
+  :root[data-border-contrast='strong'] {
+    --border: color-mix(in oklch, var(--foreground) 22%, transparent);
+  }
+
   * {
     @apply border-border outline-ring/50;
     box-sizing: border-box;
@@ -40,7 +78,7 @@
       sans-serif
     );
     font-size: 16px;
-    line-height: 1.6;
+    line-height: var(--app-line-height, 1.6);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     user-select: none;

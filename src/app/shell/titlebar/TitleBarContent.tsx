@@ -6,6 +6,7 @@ import { usePlatform } from '@/shared/hooks/use-platform'
 import { formatShortcut } from '@/shared/lib/platform-strings'
 import { useUIStore } from '@/core/store/ui-store'
 import { PluginSlot } from '@/core/plugin-runtime'
+import { RightPanelsPopover } from './RightPanelsPopover'
 import { ShortcutsPopover } from './ShortcutsPopover'
 import { WorkspaceLayoutPopover } from './WorkspaceLayoutPopover'
 import { Maximize2, Minimize2, Search } from 'lucide-react'
@@ -101,6 +102,7 @@ export function TitleBarRightActions() {
         )}
       </Button>
 
+      <RightPanelsPopover />
       <WorkspaceLayoutPopover />
     </div>
   )

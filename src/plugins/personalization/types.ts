@@ -10,6 +10,9 @@ export type ThemePackId =
 
 export type FontFamilyPreset = 'system' | 'inter' | 'humanist' | 'serif'
 export type MonoFontPreset = 'system-mono' | 'jetbrains' | 'fira' | 'cascadia'
+export type SurfaceStyle = 'solid' | 'glass' | 'bordered'
+export type ShadowLevel = 'none' | 'subtle' | 'elevated'
+export type BorderContrast = 'soft' | 'normal' | 'strong'
 
 export interface PersonalizationConfig {
   version: 1
@@ -18,10 +21,22 @@ export interface PersonalizationConfig {
   customAccentHex: string | null
   uiFont: FontFamilyPreset
   monoFont: MonoFontPreset
+  /** Optional custom UI font family name prepended before the preset stack */
+  customUiFont: string
+  /** Optional custom monospace font family name prepended before the preset stack */
+  customMonoFont: string
   /** Root font size in px (12..18, default 15) */
   fontSizePx: number
+  /** Body line-height multiplier (1.3..1.8, default 1.55) */
+  lineHeightScale: number
   /** Component border radius in px (0..16, default 10) */
   borderRadiusPx: number
+  /** Surface material treatment */
+  surfaceStyle: SurfaceStyle
+  /** Elevation / shadow strength */
+  shadowLevel: ShadowLevel
+  /** Border visibility / contrast level */
+  borderContrast: BorderContrast
   /** Disable non-essential transitions and animations */
   reducedMotion: boolean
 }
@@ -60,8 +75,14 @@ export const DEFAULT_PERSONALIZATION_CONFIG: PersonalizationConfig = {
   customAccentHex: null,
   uiFont: 'system',
   monoFont: 'system-mono',
+  customUiFont: '',
+  customMonoFont: '',
   fontSizePx: 15,
+  lineHeightScale: 1.55,
   borderRadiusPx: 10,
+  surfaceStyle: 'solid',
+  shadowLevel: 'subtle',
+  borderContrast: 'normal',
   reducedMotion: false,
 }
 
@@ -87,6 +108,17 @@ const VALID_MONO_FONTS = new Set<MonoFontPreset>([
   'fira',
   'cascadia',
 ])
+const VALID_SURFACE_STYLES = new Set<SurfaceStyle>([
+  'solid',
+  'glass',
+  'bordered',
+])
+const VALID_SHADOW_LEVELS = new Set<ShadowLevel>(['none', 'subtle', 'elevated'])
+const VALID_BORDER_CONTRASTS = new Set<BorderContrast>([
+  'soft',
+  'normal',
+  'strong',
+])
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
 export function isValidHexColor(value: string): boolean {
@@ -111,6 +143,11 @@ export function normalizePersonalizationConfig(
     Number.isFinite(obj.borderRadiusPx)
       ? Math.min(16, Math.max(0, Math.round(obj.borderRadiusPx)))
       : DEFAULT_PERSONALIZATION_CONFIG.borderRadiusPx
+  const rawLineHeight =
+    typeof obj.lineHeightScale === 'number' &&
+    Number.isFinite(obj.lineHeightScale)
+      ? Math.min(1.8, Math.max(1.3, Math.round(obj.lineHeightScale * 20) / 20))
+      : DEFAULT_PERSONALIZATION_CONFIG.lineHeightScale
 
   return {
     version: 1,
@@ -124,8 +161,28 @@ export function normalizePersonalizationConfig(
     monoFont: VALID_MONO_FONTS.has(obj.monoFont as MonoFontPreset)
       ? (obj.monoFont as MonoFontPreset)
       : DEFAULT_PERSONALIZATION_CONFIG.monoFont,
+    customUiFont:
+      typeof obj.customUiFont === 'string'
+        ? obj.customUiFont.trim().slice(0, 80)
+        : '',
+    customMonoFont:
+      typeof obj.customMonoFont === 'string'
+        ? obj.customMonoFont.trim().slice(0, 80)
+        : '',
     fontSizePx: fontSize,
+    lineHeightScale: rawLineHeight,
     borderRadiusPx: radius,
+    surfaceStyle: VALID_SURFACE_STYLES.has(obj.surfaceStyle as SurfaceStyle)
+      ? (obj.surfaceStyle as SurfaceStyle)
+      : DEFAULT_PERSONALIZATION_CONFIG.surfaceStyle,
+    shadowLevel: VALID_SHADOW_LEVELS.has(obj.shadowLevel as ShadowLevel)
+      ? (obj.shadowLevel as ShadowLevel)
+      : DEFAULT_PERSONALIZATION_CONFIG.shadowLevel,
+    borderContrast: VALID_BORDER_CONTRASTS.has(
+      obj.borderContrast as BorderContrast
+    )
+      ? (obj.borderContrast as BorderContrast)
+      : DEFAULT_PERSONALIZATION_CONFIG.borderContrast,
     reducedMotion: Boolean(obj.reducedMotion),
   }
 }
