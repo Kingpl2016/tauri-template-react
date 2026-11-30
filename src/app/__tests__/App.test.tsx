@@ -69,7 +69,7 @@ describe('App', () => {
     const footer = document.querySelector('footer')
     expect(footer).not.toBeNull()
     expect(footer?.textContent ?? '').not.toMatch(/plugins|个插件/i)
-    const appIcon = document.querySelector('img[src="/Icon.svg"]')
+    const appIcon = document.querySelector('img[src="/icon-small.svg"]')
     expect(appIcon).not.toBeNull()
     expect(
       screen.queryByRole('button', {

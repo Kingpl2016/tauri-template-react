@@ -87,7 +87,12 @@ export function getAllCommands(
     return allCommands.filter(cmd => {
       const label = getCommandLabel(cmd, t).toLowerCase()
       const description = getCommandDescription(cmd, t).toLowerCase()
-      return label.includes(search) || description.includes(search)
+      const hasKeyword = cmd.keywords?.some(k =>
+        k.toLowerCase().includes(search)
+      )
+      return (
+        label.includes(search) || description.includes(search) || hasKeyword
+      )
     })
   }
 
@@ -99,7 +104,7 @@ export async function executeCommand(
   context: CommandContext
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    if (lazyActivator) {
+    if (!commandRegistry.has(commandId) && lazyActivator) {
       await lazyActivator(commandId)
     }
 

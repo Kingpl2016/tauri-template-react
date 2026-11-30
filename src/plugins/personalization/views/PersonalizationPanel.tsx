@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Layers, Palette, RotateCcw, Sliders, Type } from 'lucide-react'
-import type { PluginApp, UIDensity } from '@app/plugin'
+import { usePluginTranslation, type PluginApp } from '@app/plugin'
 import { cn } from '@/shared/lib/utils'
 import { getThemePack } from '../presets'
 import { usePersonalizationStore } from '../store'
-import { isValidHexColor } from '../types'
+import { isValidHexColor, type PersonalizationConfig } from '../types'
 import { AppearanceTab } from './panel/AppearanceTab'
 import { ConfigTab } from './panel/ConfigTab'
 import { SurfaceTab } from './panel/SurfaceTab'
@@ -18,46 +18,66 @@ interface PersonalizationPanelProps {
 type PanelTab = 'appearance' | 'typography' | 'surface' | 'config'
 
 export function PersonalizationPanel({ app }: PersonalizationPanelProps) {
+  const { t, i18n } = usePluginTranslation('personalization')
   const config = usePersonalizationStore(state => state.config)
   const [activeTab, setActiveTab] = useState<PanelTab>('appearance')
   const [hexDraft, setHexDraft] = useState(config.customAccentHex ?? '#6366f1')
+  const [prevCustomHex, setPrevCustomHex] = useState(config.customAccentHex)
+  const [layoutState, setLayoutState] = useState(() => app.ui.layout.getState())
+  const rafPatchRef = useRef<{
+    id: number | null
+    patch: Partial<PersonalizationConfig>
+  }>({ id: null, patch: {} })
 
-  const layoutState = app.ui.layout.getState()
-  const [activeThemeMode, setActiveThemeMode] = useState<
-    'light' | 'dark' | 'system'
-  >(() => layoutState.theme)
-  const [uiDensity, setUiDensity] = useState<UIDensity>(
-    () => layoutState.uiDensity
-  )
-  const [canvasStyle, setCanvasStyle] = useState<'floating' | 'flush'>(
-    () => layoutState.canvasStyle
-  )
-  const [squareCorners, setSquareCorners] = useState<boolean>(
-    () => layoutState.squareCorners
-  )
+  if (prevCustomHex !== config.customAccentHex) {
+    setPrevCustomHex(config.customAccentHex)
+    setHexDraft(config.customAccentHex ?? '#6366f1')
+  }
 
-  const isZh = app.i18n.getLanguage().startsWith('zh')
-  const t = (key: string) => app.i18n.t(key)
+  useEffect(() => {
+    return app.ui.layout.subscribe?.(() => {
+      setLayoutState(app.ui.layout.getState())
+    })
+  }, [app])
+
+  useEffect(() => {
+    const rafState = rafPatchRef.current
+    return () => {
+      if (rafState.id !== null) {
+        window.cancelAnimationFrame(rafState.id)
+      }
+    }
+  }, [])
+
+  const scheduleConfigPatch = (patch: Partial<PersonalizationConfig>) => {
+    rafPatchRef.current.patch = { ...rafPatchRef.current.patch, ...patch }
+    if (rafPatchRef.current.id !== null) return
+    rafPatchRef.current.id = window.requestAnimationFrame(() => {
+      const pending = rafPatchRef.current.patch
+      rafPatchRef.current.patch = {}
+      rafPatchRef.current.id = null
+      usePersonalizationStore.getState().updateConfig(pending)
+    })
+  }
+
+  const isZh = i18n.language.startsWith('zh')
   const layoutPresets = app.ui.layout.listLayoutPresets()
   const activePresetId = layoutState.activeLayoutPresetId
   const activePack = getThemePack(config.themePack)
   const isDarkPreview =
-    activeThemeMode === 'dark' ||
-    (activeThemeMode === 'system' &&
+    layoutState.theme === 'dark' ||
+    (layoutState.theme === 'system' &&
       typeof document !== 'undefined' &&
       document.documentElement.classList.contains('dark'))
 
   const handleModeChange = (mode: 'light' | 'dark' | 'system') => {
-    setActiveThemeMode(mode)
     app.ui.layout.setTheme(mode)
   }
 
   const handleHexChange = (value: string) => {
     setHexDraft(value)
     if (isValidHexColor(value)) {
-      usePersonalizationStore.getState().updateConfig({
-        customAccentHex: value,
-      })
+      scheduleConfigPatch({ customAccentHex: value })
     }
   }
 
@@ -144,7 +164,7 @@ export function PersonalizationPanel({ app }: PersonalizationPanelProps) {
             t={t}
             isZh={isZh}
             config={config}
-            activeThemeMode={activeThemeMode}
+            activeThemeMode={layoutState.theme}
             isDarkPreview={isDarkPreview}
             hexDraft={hexDraft}
             onModeChange={handleModeChange}
@@ -152,19 +172,28 @@ export function PersonalizationPanel({ app }: PersonalizationPanelProps) {
           />
         )}
 
-        {activeTab === 'typography' && <TypographyTab t={t} config={config} />}
+        {activeTab === 'typography' && (
+          <TypographyTab
+            t={t}
+            config={config}
+            onSchedulePatch={scheduleConfigPatch}
+          />
+        )}
 
         {activeTab === 'surface' && (
           <SurfaceTab
             t={t}
             app={app}
             config={config}
-            uiDensity={uiDensity}
-            canvasStyle={canvasStyle}
-            squareCorners={squareCorners}
-            onDensityChange={setUiDensity}
-            onCanvasStyleChange={setCanvasStyle}
-            onSquareCornersChange={setSquareCorners}
+            uiDensity={layoutState.uiDensity}
+            canvasStyle={layoutState.canvasStyle}
+            squareCorners={layoutState.squareCorners}
+            onDensityChange={density => app.ui.layout.setUiDensity(density)}
+            onCanvasStyleChange={style => app.ui.layout.setCanvasStyle(style)}
+            onSquareCornersChange={checked =>
+              app.ui.layout.setSquareCorners(checked)
+            }
+            onSchedulePatch={scheduleConfigPatch}
           />
         )}
 

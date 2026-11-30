@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { tinykeys, type KeybindingsMap } from 'tinykeys'
 import { usePluginStore } from '@/core/plugin-runtime'
+import { useUIStore } from '@/core/store/ui-store'
 import { useCommandContext } from './use-command-context'
-import { useKeyboardShortcuts } from './use-keyboard-shortcuts'
 
 function toTinykeysBinding(combo: string): string {
   return combo
@@ -20,18 +20,44 @@ function toTinykeysBinding(combo: string): string {
 }
 
 /**
- * Main window event listeners - handles global keyboard shortcuts and plugin shortcuts via tinykeys.
+ * Main window event listeners - handles global app & plugin shortcuts in a single tinykeys binding.
  */
 export function useMainWindowEventListeners() {
   const commandContext = useCommandContext()
   const shortcuts = usePluginStore(state => state.shortcuts)
 
-  useKeyboardShortcuts(commandContext)
-
   useEffect(() => {
-    if (shortcuts.length === 0) return
+    const bindings: KeybindingsMap = {
+      '$mod+k': event => {
+        event.preventDefault()
+        useUIStore.getState().toggleCommandPalette()
+      },
+      '$mod+,': event => {
+        event.preventDefault()
+        commandContext.openPreferences()
+      },
+      '$mod+1': event => {
+        event.preventDefault()
+        useUIStore.getState().toggleLeftSidebar()
+      },
+      '$mod+b': event => {
+        event.preventDefault()
+        useUIStore.getState().toggleLeftSidebar()
+      },
+      '$mod+2': event => {
+        event.preventDefault()
+        useUIStore.getState().toggleRightSidebar()
+      },
+      '$mod+j': event => {
+        event.preventDefault()
+        useUIStore.getState().toggleBottomPanel()
+      },
+      '$mod+Backslash': event => {
+        event.preventDefault()
+        useUIStore.getState().toggleFocusMode()
+      },
+    }
 
-    const bindings: KeybindingsMap = {}
     for (const shortcut of shortcuts) {
       const binding = toTinykeysBinding(shortcut.combo)
       if (bindings[binding]) continue

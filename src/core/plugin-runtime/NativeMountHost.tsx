@@ -1,17 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { useTheme } from '@/core/hooks/use-theme'
+import { useResolvedTheme } from '@/core/hooks/use-theme'
 import type { Disposer, PluginMountFn } from '@/core/plugin-api'
 
 interface NativeMountHostProps {
   mountFn: PluginMountFn
-}
-
-function resolveCurrentTheme(theme: string): 'light' | 'dark' {
-  if (theme === 'dark') return 'dark'
-  if (theme === 'light') return 'light'
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
 }
 
 /**
@@ -20,16 +12,20 @@ function resolveCurrentTheme(theme: string): 'light' | 'dark' {
  */
 export function NativeMountHost({ mountFn }: NativeMountHostProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const { theme } = useTheme()
-  const resolvedTheme = resolveCurrentTheme(theme)
+  const resolvedTheme = useResolvedTheme()
+  const latestThemeRef = useRef(resolvedTheme)
 
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
 
+    container.dataset.theme = latestThemeRef.current
     let cleanup: Disposer | undefined
     try {
-      const maybeCleanup = mountFn({ container, theme: resolvedTheme })
+      const maybeCleanup = mountFn({
+        container,
+        theme: latestThemeRef.current,
+      })
       if (typeof maybeCleanup === 'function') {
         cleanup = maybeCleanup
       }
@@ -48,7 +44,17 @@ export function NativeMountHost({ mountFn }: NativeMountHostProps) {
       }
       container.replaceChildren()
     }
-  }, [mountFn, resolvedTheme])
+  }, [mountFn])
+
+  useEffect(() => {
+    latestThemeRef.current = resolvedTheme
+    const container = containerRef.current
+    if (!container) return
+    container.dataset.theme = resolvedTheme
+    container.dispatchEvent(
+      new CustomEvent('app:theme-change', { detail: { theme: resolvedTheme } })
+    )
+  }, [resolvedTheme])
 
   return <div ref={containerRef} className="h-full w-full" />
 }

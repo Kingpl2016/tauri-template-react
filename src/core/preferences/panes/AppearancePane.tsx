@@ -20,11 +20,7 @@ import {
   type UIDensity,
 } from '@/core/store/ui-store'
 import { SettingsRow, SettingsSection } from '../shared/SettingsComponents'
-import {
-  DEFAULT_PREFERENCES,
-  usePreferences,
-  useSavePreferences,
-} from '@/core/services/preferences'
+import { usePatchPreferences } from '@/core/services/preferences'
 import { availableLanguages, languageDisplayNames } from '@/core/i18n'
 import { logger } from '@/core/tauri/logger'
 
@@ -49,34 +45,31 @@ export function AppearancePane() {
   const squareCornersPreference = useUIStore(
     state => state.squareCornersPreference
   )
-  const { data: preferences } = usePreferences()
-  const savePreferences = useSavePreferences()
-
-  const current = { ...DEFAULT_PREFERENCES, ...preferences }
+  const { preferences: current, patch, isPending } = usePatchPreferences()
 
   const handleThemeChange = (value: 'light' | 'dark' | 'system') => {
     setTheme(value)
-    savePreferences.mutate({ ...current, theme: value })
+    patch({ theme: value })
   }
 
   const handleAccentChange = (value: AccentColor) => {
     useUIStore.getState().setAccentColor(value)
-    savePreferences.mutate({ ...current, accentColor: value })
+    patch({ accentColor: value })
   }
 
   const handleCanvasStyleChange = (value: CanvasStyle) => {
     useUIStore.getState().setCanvasStyle(value)
-    savePreferences.mutate({ ...current, canvasStyle: value })
+    patch({ canvasStyle: value })
   }
 
   const handleDensityChange = (value: UIDensity) => {
     useUIStore.getState().setUiDensity(value)
-    savePreferences.mutate({ ...current, uiDensity: value })
+    patch({ uiDensity: value })
   }
 
   const handleSquareCornersChange = (enabled: boolean) => {
     useUIStore.getState().setSquareCornersPreference(enabled)
-    savePreferences.mutate({ ...current, squareCorners: enabled })
+    patch({ squareCorners: enabled })
   }
 
   const handleLanguageChange = async (value: string) => {
@@ -99,10 +92,10 @@ export function AppearancePane() {
       return
     }
 
-    savePreferences.mutate({ ...current, language })
+    patch({ language })
   }
 
-  const currentLanguageValue = preferences?.language ?? 'system'
+  const currentLanguageValue = current.language ?? 'system'
 
   const themeOptions: {
     value: 'light' | 'dark' | 'system'
@@ -163,7 +156,7 @@ export function AppearancePane() {
             ariaLabel={t('preferences.appearance.colorTheme')}
             value={theme}
             options={themeOptions}
-            disabled={savePreferences.isPending}
+            disabled={isPending}
             onChange={handleThemeChange}
           />
         </SettingsRow>
@@ -210,7 +203,7 @@ export function AppearancePane() {
           <Select
             value={currentLanguageValue}
             onValueChange={handleLanguageChange}
-            disabled={savePreferences.isPending}
+            disabled={isPending}
           >
             <SelectTrigger className="h-8 w-44 text-xs">
               <SelectValue />
@@ -260,7 +253,7 @@ export function AppearancePane() {
         >
           <Switch
             checked={squareCornersPreference}
-            disabled={savePreferences.isPending}
+            disabled={isPending}
             onCheckedChange={handleSquareCornersChange}
           />
         </SettingsRow>

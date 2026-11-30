@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Activity, Suspense, startTransition } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PluginPageTarget } from '@/core/plugin-api'
 import { resolvePluginText } from '@/core/i18n'
@@ -32,8 +32,6 @@ export function PluginPageHost({ target, slotFallback }: PluginPageHostProps) {
     return <PluginSlot name={target} fallback={slotFallback} />
   }
 
-  const ActiveComponent = activePage.component
-
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {pages.length >= 2 && (
@@ -51,7 +49,9 @@ export function PluginPageHost({ target, slotFallback }: PluginPageHostProps) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() =>
-                  usePluginStore.getState().setActivePageKey(target, page.key)
+                  startTransition(() =>
+                    usePluginStore.getState().setActivePageKey(target, page.key)
+                  )
                 }
                 className={cn(
                   'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
@@ -76,11 +76,24 @@ export function PluginPageHost({ target, slotFallback }: PluginPageHostProps) {
       )}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PluginBoundary key={activePage.key} pluginId={activePage.pluginId}>
-          <Suspense fallback={null}>
-            <ActiveComponent />
-          </Suspense>
-        </PluginBoundary>
+        {pages.map(page => {
+          const isActive = page.key === activePage.key
+          if (!isActive && !page.keepAlive) {
+            return null
+          }
+          const PageComponent = page.component
+          return (
+            <Activity key={page.key} mode={isActive ? 'visible' : 'hidden'}>
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <PluginBoundary pluginId={page.pluginId}>
+                  <Suspense fallback={null}>
+                    <PageComponent />
+                  </Suspense>
+                </PluginBoundary>
+              </div>
+            </Activity>
+          )
+        })}
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type HTMLProps } from 'react'
+import { useEffect, useState, type HTMLProps } from 'react'
 import { cn } from '@/shared/lib/utils'
 import { MacOSIcons } from './WindowControlIcons'
 import { useCommandContext } from '@/core/hooks/use-command-context'
@@ -18,11 +18,7 @@ export function MacOSWindowControls({
   const [isHovering, setIsHovering] = useState(false)
   const [isWindowFocused, setIsWindowFocused] = useState(true)
 
-  const last = isAltKeyPressed ? (
-    <MacOSIcons.maximize />
-  ) : (
-    <MacOSIcons.fullscreen />
-  )
+  const LastIcon = isAltKeyPressed ? MacOSIcons.maximize : MacOSIcons.fullscreen
   const key = 'Alt'
 
   const handleMouseEnter = () => {
@@ -50,34 +46,43 @@ export function MacOSWindowControls({
 
     // Listen for window focus/blur events
     const handleWindowFocus = () => setIsWindowFocused(true)
-    const handleWindowBlur = () => setIsWindowFocused(false)
+    const handleWindowBlur = () => {
+      setIsWindowFocused(false)
+      setIsAltKeyPressed(false)
+    }
 
     window.addEventListener('focus', handleWindowFocus)
     window.addEventListener('blur', handleWindowBlur)
 
-    // Also listen for Tauri window focus events if available
+    let aborted = false
+    let tauriUnlisten: (() => void) | null = null
+
     const setupTauriFocusListener = async () => {
       try {
         const appWindow = getCurrentWindow()
         const unlistenFocus = await appWindow.onFocusChanged(
           ({ payload: focused }) => {
-            setIsWindowFocused(focused)
+            if (!aborted) {
+              setIsWindowFocused(focused)
+              if (!focused) setIsAltKeyPressed(false)
+            }
           }
         )
-        return unlistenFocus
+        if (aborted) {
+          unlistenFocus()
+        } else {
+          tauriUnlisten = unlistenFocus
+        }
       } catch {
         // Fallback to window focus events if Tauri events aren't available
-        return null
       }
     }
 
-    let tauriUnlisten: (() => void) | null = null
-    setupTauriFocusListener().then(unlisten => {
-      tauriUnlisten = unlisten
-    })
+    void setupTauriFocusListener()
 
     // Cleanup event listeners
     return () => {
+      aborted = true
       window.removeEventListener('keydown', handleAltKeyDown)
       window.removeEventListener('keyup', handleAltKeyUp)
       window.removeEventListener('focus', handleWindowFocus)
@@ -177,10 +182,7 @@ export function MacOSWindowControls({
         )}
       >
         <div className="flex h-3 w-3 items-center justify-center">
-          {isHovering &&
-            React.cloneElement(last, {
-              className: 'h-[5px] w-[5px] opacity-60',
-            })}
+          {isHovering && <LastIcon className="h-[5px] w-[5px] opacity-60" />}
         </div>
       </button>
     </div>

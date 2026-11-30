@@ -91,16 +91,23 @@ export async function createWorkerDefinition(
     )
   }
   const source = await response.text()
-  const blobUrl = URL.createObjectURL(
-    new Blob([source], { type: 'application/javascript' })
-  )
 
   return {
     id: pluginId,
     name: record.manifest.name,
     version: record.manifest.version,
     setup() {
-      const worker = new Worker(blobUrl, { type: 'module' })
+      const blobUrl = URL.createObjectURL(
+        new Blob([source], { type: 'application/javascript' })
+      )
+      let worker: Worker
+      try {
+        worker = new Worker(blobUrl, { type: 'module' })
+      } catch (error) {
+        URL.revokeObjectURL(blobUrl)
+        throw error
+      }
+
       const session = createSandboxBridgeSession(
         pluginId,
         permissions,
@@ -113,6 +120,9 @@ export async function createWorkerDefinition(
         const payload = event.data as RpcRequestPayload | undefined
         if (!payload || payload.__bridgeType !== 'rpc-request') return
         void session.handleMessage(payload)
+      }
+      worker.onerror = () => {
+        URL.revokeObjectURL(blobUrl)
       }
 
       return () => {

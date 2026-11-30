@@ -43,9 +43,11 @@ function FontStackSelect<T extends string>({
 export function TypographyTab({
   t,
   config,
+  onSchedulePatch,
 }: {
   t: (key: string) => string
   config: PersonalizationConfig
+  onSchedulePatch: (patch: Partial<PersonalizationConfig>) => void
 }) {
   return (
     <>
@@ -147,9 +149,7 @@ export function TypographyTab({
             step={1}
             value={config.fontSizePx}
             onChange={e =>
-              usePersonalizationStore.getState().updateConfig({
-                fontSizePx: Number(e.target.value),
-              })
+              onSchedulePatch({ fontSizePx: Number(e.target.value) })
             }
             className="w-full accent-brand"
           />
@@ -170,9 +170,7 @@ export function TypographyTab({
             step={0.05}
             value={config.lineHeightScale}
             onChange={e =>
-              usePersonalizationStore.getState().updateConfig({
-                lineHeightScale: Number(e.target.value),
-              })
+              onSchedulePatch({ lineHeightScale: Number(e.target.value) })
             }
             className="w-full accent-brand"
           />

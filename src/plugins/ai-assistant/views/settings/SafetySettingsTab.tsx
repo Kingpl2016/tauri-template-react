@@ -93,10 +93,13 @@ export function SafetySettingsTab({ config }: { config: AiConfigFile }) {
           rows={4}
           value={config.systemPrompt}
           onChange={e =>
-            void useAiStore.getState().updateConfig(prev => ({
-              ...prev,
-              systemPrompt: e.target.value,
-            }))
+            void useAiStore.getState().updateConfig(
+              prev => ({
+                ...prev,
+                systemPrompt: e.target.value,
+              }),
+              { debounceSave: true }
+            )
           }
           className="text-xs leading-relaxed"
         />

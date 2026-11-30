@@ -207,7 +207,8 @@ export async function runSimpleCompletion(
   provider: AiProviderConfig,
   modelId: string,
   prompt: string,
-  system?: string
+  system?: string,
+  abortSignal?: AbortSignal
 ): Promise<string> {
   if (provider.protocol === 'mock') {
     return `[Mock 补全] ${prompt.slice(0, 120)}`
@@ -217,6 +218,7 @@ export async function runSimpleCompletion(
     model,
     system,
     prompt,
+    abortSignal,
   })
   return res.text
 }

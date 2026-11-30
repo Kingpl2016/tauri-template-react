@@ -92,8 +92,12 @@ describe('Simplified Command System', () => {
         const description = cmd.descriptionKey
           ? mockT(cmd.descriptionKey).toLowerCase()
           : ''
+        const keywordMatch =
+          cmd.keywords?.some(k => k.toLowerCase().includes('sidebar')) ?? false
         const matchesSearch =
-          label.includes('sidebar') || description.includes('sidebar')
+          label.includes('sidebar') ||
+          description.includes('sidebar') ||
+          keywordMatch
 
         expect(matchesSearch).toBe(true)
       })

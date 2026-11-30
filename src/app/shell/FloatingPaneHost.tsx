@@ -17,16 +17,25 @@ import { buildAllDockItems } from './view-routing'
  * Renders panels temporarily popped out into floating modal preview dialogs.
  */
 export function FloatingPaneHost() {
-  const { t } = useTranslation()
   const floatingKeys = useUIStore(state => state.floatingModalPageKeys)
-  const rightPages = usePluginStore(state => state.pages['right-sidebar'])
-  const bottomPages = usePluginStore(state => state.pages['bottom-panel'])
-  const viewLocations = useUIStore(state => state.viewLocations)
-  const [expanded, setExpanded] = useState(false)
 
   if (floatingKeys.length === 0) {
     return null
   }
+
+  return <FloatingPaneHostInner floatingKeys={floatingKeys} />
+}
+
+function FloatingPaneHostInner({
+  floatingKeys,
+}: {
+  floatingKeys: readonly string[]
+}) {
+  const { t } = useTranslation()
+  const rightPages = usePluginStore(state => state.pages['right-sidebar'])
+  const bottomPages = usePluginStore(state => state.pages['bottom-panel'])
+  const viewLocations = useUIStore(state => state.viewLocations)
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
 
   const allItems = buildAllDockItems(rightPages, bottomPages, viewLocations)
   const itemMap = new Map(allItems.map(item => [item.key, item]))
@@ -38,6 +47,7 @@ export function FloatingPaneHost() {
         if (!item) return null
         const Component = item.component
         const Icon = item.icon ?? Puzzle
+        const expanded = Boolean(expandedKeys[pageKey])
         const title =
           item.isBuiltin && item.titleKey
             ? t(item.titleKey)
@@ -59,7 +69,7 @@ export function FloatingPaneHost() {
                 zIndex: 50 + index,
               }}
               className={cn(
-                'flex flex-col gap-0 overflow-hidden p-0 transition-all',
+                'flex flex-col gap-0 overflow-hidden p-0 transition-opacity',
                 expanded
                   ? 'h-[86vh] w-[90vw] sm:max-w-[90vw]'
                   : 'h-[72vh] w-[520px] max-w-[92vw] sm:max-w-[560px]'
@@ -91,7 +101,12 @@ export function FloatingPaneHost() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setExpanded(prev => !prev)}
+                    onClick={() =>
+                      setExpandedKeys(prev => ({
+                        ...prev,
+                        [pageKey]: !prev[pageKey],
+                      }))
+                    }
                     title={t(
                       expanded
                         ? 'bottomPanel.restoreSize'

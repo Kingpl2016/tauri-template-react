@@ -25,10 +25,15 @@ i18n.use(initReactI18next).init({
   },
 })
 
+// Check if a language is RTL (supports regional subtags like "ar-SA")
+export const isRTL = (lng: string): boolean => {
+  const base = lng.split('-')[0]?.toLowerCase() ?? lng.toLowerCase()
+  return rtlLanguages.includes(base)
+}
+
 // Update document direction and lang on language change
 i18n.on('languageChanged', lng => {
-  const dir = rtlLanguages.includes(lng) ? 'rtl' : 'ltr'
-  document.documentElement.dir = dir
+  document.documentElement.dir = isRTL(lng) ? 'rtl' : 'ltr'
   document.documentElement.lang = lng
 })
 
@@ -39,9 +44,6 @@ export { i18n }
 
 // Helper to get available languages
 export const availableLanguages = Object.keys(resources)
-
-// Check if a language is RTL
-export const isRTL = (lng: string): boolean => rtlLanguages.includes(lng)
 
 /**
  * Resolves a plugin-contributed i18n key inside `[pluginId, 'translation']`,

@@ -51,8 +51,20 @@ export default defineConfig(async () => ({
           ) {
             return 'i18n-vendor'
           }
-          if (id.includes('node_modules/shiki')) {
+          if (
+            (id.includes('node_modules/shiki') ||
+              id.includes('node_modules/@shikijs/')) &&
+            !id.includes('/langs/') &&
+            !id.includes('/themes/')
+          ) {
             return 'shiki-vendor'
+          }
+          if (
+            id.includes('node_modules/streamdown') ||
+            id.includes('node_modules/remend') ||
+            id.includes('node_modules/marked')
+          ) {
+            return 'markdown-vendor'
           }
           if (
             id.includes('node_modules/ai/') ||

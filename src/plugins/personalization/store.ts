@@ -46,15 +46,25 @@ interface PersonalizationState {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+let configEpoch = 0
 
-function persistPortable(app: PluginApp | null, config: PersonalizationConfig) {
-  writeCachedConfig(config)
-  if (!app) return
+function persistPortable(
+  app: PluginApp | null,
+  config: PersonalizationConfig,
+  immediateLocal = false
+) {
+  if (immediateLocal) {
+    writeCachedConfig(config)
+  }
   if (saveTimer !== null) {
     clearTimeout(saveTimer)
   }
   saveTimer = setTimeout(() => {
     saveTimer = null
+    if (!immediateLocal) {
+      writeCachedConfig(config)
+    }
+    if (!app) return
     void app.config.set(PORTABLE_CONFIG_NAME, config).catch(error => {
       app.logger.warn('Failed to write config/personalization.json', { error })
     })
@@ -75,9 +85,10 @@ export const usePersonalizationStore = create<PersonalizationState>()(
     },
 
     hydrate: async app => {
+      const startEpoch = configEpoch
       try {
         const portable = await app.config.get<unknown>(PORTABLE_CONFIG_NAME)
-        if (portable) {
+        if (portable && configEpoch === startEpoch) {
           const normalized = normalizePersonalizationConfig(portable)
           writeCachedConfig(normalized)
           applyPersonalizationToDocument(normalized)
@@ -92,26 +103,29 @@ export const usePersonalizationStore = create<PersonalizationState>()(
     },
 
     updateConfig: patch => {
+      configEpoch++
       const next = normalizePersonalizationConfig({
         ...get().config,
         ...patch,
       })
       applyPersonalizationToDocument(next)
-      persistPortable(get().appRef, next)
+      persistPortable(get().appRef, next, false)
       set({ config: next })
     },
 
     replaceConfig: next => {
+      configEpoch++
       const normalized = normalizePersonalizationConfig(next)
       applyPersonalizationToDocument(normalized)
-      persistPortable(get().appRef, normalized)
+      persistPortable(get().appRef, normalized, true)
       set({ config: normalized })
     },
 
     resetConfig: () => {
+      configEpoch++
       const reset = { ...DEFAULT_PERSONALIZATION_CONFIG }
       applyPersonalizationToDocument(reset)
-      persistPortable(get().appRef, reset)
+      persistPortable(get().appRef, reset, true)
       set({ config: reset })
     },
 

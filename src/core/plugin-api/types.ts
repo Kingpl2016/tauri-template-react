@@ -265,6 +265,7 @@ export interface PluginLayoutController {
   resetLayout: () => void
   listPages: (target?: PluginPageTarget) => PluginLayoutPageSummary[]
   getState: () => PluginLayoutState
+  subscribe?: (listener: () => void) => Disposer
 }
 
 export interface PluginStateChannel {

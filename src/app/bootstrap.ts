@@ -55,6 +55,13 @@ export function bootstrapApp(): () => void {
     logger.error('Failed to initialize plugins', { error })
   })
 
+  const layoutPromise = useUIStore
+    .getState()
+    .hydrateWorkbenchLayout()
+    .catch(error => {
+      logger.warn('Failed to hydrate workbench layout', { error })
+    })
+
   const initApp = async () => {
     try {
       const prefs = await ensurePreferences()
@@ -63,7 +70,7 @@ export function bootstrapApp(): () => void {
       await Promise.all([
         initializeLanguage(savedLanguage),
         pluginsPromise,
-        useUIStore.getState().hydrateWorkbenchLayout(),
+        layoutPromise,
       ])
       await waitForNextPaint()
       await signalFrontendReady()

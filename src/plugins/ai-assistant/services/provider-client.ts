@@ -65,6 +65,30 @@ export function createLanguageModel(
   }
 }
 
+async function fetchModelsJson<T>(
+  url: string,
+  headers?: Record<string, string>
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  try {
+    const resp = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!resp.ok) {
+      return {
+        ok: false,
+        error: `拉取失败 (${resp.status} ${resp.statusText})`,
+      }
+    }
+    return { ok: true, data: (await resp.json()) as T }
+  } catch (error) {
+    return {
+      ok: false,
+      error: formatNetworkOrCorsError(error, url),
+    }
+  }
+}
+
 export async function fetchProviderModels(
   provider: AiProviderConfig
 ): Promise<{ ok: boolean; models: AiModelEntry[]; error?: string }> {
@@ -79,31 +103,18 @@ export async function fetchProviderModels(
     const base = (provider.baseUrl.trim() || 'http://localhost:11434')
       .replace(/\/+$/, '')
       .replace(/\/v1$/, '')
-    const url = `${base}/api/tags`
-    try {
-      const resp = await fetch(url, { headers: provider.headers })
-      if (!resp.ok) {
-        return {
-          ok: false,
-          models: [],
-          error: `拉取失败 (${resp.status} ${resp.statusText})`,
-        }
-      }
-      const json = (await resp.json()) as {
-        models?: { name?: string }[]
-      }
-      const entries = (json.models ?? [])
-        .map(item => item.name?.trim())
-        .filter((id): id is string => Boolean(id))
-        .map(id => createModelEntry(id, { source: 'fetched' }))
-      return { ok: true, models: entries }
-    } catch (error) {
-      return {
-        ok: false,
-        models: [],
-        error: formatNetworkOrCorsError(error, url),
-      }
+    const res = await fetchModelsJson<{ models?: { name?: string }[] }>(
+      `${base}/api/tags`,
+      provider.headers
+    )
+    if (!res.ok) {
+      return { ok: false, models: [], error: res.error }
     }
+    const entries = (res.data.models ?? [])
+      .map(item => item.name?.trim())
+      .filter((id): id is string => Boolean(id))
+      .map(id => createModelEntry(id, { source: 'fetched' }))
+    return { ok: true, models: entries }
   }
 
   if (provider.protocol !== 'openai-compatible') {
@@ -117,38 +128,24 @@ export async function fetchProviderModels(
     /\/+$/,
     ''
   )
-  const url = `${base}/models`
-  try {
-    const headers: Record<string, string> = { ...(provider.headers ?? {}) }
-    if (provider.apiKey.trim()) {
-      headers.Authorization = `Bearer ${provider.apiKey.trim()}`
-    }
-    const resp = await fetch(url, { headers })
-    if (!resp.ok) {
-      return {
-        ok: false,
-        models: [],
-        error: `拉取失败 (${resp.status} ${resp.statusText})`,
-      }
-    }
-    const json = (await resp.json()) as {
-      data?: { id?: string }[]
-      models?: { name?: string }[]
-    }
-    const ids = (json.data ?? [])
-      .map(item => item.id?.trim())
-      .filter((id): id is string => Boolean(id))
-    const unique = Array.from(new Set(ids)).sort((a, b) => a.localeCompare(b))
-    return {
-      ok: true,
-      models: unique.map(id => createModelEntry(id, { source: 'fetched' })),
-    }
-  } catch (error) {
-    return {
-      ok: false,
-      models: [],
-      error: formatNetworkOrCorsError(error, url),
-    }
+  const headers: Record<string, string> = { ...(provider.headers ?? {}) }
+  if (provider.apiKey.trim()) {
+    headers.Authorization = `Bearer ${provider.apiKey.trim()}`
+  }
+  const res = await fetchModelsJson<{
+    data?: { id?: string }[]
+    models?: { name?: string }[]
+  }>(`${base}/models`, headers)
+  if (!res.ok) {
+    return { ok: false, models: [], error: res.error }
+  }
+  const ids = (res.data.data ?? [])
+    .map(item => item.id?.trim())
+    .filter((id): id is string => Boolean(id))
+  const unique = Array.from(new Set(ids)).sort((a, b) => a.localeCompare(b))
+  return {
+    ok: true,
+    models: unique.map(id => createModelEntry(id, { source: 'fetched' })),
   }
 }
 
@@ -186,6 +183,7 @@ export async function testProviderConnection(
       model,
       prompt: 'Reply with OK',
       maxOutputTokens: 16,
+      abortSignal: AbortSignal.timeout(15000),
     })
     const latencyMs = Math.max(1, Date.now() - startedAt)
     return {

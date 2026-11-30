@@ -20,6 +20,7 @@ import {
   unregisterPlugin,
   usePluginStore,
 } from '../index'
+import { createWorkerDefinition } from '../loaders'
 import {
   executeCommand,
   getAllCommands,
@@ -550,5 +551,90 @@ describe('Plugin runtime', () => {
     expect(i18n.hasResourceBundle('en', 'i18n-demo')).toBe(false)
     expect(i18n.hasResourceBundle('zh', 'i18n-demo')).toBe(false)
     await i18n.changeLanguage('en')
+  })
+
+  it('clears scoped state entries on unregister and supports state.unsubscribe in sandbox bridge', async () => {
+    await registerPlugin({
+      id: 'state-cleanup-plugin',
+      name: 'State Cleanup',
+      version: '1.0.0',
+      setup(app) {
+        app.state.set('count', 1)
+      },
+    })
+
+    expect(pluginStateChannel.get('state-cleanup-plugin:count')).toBe(1)
+
+    const sent: unknown[] = []
+    const session = createSandboxBridgeSession(
+      'state-cleanup-plugin',
+      ['events:listen'],
+      msg => sent.push(msg)
+    )
+
+    await session.handleMessage({
+      __bridgeType: 'rpc-request',
+      id: 'sub-1',
+      method: 'state.subscribe',
+      args: ['count', 'scoped'],
+    })
+    pluginStateChannel.set('state-cleanup-plugin:count', 2)
+
+    await session.handleMessage({
+      __bridgeType: 'rpc-request',
+      id: 'unsub-1',
+      method: 'state.unsubscribe',
+      args: ['count', 'scoped'],
+    })
+    const countAfterUnsub = sent.length
+    pluginStateChannel.set('state-cleanup-plugin:count', 3)
+    expect(sent.length).toBe(countAfterUnsub)
+
+    session.dispose()
+    await unregisterPlugin('state-cleanup-plugin')
+    expect(pluginStateChannel.get('state-cleanup-plugin:count')).toBeUndefined()
+  })
+
+  it('revokes Blob URL if Worker constructor throws during worker plugin setup', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('console.log("worker")', { status: 200 }))
+    const createUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:test-worker-url')
+    const revokeUrlSpy = vi
+      .spyOn(URL, 'revokeObjectURL')
+      .mockImplementation(() => undefined)
+    const workerSpy = vi.fn(function MockWorker() {
+      throw new Error('Worker unsupported')
+    })
+    vi.stubGlobal('Worker', workerSpy)
+
+    try {
+      const def = await createWorkerDefinition({
+        manifest: {
+          id: 'worker-fail',
+          name: 'Worker Fail',
+          version: '1.0.0',
+          entry: 'index.worker.js',
+        },
+        runtime: 'worker',
+        status: 'activating',
+        readonly: false,
+        crashCount: 0,
+        source: 'external',
+        entry: 'index.worker.js',
+      })
+
+      expect(() =>
+        def.setup?.({} as Parameters<NonNullable<typeof def.setup>>[0])
+      ).toThrow('Worker unsupported')
+      expect(revokeUrlSpy).toHaveBeenCalledWith('blob:test-worker-url')
+    } finally {
+      vi.unstubAllGlobals()
+      fetchSpy.mockRestore()
+      createUrlSpy.mockRestore()
+      revokeUrlSpy.mockRestore()
+    }
   })
 })

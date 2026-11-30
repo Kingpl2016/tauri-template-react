@@ -18,6 +18,15 @@ function formatTime(): string {
   return now.toTimeString().slice(0, 8)
 }
 
+function safeStringify(value: unknown): string {
+  if (typeof value === 'string') return value
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return String(value)
+  }
+}
+
 export function BuiltinOutputPane() {
   const { t } = useTranslation()
   const records = usePluginStore(state => state.records)
@@ -33,16 +42,15 @@ export function BuiltinOutputPane() {
   ])
 
   useEffect(() => {
-    return pluginEventBus.on('*', payload => {
+    return pluginEventBus.onAny((eventName, payload) => {
       setEntries(prev =>
         [
           ...prev,
           {
             id: ++entrySeq,
             timestamp: formatTime(),
-            channel: 'event',
-            message:
-              typeof payload === 'string' ? payload : JSON.stringify(payload),
+            channel: eventName,
+            message: safeStringify(payload),
           },
         ].slice(-100)
       )
@@ -90,7 +98,7 @@ export function BuiltinOutputPane() {
           entries.map(entry => (
             <div
               key={entry.id}
-              className="flex items-start gap-2 leading-relaxed"
+              className="cv-auto flex items-start gap-2 leading-relaxed"
             >
               <span className="shrink-0 text-muted-foreground/60">
                 [{entry.timestamp}]

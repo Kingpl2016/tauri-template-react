@@ -193,6 +193,13 @@ export const createDockSlice: UISliceCreator<UIDockSlice> = (set, get) => ({
         if (!state.rightDockPanes.some(p => p.instanceId === instanceId)) {
           return state
         }
+        if (
+          state.rightDockActiveInstanceId === instanceId &&
+          state.rightSidebarVisible &&
+          !state.focusMode
+        ) {
+          return state
+        }
         return {
           rightDockActiveInstanceId: instanceId,
           rightSidebarVisible: true,
@@ -255,22 +262,56 @@ export const createDockSlice: UISliceCreator<UIDockSlice> = (set, get) => ({
     set(
       state => {
         const validSet = new Set(validPageKeys)
-        const nextPanes = state.rightDockPanes.filter(pane =>
+        const nextRightPanes = state.rightDockPanes.filter(pane =>
           validSet.has(pane.pageKey)
         )
-        if (nextPanes.length === state.rightDockPanes.length) {
+        const nextBottomPanes = state.bottomPanelPanes.filter(pane =>
+          validSet.has(pane.pageKey)
+        )
+        const nextFloating = state.floatingModalPageKeys.filter(key =>
+          validSet.has(key)
+        )
+        const nextLocations: Record<string, DockZone> = {}
+        let locationsChanged = false
+        for (const [key, zone] of Object.entries(state.viewLocations)) {
+          if (validSet.has(key)) {
+            nextLocations[key] = zone
+          } else {
+            locationsChanged = true
+          }
+        }
+
+        if (
+          nextRightPanes.length === state.rightDockPanes.length &&
+          nextBottomPanes.length === state.bottomPanelPanes.length &&
+          nextFloating.length === state.floatingModalPageKeys.length &&
+          !locationsChanged
+        ) {
           return state
         }
-        const nextActive = nextPanes.some(
+
+        const nextRightActive = nextRightPanes.some(
           p => p.instanceId === state.rightDockActiveInstanceId
         )
           ? state.rightDockActiveInstanceId
-          : (nextPanes[0]?.instanceId ?? null)
+          : (nextRightPanes[0]?.instanceId ?? null)
+        const nextBottomActive = nextBottomPanes.some(
+          p => p.instanceId === state.bottomPanelActiveInstanceId
+        )
+          ? state.bottomPanelActiveInstanceId
+          : (nextBottomPanes[0]?.instanceId ?? null)
+
         return {
-          rightDockPanes: nextPanes,
-          rightDockActiveInstanceId: nextActive,
+          rightDockPanes: nextRightPanes,
+          rightDockActiveInstanceId: nextRightActive,
           rightSidebarVisible:
-            nextPanes.length > 0 ? state.rightSidebarVisible : false,
+            nextRightPanes.length > 0 ? state.rightSidebarVisible : false,
+          bottomPanelPanes: nextBottomPanes,
+          bottomPanelActiveInstanceId: nextBottomActive,
+          bottomPanelVisible:
+            nextBottomPanes.length > 0 ? state.bottomPanelVisible : false,
+          floatingModalPageKeys: nextFloating,
+          viewLocations: nextLocations,
         }
       },
       undefined,
@@ -402,6 +443,13 @@ export const createDockSlice: UISliceCreator<UIDockSlice> = (set, get) => ({
     set(
       state => {
         if (!state.bottomPanelPanes.some(p => p.instanceId === instanceId)) {
+          return state
+        }
+        if (
+          state.bottomPanelActiveInstanceId === instanceId &&
+          state.bottomPanelVisible &&
+          !state.focusMode
+        ) {
           return state
         }
         return {

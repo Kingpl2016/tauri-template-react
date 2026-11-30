@@ -36,25 +36,22 @@ interface ModelSelectorPopoverProps {
   className?: string
 }
 
-export function ModelSelectorPopover({
+function ModelSelectorContent({
   config,
-  value,
-  onChange,
+  selectedRef,
+  onSelect,
   onToggleFavorite,
-  compact = false,
-  placeholder,
-  ariaLabel,
-  className,
-}: ModelSelectorPopoverProps) {
+}: {
+  config: AiConfigFile
+  selectedRef?: AiModelRef
+  onSelect: (ref: AiModelRef) => void
+  onToggleFavorite?: (ref: AiModelRef) => void
+}) {
   const { t } = usePluginTranslation('ai-assistant')
-  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [capFilter, setCapFilter] = useState<CapFilter>('all')
 
   const enabledTargets = listEnabledModels(config)
-  const selected = resolveModelTarget(config, value ?? 'chat')
-  const selectedRef = selected?.ref
-
   const normalizedQuery = query.trim().toLowerCase()
   const filteredTargets = enabledTargets.filter(item => {
     if (capFilter !== 'all' && !item.model.capabilities[capFilter]) {
@@ -100,11 +97,7 @@ export function ModelSelectorPopover({
       >
         <button
           type="button"
-          onClick={() => {
-            onChange(item.ref)
-            setOpen(false)
-            setQuery('')
-          }}
+          onClick={() => onSelect(item.ref)}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-start"
         >
           <Check
@@ -169,6 +162,85 @@ export function ModelSelectorPopover({
   }
 
   return (
+    <>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder={t('models.searchPlaceholder')}
+          className="h-7 pl-6 text-xs"
+        />
+      </div>
+
+      <div className="flex items-center gap-1">
+        {(['all', 'reasoning', 'vision', 'tools'] as const).map(cap => (
+          <button
+            key={cap}
+            type="button"
+            onClick={() => setCapFilter(cap)}
+            className={cn(
+              'rounded-full border px-2 py-0.5 text-[10px] transition-colors',
+              capFilter === cap
+                ? 'border-brand/50 bg-brand-soft font-medium text-brand'
+                : 'border-border/70 text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {t(`models.cap.${cap}`)}
+          </button>
+        ))}
+      </div>
+
+      <div className="max-h-64 space-y-2 overflow-y-auto pr-0.5">
+        {filteredTargets.length === 0 ? (
+          <div className="px-2 py-4 text-center text-[11px] text-muted-foreground">
+            {t('models.emptyMatch')}
+          </div>
+        ) : (
+          <>
+            {favoriteItems.length > 0 && (
+              <div className="space-y-0.5">
+                <div className="px-2 text-[10px] font-semibold tracking-wider text-amber-500/90 uppercase">
+                  {t('models.favorites')}
+                </div>
+                {favoriteItems.map(renderRow)}
+              </div>
+            )}
+
+            {Array.from(groupedByProvider.entries()).map(
+              ([providerId, items]) => (
+                <div key={providerId} className="space-y-0.5">
+                  <div className="flex items-center justify-between px-2 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    <span className="truncate">{items[0]?.provider.name}</span>
+                    <span className="font-mono text-[9px]">{items.length}</span>
+                  </div>
+                  {items.map(renderRow)}
+                </div>
+              )
+            )}
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+export function ModelSelectorPopover({
+  config,
+  value,
+  onChange,
+  onToggleFavorite,
+  compact = false,
+  placeholder,
+  ariaLabel,
+  className,
+}: ModelSelectorPopoverProps) {
+  const { t } = usePluginTranslation('ai-assistant')
+  const [open, setOpen] = useState(false)
+
+  const selected = resolveModelTarget(config, value ?? 'chat')
+
+  return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
@@ -198,69 +270,18 @@ export function ModelSelectorPopover({
         </button>
       </PopoverTrigger>
 
-      <PopoverContent align="start" className="w-72 p-2 space-y-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder={t('models.searchPlaceholder')}
-            className="h-7 pl-6 text-xs"
+      <PopoverContent align="start" className="w-72 space-y-2 p-2">
+        {open && (
+          <ModelSelectorContent
+            config={config}
+            selectedRef={selected?.ref}
+            onSelect={ref => {
+              onChange(ref)
+              setOpen(false)
+            }}
+            onToggleFavorite={onToggleFavorite}
           />
-        </div>
-
-        <div className="flex items-center gap-1">
-          {(['all', 'reasoning', 'vision', 'tools'] as const).map(cap => (
-            <button
-              key={cap}
-              type="button"
-              onClick={() => setCapFilter(cap)}
-              className={cn(
-                'rounded-full border px-2 py-0.5 text-[10px] transition-colors',
-                capFilter === cap
-                  ? 'border-brand/50 bg-brand-soft font-medium text-brand'
-                  : 'border-border/70 text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {t(`models.cap.${cap}`)}
-            </button>
-          ))}
-        </div>
-
-        <div className="max-h-64 space-y-2 overflow-y-auto pr-0.5">
-          {filteredTargets.length === 0 ? (
-            <div className="px-2 py-4 text-center text-[11px] text-muted-foreground">
-              {t('models.emptyMatch')}
-            </div>
-          ) : (
-            <>
-              {favoriteItems.length > 0 && (
-                <div className="space-y-0.5">
-                  <div className="px-2 text-[10px] font-semibold tracking-wider text-amber-500/90 uppercase">
-                    {t('models.favorites')}
-                  </div>
-                  {favoriteItems.map(renderRow)}
-                </div>
-              )}
-
-              {Array.from(groupedByProvider.entries()).map(
-                ([providerId, items]) => (
-                  <div key={providerId} className="space-y-0.5">
-                    <div className="flex items-center justify-between px-2 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                      <span className="truncate">
-                        {items[0]?.provider.name}
-                      </span>
-                      <span className="font-mono text-[9px]">
-                        {items.length}
-                      </span>
-                    </div>
-                    {items.map(renderRow)}
-                  </div>
-                )
-              )}
-            </>
-          )}
-        </div>
+        )}
       </PopoverContent>
     </Popover>
   )

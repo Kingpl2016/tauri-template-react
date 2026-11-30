@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { startTransition, useState } from 'react'
 import { ChevronDown, LayoutPanelLeft, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type {
@@ -178,7 +178,11 @@ export function WorkspaceLayoutPopover() {
             </span>
             <button
               type="button"
-              onClick={() => useUIStore.getState().resetWorkbenchLayout()}
+              onClick={() =>
+                startTransition(() =>
+                  useUIStore.getState().resetWorkbenchLayout()
+                )
+              }
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
             >
               <RotateCcw className="h-3 w-3" />
@@ -216,7 +220,9 @@ export function WorkspaceLayoutPopover() {
             label={t('layout.leftNavMode')}
             value={leftNavMode}
             options={leftNavModeOptions}
-            onChange={mode => useUIStore.getState().setLeftNavMode(mode)}
+            onChange={mode =>
+              startTransition(() => useUIStore.getState().setLeftNavMode(mode))
+            }
           />
 
           <LayoutOptionRow
@@ -224,7 +230,11 @@ export function WorkspaceLayoutPopover() {
             value={activityBarPosition}
             options={activityOptions}
             disabled={leftNavMode !== 'dual'}
-            onChange={pos => useUIStore.getState().setActivityBarPosition(pos)}
+            onChange={pos =>
+              startTransition(() =>
+                useUIStore.getState().setActivityBarPosition(pos)
+              )
+            }
           />
 
           <LayoutOptionRow
@@ -232,7 +242,9 @@ export function WorkspaceLayoutPopover() {
             value={primarySideBarPosition}
             options={primaryPosOptions}
             onChange={pos =>
-              useUIStore.getState().setPrimarySideBarPosition(pos)
+              startTransition(() =>
+                useUIStore.getState().setPrimarySideBarPosition(pos)
+              )
             }
           />
 
@@ -241,7 +253,9 @@ export function WorkspaceLayoutPopover() {
             value={bottomPanelAlignment}
             options={bottomAlignOptions}
             onChange={align =>
-              useUIStore.getState().setBottomPanelAlignment(align)
+              startTransition(() =>
+                useUIStore.getState().setBottomPanelAlignment(align)
+              )
             }
           />
 
@@ -249,7 +263,9 @@ export function WorkspaceLayoutPopover() {
             label={t('preferences.appearance.canvasStyle')}
             value={canvasStyle}
             options={canvasStyleOptions}
-            onChange={style => useUIStore.getState().setCanvasStyle(style)}
+            onChange={style =>
+              startTransition(() => useUIStore.getState().setCanvasStyle(style))
+            }
           />
 
           {hasMovedViews && (

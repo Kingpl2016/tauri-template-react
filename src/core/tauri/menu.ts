@@ -20,11 +20,14 @@ import { getPlatform } from '@/shared/hooks/use-platform'
  * Build and set the application menu with translated labels.
  * Skips on Windows where a custom frameless titlebar is used.
  */
+let menuBuildSeq = 0
+
 export async function buildAppMenu(): Promise<Menu | null> {
   if (getPlatform() === 'windows') {
     return null
   }
 
+  const seq = ++menuBuildSeq
   const t = i18n.t.bind(i18n)
   const appName = t('app.name')
 
@@ -99,6 +102,10 @@ export async function buildAppMenu(): Promise<Menu | null> {
     const menu = await Menu.new({
       items: [appSubmenu, viewSubmenu],
     })
+
+    if (seq !== menuBuildSeq) {
+      return menu
+    }
 
     await menu.setAsAppMenu()
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import TextareaAutosize from 'react-textarea-autosize'
 import { ArrowUp, AtSign, Brain, Square, X } from 'lucide-react'
 import { usePluginTranslation } from '@app/plugin'
 import { cn } from '@/shared/lib/utils'
@@ -56,14 +57,17 @@ export function PromptInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const enabledSkills = skills.filter(s => s.enabled)
-  const skillFilter = text.startsWith('/') ? text.slice(1).toLowerCase() : ''
-  const filteredSkills = skillFilter
-    ? enabledSkills.filter(
-        s =>
-          s.name.toLowerCase().includes(skillFilter) ||
-          s.description.toLowerCase().includes(skillFilter)
-      )
-    : enabledSkills
+  const skillFilter =
+    skillMenuOpen && text.startsWith('/') ? text.slice(1).toLowerCase() : ''
+  const filteredSkills = skillMenuOpen
+    ? skillFilter
+      ? enabledSkills.filter(
+          s =>
+            s.name.toLowerCase().includes(skillFilter) ||
+            s.description.toLowerCase().includes(skillFilter)
+        )
+      : enabledSkills
+    : []
 
   useEffect(() => {
     textareaRef.current?.focus()
@@ -78,9 +82,6 @@ export function PromptInput({
     onSend(payload)
     setText('')
     setSelectedSkill(null)
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto'
-    }
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -96,11 +97,6 @@ export function PromptInput({
       setSkillMenuOpen(true)
     } else if (!val.startsWith('/') && skillMenuOpen) {
       setSkillMenuOpen(false)
-    }
-    const el = textareaRef.current
-    if (el) {
-      el.style.height = 'auto'
-      el.style.height = `${Math.min(el.scrollHeight, 140)}px`
     }
   }
 
@@ -157,9 +153,10 @@ export function PromptInput({
           </div>
         )}
 
-        <textarea
+        <TextareaAutosize
           ref={textareaRef}
-          rows={2}
+          minRows={2}
+          maxRows={6}
           value={text}
           onChange={e => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}

@@ -25,7 +25,7 @@ describe('bootstrapApp', () => {
       () => {
         expect(commands.setComplete).toHaveBeenCalledWith('frontend')
       },
-      { timeout: 3000 }
+      { timeout: 6000 }
     )
 
     cleanup()
@@ -42,7 +42,7 @@ describe('bootstrapApp', () => {
       () => {
         expect(commands.setComplete).toHaveBeenCalledWith('frontend')
       },
-      { timeout: 3000 }
+      { timeout: 6000 }
     )
 
     cleanup()

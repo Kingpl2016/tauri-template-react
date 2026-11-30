@@ -1,4 +1,9 @@
-import type { DragEvent, ReactNode } from 'react'
+import {
+  Activity,
+  startTransition,
+  type DragEvent,
+  type ReactNode,
+} from 'react'
 import { Layers, Puzzle, Rows2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { RightDockMode } from '@/core/plugin-api'
@@ -72,7 +77,9 @@ export function DockTabsView({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => onSelectInstance(pane.instanceId)}
+                  onClick={() =>
+                    startTransition(() => onSelectInstance(pane.instanceId))
+                  }
                   className="flex items-center gap-1.5"
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -135,17 +142,18 @@ export function DockTabsView({
             return null
           }
           return (
-            <div
+            <Activity
               key={pane.instanceId}
-              data-pane-instance={pane.instanceId}
-              aria-hidden={!isActive}
-              className={cn(
-                'flex min-h-0 flex-1 flex-col overflow-hidden',
-                !isActive && 'hidden'
-              )}
+              mode={isActive ? 'visible' : 'hidden'}
             >
-              <PaneBody item={item} instanceId={pane.instanceId} />
-            </div>
+              <div
+                data-pane-instance={pane.instanceId}
+                aria-hidden={!isActive}
+                className="flex min-h-0 flex-1 flex-col overflow-hidden"
+              >
+                <PaneBody item={item} instanceId={pane.instanceId} />
+              </div>
+            </Activity>
           )
         })}
       </div>

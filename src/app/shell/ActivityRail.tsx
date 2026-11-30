@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { startTransition, type ReactNode } from 'react'
 import { LayoutGrid, Puzzle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { resolvePluginText } from '@/core/i18n'
@@ -78,12 +78,14 @@ export function ActivityRail({
   const pluginActivities = usePluginStore(state => state.activityItems)
 
   const handleSelectSection = (section: ActivitySection) => {
-    const store = useUIStore.getState()
-    if (store.activitySection === section && store.leftSidebarVisible) {
-      store.setLeftSidebarVisible(false)
-      return
-    }
-    store.setActivitySection(section)
+    startTransition(() => {
+      const store = useUIStore.getState()
+      if (store.activitySection === section && store.leftSidebarVisible) {
+        store.setLeftSidebarVisible(false)
+        return
+      }
+      store.setActivitySection(section)
+    })
   }
 
   const isHorizontal = orientation === 'horizontal'

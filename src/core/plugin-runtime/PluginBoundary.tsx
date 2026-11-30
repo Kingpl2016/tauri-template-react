@@ -55,7 +55,7 @@ function PluginErrorFallback({
 export function PluginBoundary({ pluginId, children }: PluginBoundaryProps) {
   return (
     <ErrorBoundary
-      FallbackComponent={props => (
+      fallbackRender={props => (
         <PluginErrorFallback {...props} pluginId={pluginId} />
       )}
       onError={(error, info) => {

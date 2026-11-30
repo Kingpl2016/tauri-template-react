@@ -21,18 +21,21 @@ export function ThemeProvider({
   children,
   defaultTheme = 'system',
   storageKey = 'ui-theme',
-  ...props
 }: ThemeProviderProps) {
-  const [localTheme, setLocalTheme] = useState<Theme | null>(null)
+  const [localTheme, setLocalTheme] = useState<Theme | null>(() => {
+    try {
+      return localStorage.getItem(storageKey) as Theme | null
+    } catch {
+      return null
+    }
+  })
 
   // Load theme & visual preferences from persistent preferences
   const { data: preferences } = usePreferences()
   const hasSyncedPreferences = useRef(false)
 
   const theme: Theme =
-    localTheme ??
-    (preferences?.theme as Theme | undefined) ??
-    ((localStorage.getItem(storageKey) as Theme) || defaultTheme)
+    localTheme ?? (preferences?.theme as Theme | undefined) ?? defaultTheme
 
   // Sync non-React external stores (Zustand UIStore, logger, notifications) once on load
   useLayoutEffect(() => {
@@ -104,16 +107,16 @@ export function ThemeProvider({
   const value = {
     theme,
     setTheme: (newTheme: Theme) => {
-      localStorage.setItem(storageKey, newTheme)
+      try {
+        localStorage.setItem(storageKey, newTheme)
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
       setLocalTheme(newTheme)
       // Notify other windows of theme change
-      emit('theme-changed', { theme: newTheme })
+      void emit('theme-changed', { theme: newTheme }).catch(() => undefined)
     },
   }
 
-  return (
-    <ThemeProviderContext.Provider {...props} value={value}>
-      {children}
-    </ThemeProviderContext.Provider>
-  )
+  return <ThemeProviderContext value={value}>{children}</ThemeProviderContext>
 }

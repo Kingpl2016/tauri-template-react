@@ -128,8 +128,13 @@ export async function collectActiveMcpTools(
             Object.keys(server.headers).length > 0 ? server.headers : undefined,
         },
       })
-      const mcpTools = await client.tools()
-      return { server, client, mcpTools }
+      try {
+        const mcpTools = await client.tools()
+        return { server, client, mcpTools }
+      } catch (error) {
+        await client.close().catch(() => undefined)
+        throw error
+      }
     })
   )
 

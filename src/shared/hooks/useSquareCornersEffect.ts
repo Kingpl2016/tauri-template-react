@@ -23,27 +23,49 @@ export function useSquareCornersEffect() {
     }
 
     let cancelled = false
-    const window = getCurrentWindow()
+    let rafId: number | null = null
+    let unlistenFn: (() => void) | null = null
+    const appWindow = getCurrentWindow()
 
     const updateCorners = async () => {
-      const isFullscreen = await window.isFullscreen()
-      if (cancelled) return
-      // Windows/Linux: square corners only in fullscreen
-      setSquareCorners(isFullscreen)
+      try {
+        const isFullscreen = await appWindow.isFullscreen()
+        if (!cancelled) {
+          // Windows/Linux: square corners only in fullscreen
+          setSquareCorners(isFullscreen)
+        }
+      } catch {
+        // Ignore when running outside Tauri window context
+      }
     }
 
     // Check initial state
     void updateCorners()
 
-    // Listen for window state changes
-    const unlisten = window.onResized(() => {
-      if (cancelled) return
-      void updateCorners()
-    })
+    // Listen for window state changes (coalesced per animation frame)
+    void appWindow
+      .onResized(() => {
+        if (cancelled || rafId !== null) return
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null
+          if (!cancelled) void updateCorners()
+        })
+      })
+      .then(fn => {
+        if (cancelled) {
+          fn()
+        } else {
+          unlistenFn = fn
+        }
+      })
+      .catch(() => undefined)
 
     return () => {
       cancelled = true
-      void unlisten.then(fn => fn())
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId)
+      }
+      unlistenFn?.()
     }
   }, [platform, setSquareCorners])
 }

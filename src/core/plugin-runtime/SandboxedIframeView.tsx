@@ -2,7 +2,8 @@ import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PluginPermission } from '@/core/plugin-api'
 import { isRTL } from '@/core/i18n'
-import { useTheme } from '@/core/hooks/use-theme'
+import { useResolvedTheme } from '@/core/hooks/use-theme'
+import { useUIStore } from '@/core/store/ui-store'
 import {
   buildPluginAssetUrl,
   createSandboxBridgeSession,
@@ -52,18 +53,31 @@ function readThemeVars(): Record<string, string> {
   return vars
 }
 
-function resolveThemeName(theme: string): 'light' | 'dark' {
-  if (theme === 'dark') return 'dark'
-  if (theme === 'light') return 'light'
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
+function postThemeAndLocaleToIframe(
+  iframe: HTMLIFrameElement | null,
+  resolvedTheme: 'light' | 'dark',
+  language: string
+) {
+  const targetWindow = iframe?.contentWindow
+  if (!targetWindow) return
+  targetWindow.postMessage(
+    {
+      __bridgeType: 'theme-sync',
+      theme: resolvedTheme,
+      vars: readThemeVars(),
+    },
+    '*'
+  )
+  targetWindow.postMessage(
+    {
+      __bridgeType: 'locale-sync',
+      language,
+      dir: isRTL(language) ? 'rtl' : 'ltr',
+    },
+    '*'
+  )
 }
 
-/**
- * Renders an external `index.html` plugin inside a sandboxed iframe.
- * Automatically syncs host CSS theme variables and proxies `window.AppPlugin` RPC calls.
- */
 export function SandboxedIframeView({
   pluginId,
   entry,
@@ -72,35 +86,17 @@ export function SandboxedIframeView({
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const instanceId = useId()
   const { i18n } = useTranslation()
-  const { theme } = useTheme()
-  const resolvedTheme = resolveThemeName(theme)
+  const resolvedTheme = useResolvedTheme()
+  const accentColor = useUIStore(state => state.accentColor)
+  const uiDensity = useUIStore(state => state.uiDensity)
 
   const src = `${buildPluginAssetUrl(pluginId, entry)}?__instance=${encodeURIComponent(instanceId)}`
 
-  const syncThemeAndLocaleToIframe = () => {
-    const targetWindow = iframeRef.current?.contentWindow
-    if (!targetWindow) return
-    targetWindow.postMessage(
-      {
-        __bridgeType: 'theme-sync',
-        theme: resolvedTheme,
-        vars: readThemeVars(),
-      },
-      '*'
-    )
-    targetWindow.postMessage(
-      {
-        __bridgeType: 'locale-sync',
-        language: i18n.language,
-        dir: isRTL(i18n.language) ? 'rtl' : 'ltr',
-      },
-      '*'
-    )
-  }
-
   useEffect(() => {
-    syncThemeAndLocaleToIframe()
-  })
+    void accentColor
+    void uiDensity
+    postThemeAndLocaleToIframe(iframeRef.current, resolvedTheme, i18n.language)
+  }, [resolvedTheme, i18n.language, accentColor, uiDensity])
 
   useEffect(() => {
     const session = createSandboxBridgeSession(
@@ -133,7 +129,13 @@ export function SandboxedIframeView({
       title={`Plugin: ${pluginId}`}
       src={src}
       sandbox="allow-scripts allow-forms"
-      onLoad={syncThemeAndLocaleToIframe}
+      onLoad={() =>
+        postThemeAndLocaleToIframe(
+          iframeRef.current,
+          resolvedTheme,
+          i18n.language
+        )
+      }
       className="h-full w-full border-0 bg-transparent"
     />
   )

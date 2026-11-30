@@ -19,7 +19,7 @@ export function TitleBarLeftActions({ title }: { title?: string }) {
   return (
     <div className="flex min-w-0 items-center gap-1.5">
       <img
-        src="/Icon.svg"
+        src="/icon-small.svg"
         alt=""
         draggable={false}
         className="h-5 w-5 shrink-0 rounded-[5px] select-none"

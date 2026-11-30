@@ -5,7 +5,6 @@ import { TitleBar } from '@/app/shell/titlebar/TitleBar'
 import { useMainWindowEventListeners } from '@/core/hooks/useMainWindowEventListeners'
 import { useTheme } from '@/core/hooks/use-theme'
 import { PluginSlot } from '@/core/plugin-runtime'
-import { usePreferences } from '@/core/services/preferences'
 import { useUIStore } from '@/core/store/ui-store'
 import { cn } from '@/shared/lib/utils'
 import { ActivityRail } from './ActivityRail'
@@ -39,9 +38,29 @@ const LazyPreferencesDialog = lazy(() =>
   }))
 )
 
-export function MainWindow() {
+function AppToaster() {
   const { theme } = useTheme()
-  const { data: preferences } = usePreferences()
+  return (
+    <Toaster
+      position="bottom-right"
+      theme={theme === 'dark' ? 'dark' : theme === 'light' ? 'light' : 'system'}
+      className="toaster group"
+      toastOptions={{
+        classNames: {
+          toast:
+            'group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg',
+          description: 'group-[.toast]:text-muted-foreground',
+          actionButton:
+            'group-[.toast]:bg-primary group-[.toast]:text-primary-foreground',
+          cancelButton:
+            'group-[.toast]:bg-muted group-[.toast]:text-muted-foreground',
+        },
+      }}
+    />
+  )
+}
+
+export function MainWindow() {
   const horizontalGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const verticalGroupRef = useRef<ImperativePanelGroupHandle>(null)
 
@@ -76,22 +95,41 @@ export function MainWindow() {
     !focusMode && leftSidebarVisible && leftNavMode === 'compact'
   const showStatusBar = !focusMode && statusBarVisible
   const isFloating = canvasStyle === 'floating' && !focusMode
-  const restoreLayout = preferences?.restoreLayout ?? true
   const isPrimaryLeft = primarySideBarPosition === 'left'
 
   useMainWindowEventListeners()
 
   useEffect(() => {
     if (layoutResetVersion === 0) return
-    horizontalGroupRef.current?.setLayout([
-      WORKBENCH_LAYOUT.primarySidebar.default,
-      MAIN_CONTENT_DEFAULT,
-      WORKBENCH_LAYOUT.secondarySidebar.default,
-    ])
-    verticalGroupRef.current?.setLayout([
-      100 - WORKBENCH_LAYOUT.bottomPanel.default,
-      WORKBENCH_LAYOUT.bottomPanel.default,
-    ])
+    const { bottomPanelAlignment: align, primarySideBarPosition: primaryPos } =
+      useUIStore.getState()
+    const leftDefault =
+      primaryPos === 'left'
+        ? WORKBENCH_LAYOUT.primarySidebar.default
+        : WORKBENCH_LAYOUT.secondarySidebar.default
+    const rightDefault =
+      primaryPos === 'left'
+        ? WORKBENCH_LAYOUT.secondarySidebar.default
+        : WORKBENCH_LAYOUT.primarySidebar.default
+
+    const horizontal = horizontalGroupRef.current
+    if (horizontal) {
+      if (align === 'left') {
+        horizontal.setLayout([100 - rightDefault, rightDefault])
+      } else if (align === 'right') {
+        horizontal.setLayout([leftDefault, 100 - leftDefault])
+      } else {
+        horizontal.setLayout([leftDefault, MAIN_CONTENT_DEFAULT, rightDefault])
+      }
+    }
+
+    const vertical = verticalGroupRef.current
+    if (vertical && vertical.getLayout().length === 2) {
+      vertical.setLayout([
+        100 - WORKBENCH_LAYOUT.bottomPanel.default,
+        WORKBENCH_LAYOUT.bottomPanel.default,
+      ])
+    }
   }, [layoutResetVersion])
 
   const handleResetLayout = () => {
@@ -130,7 +168,6 @@ export function MainWindow() {
             bottomPanelAlignment={bottomPanelAlignment}
             showBottomPanel={showBottomPanel}
             bottomPanelMaximized={bottomPanelMaximized}
-            restoreLayout={restoreLayout}
             isFloating={isFloating}
             leftEdge={leftEdge}
             rightEdge={rightEdge}
@@ -174,24 +211,7 @@ export function MainWindow() {
       )}
       <PluginSlot name="overlays" />
       <FloatingPaneHost />
-      <Toaster
-        position="bottom-right"
-        theme={
-          theme === 'dark' ? 'dark' : theme === 'light' ? 'light' : 'system'
-        }
-        className="toaster group"
-        toastOptions={{
-          classNames: {
-            toast:
-              'group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg',
-            description: 'group-[.toast]:text-muted-foreground',
-            actionButton:
-              'group-[.toast]:bg-primary group-[.toast]:text-primary-foreground',
-            cancelButton:
-              'group-[.toast]:bg-muted group-[.toast]:text-muted-foreground',
-          },
-        }}
-      />
+      <AppToaster />
     </div>
   )
 }

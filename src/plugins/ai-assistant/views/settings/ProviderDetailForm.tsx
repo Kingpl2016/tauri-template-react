@@ -32,7 +32,11 @@ export function ProviderDetailForm({
   canDelete: boolean
   testing: boolean
   testResult?: ProviderTestResult
-  onPatch: (id: string, patch: Partial<AiProviderConfig>) => void
+  onPatch: (
+    id: string,
+    patch: Partial<AiProviderConfig>,
+    debounceSave?: boolean
+  ) => void
   onDelete: (id: string) => Promise<void>
   onTest: (provider: AiProviderConfig) => Promise<void>
 }) {
@@ -70,7 +74,7 @@ export function ProviderDetailForm({
         <div className="min-w-0 flex-1 space-y-0.5">
           <Input
             value={provider.name}
-            onChange={e => onPatch(provider.id, { name: e.target.value })}
+            onChange={e => onPatch(provider.id, { name: e.target.value }, true)}
             aria-label={t('settings.providers.nameAria')}
             className="h-7 w-full max-w-[220px] border-transparent bg-transparent px-1.5 text-sm font-semibold hover:border-border/60 focus-visible:border-border focus-visible:bg-canvas"
           />
@@ -124,7 +128,7 @@ export function ProviderDetailForm({
                   type={showApiKey ? 'text' : 'password'}
                   value={provider.apiKey}
                   onChange={e =>
-                    onPatch(provider.id, { apiKey: e.target.value })
+                    onPatch(provider.id, { apiKey: e.target.value }, true)
                   }
                   placeholder={t('settings.providers.apiKeyPlaceholder')}
                   className="h-8 pr-8 font-mono text-xs"
@@ -172,7 +176,9 @@ export function ProviderDetailForm({
             </div>
             <Input
               value={provider.baseUrl}
-              onChange={e => onPatch(provider.id, { baseUrl: e.target.value })}
+              onChange={e =>
+                onPatch(provider.id, { baseUrl: e.target.value }, true)
+              }
               placeholder={t('settings.providers.baseUrlPlaceholder')}
               className="h-8 font-mono text-xs"
             />

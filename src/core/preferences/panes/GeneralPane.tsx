@@ -4,34 +4,21 @@ import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import {
-  DEFAULT_PREFERENCES,
-  usePreferences,
-  useSavePreferences,
-} from '@/core/services/preferences'
+import { usePatchPreferences } from '@/core/services/preferences'
 import { setNotificationsEnabled } from '@/core/tauri/notifications'
 import { checkForAppUpdates } from '@/core/tauri/updater'
 import { SettingsRow, SettingsSection } from '../shared/SettingsComponents'
 
 export function GeneralPane() {
   const { t } = useTranslation()
-  const { data: preferences } = usePreferences()
-  const savePreferences = useSavePreferences()
-  const [checkingUpdate, setCheckingUpdate] = useState(false)
-
-  const current = { ...DEFAULT_PREFERENCES, ...preferences }
-
-  const patchPreference = <K extends keyof typeof DEFAULT_PREFERENCES>(
-    key: K,
-    value: (typeof DEFAULT_PREFERENCES)[K]
-  ) => {
-    savePreferences.mutate({ ...current, [key]: value })
-  }
+  const { preferences: current, patch, isPending } = usePatchPreferences()
 
   const handleToggleNotifications = (enabled: boolean) => {
     setNotificationsEnabled(enabled)
-    patchPreference('notificationsEnabled', enabled)
+    patch({ notificationsEnabled: enabled })
   }
+
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
 
   const handleCheckUpdates = async () => {
     setCheckingUpdate(true)
@@ -61,10 +48,8 @@ export function GeneralPane() {
             <Switch
               id="restore-layout-toggle"
               checked={current.restoreLayout}
-              disabled={savePreferences.isPending}
-              onCheckedChange={checked =>
-                patchPreference('restoreLayout', checked)
-              }
+              disabled={isPending}
+              onCheckedChange={checked => patch({ restoreLayout: checked })}
             />
           </div>
         </SettingsRow>
@@ -87,7 +72,7 @@ export function GeneralPane() {
             <Switch
               id="notifications-toggle"
               checked={current.notificationsEnabled}
-              disabled={savePreferences.isPending}
+              disabled={isPending}
               onCheckedChange={handleToggleNotifications}
             />
           </div>
@@ -130,10 +115,8 @@ export function GeneralPane() {
             <Switch
               id="auto-updates-toggle"
               checked={current.autoCheckUpdates}
-              disabled={savePreferences.isPending}
-              onCheckedChange={checked =>
-                patchPreference('autoCheckUpdates', checked)
-              }
+              disabled={isPending}
+              onCheckedChange={checked => patch({ autoCheckUpdates: checked })}
             />
           </div>
         </SettingsRow>

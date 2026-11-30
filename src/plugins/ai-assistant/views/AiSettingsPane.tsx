@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Activity, startTransition, useState } from 'react'
 import { FolderOpen } from 'lucide-react'
 import { usePluginTranslation, type PluginApp } from '@app/plugin'
 import { Button } from '@/components/ui/button'
@@ -43,7 +43,7 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => startTransition(() => setTab(item.id))}
               className={cn(
                 'rounded-md px-3 py-1.5 text-xs transition-all',
                 tab === item.id
@@ -68,12 +68,18 @@ export function AiSettingsPane({ app }: { app: PluginApp }) {
         </Button>
       </div>
 
-      {tab === 'providers' && <ProvidersSettingsTab config={config} />}
-      {tab === 'skills' && <SkillsSettingsTab app={app} skills={skills} />}
-      {tab === 'mcp' && (
+      <Activity mode={tab === 'providers' ? 'visible' : 'hidden'}>
+        <ProvidersSettingsTab config={config} />
+      </Activity>
+      <Activity mode={tab === 'skills' ? 'visible' : 'hidden'}>
+        <SkillsSettingsTab app={app} skills={skills} />
+      </Activity>
+      <Activity mode={tab === 'mcp' ? 'visible' : 'hidden'}>
         <McpSettingsTab app={app} servers={config.mcpServers} />
-      )}
-      {tab === 'safety' && <SafetySettingsTab config={config} />}
+      </Activity>
+      <Activity mode={tab === 'safety' ? 'visible' : 'hidden'}>
+        <SafetySettingsTab config={config} />
+      </Activity>
     </div>
   )
 }

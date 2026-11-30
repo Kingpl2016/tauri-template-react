@@ -33,8 +33,14 @@ export function createPluginApp(
     runtime,
     nextKey: prefix => `${pluginId}:${prefix}:${++seq}`,
     track: dispose => {
-      disposers.push(dispose)
-      return dispose
+      let disposed = false
+      const once: Disposer = () => {
+        if (disposed) return
+        disposed = true
+        dispose()
+      }
+      disposers.push(once)
+      return once
     },
   }
 

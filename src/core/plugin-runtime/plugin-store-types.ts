@@ -43,7 +43,6 @@ export interface PluginState {
   pages: Record<PluginPageTarget, PageContribution[]>
   activePageKeys: Record<PluginPageTarget, string | null>
   appPaths: AppPathsInfo | null
-  commandsVersion: number
 
   setAppPaths: (paths: AppPathsInfo | null) => void
   upsertRecord: (record: PluginRecord) => void
@@ -74,5 +73,4 @@ export interface PluginState {
   addPageContribution: (page: PageContribution, activate?: boolean) => void
   removePageContribution: (target: PluginPageTarget, key: string) => void
   setActivePageKey: (target: PluginPageTarget, key: string | null) => void
-  bumpCommandsVersion: () => void
 }

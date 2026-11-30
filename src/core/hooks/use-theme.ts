@@ -1,11 +1,19 @@
-import { use } from 'react'
-import { ThemeProviderContext } from '@/shared/lib/theme-context'
+import { use, useSyncExternalStore } from 'react'
+import {
+  getSystemPrefersDark,
+  resolveEffectiveTheme,
+  subscribeSystemPrefersDark,
+  ThemeProviderContext,
+} from '@/shared/lib/theme-context'
 
-export const useTheme = () => {
-  const context = use(ThemeProviderContext)
+export const useTheme = () => use(ThemeProviderContext)
 
-  if (context === undefined)
-    throw new Error('useTheme must be used within a ThemeProvider')
-
-  return context
+export function useResolvedTheme(): 'light' | 'dark' {
+  const { theme } = useTheme()
+  const systemPrefersDark = useSyncExternalStore(
+    subscribeSystemPrefersDark,
+    getSystemPrefersDark,
+    () => false
+  )
+  return resolveEffectiveTheme(theme, systemPrefersDark)
 }

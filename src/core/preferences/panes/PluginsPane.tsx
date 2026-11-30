@@ -30,18 +30,37 @@ export function PluginsPane() {
   const records = usePluginStore(state => state.records)
   const appPaths = usePluginStore(state => state.appPaths)
   const [busy, setBusy] = useState(false)
+  const [busyPluginIds, setBusyPluginIds] = useState<Record<string, boolean>>(
+    {}
+  )
 
   const pluginList = Object.values(records).sort((a, b) =>
     a.manifest.name.localeCompare(b.manifest.name)
   )
 
-  const handleOpenPluginsDir = async () => {
+  const runSafe = async (task: () => Promise<void>) => {
     try {
-      await commands.openPluginsDir()
+      await task()
     } catch (error) {
       void notify(String(error), undefined, { type: 'error' })
     }
   }
+
+  const runPluginAction = async (
+    pluginId: string,
+    task: () => Promise<void>
+  ) => {
+    if (busyPluginIds[pluginId]) return
+    setBusyPluginIds(prev => ({ ...prev, [pluginId]: true }))
+    try {
+      await runSafe(task)
+    } finally {
+      setBusyPluginIds(prev => ({ ...prev, [pluginId]: false }))
+    }
+  }
+
+  const handleOpenPluginsDir = () =>
+    runSafe(() => commands.openPluginsDir().then(() => undefined))
 
   const handleRefresh = async () => {
     setBusy(true)
@@ -52,8 +71,8 @@ export function PluginsPane() {
     }
   }
 
-  const handleInstallFromFolder = async () => {
-    try {
+  const handleInstallFromFolder = () =>
+    runSafe(async () => {
       const selected = await open({
         directory: true,
         multiple: false,
@@ -62,40 +81,24 @@ export function PluginsPane() {
       if (!selected || typeof selected !== 'string') return
 
       setBusy(true)
-      await installExternalPlugin(selected)
-      void notify(t('preferences.plugins.installSuccess'), undefined, {
-        type: 'success',
-      })
-    } catch (error) {
-      void notify(String(error), undefined, { type: 'error' })
-    } finally {
-      setBusy(false)
-    }
-  }
+      try {
+        await installExternalPlugin(selected)
+        void notify(t('preferences.plugins.installSuccess'), undefined, {
+          type: 'success',
+        })
+      } finally {
+        setBusy(false)
+      }
+    })
 
-  const handleToggle = async (pluginId: string, enabled: boolean) => {
-    try {
-      await setPluginEnabled(pluginId, enabled)
-    } catch (error) {
-      void notify(String(error), undefined, { type: 'error' })
-    }
-  }
+  const handleToggle = (pluginId: string, enabled: boolean) =>
+    runPluginAction(pluginId, () => setPluginEnabled(pluginId, enabled))
 
-  const handleReload = async (pluginId: string) => {
-    try {
-      await reloadPlugin(pluginId)
-    } catch (error) {
-      void notify(String(error), undefined, { type: 'error' })
-    }
-  }
+  const handleReload = (pluginId: string) =>
+    runPluginAction(pluginId, () => reloadPlugin(pluginId))
 
-  const handleUninstall = async (pluginId: string) => {
-    try {
-      await uninstallExternalPlugin(pluginId)
-    } catch (error) {
-      void notify(String(error), undefined, { type: 'error' })
-    }
-  }
+  const handleUninstall = (pluginId: string) =>
+    runPluginAction(pluginId, () => uninstallExternalPlugin(pluginId))
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -231,8 +234,9 @@ export function PluginsPane() {
                       variant="ghost"
                       size="icon"
                       className="h-7 w-7"
+                      disabled={Boolean(busyPluginIds[manifest.id])}
                       title={t('preferences.plugins.reload')}
-                      onClick={() => handleReload(manifest.id)}
+                      onClick={() => void handleReload(manifest.id)}
                     >
                       <RotateCw className="h-3.5 w-3.5" />
                     </Button>
@@ -242,16 +246,18 @@ export function PluginsPane() {
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-destructive hover:text-destructive"
+                        disabled={Boolean(busyPluginIds[manifest.id])}
                         title={t('preferences.plugins.uninstall')}
-                        onClick={() => handleUninstall(manifest.id)}
+                        onClick={() => void handleUninstall(manifest.id)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     )}
                     <Switch
                       checked={isEnabled}
+                      disabled={Boolean(busyPluginIds[manifest.id])}
                       onCheckedChange={checked =>
-                        handleToggle(manifest.id, checked)
+                        void handleToggle(manifest.id, checked)
                       }
                     />
                   </div>

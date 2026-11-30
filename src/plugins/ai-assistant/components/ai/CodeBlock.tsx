@@ -1,58 +1,49 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy, Play } from 'lucide-react'
 import { usePluginTranslation } from '@app/plugin'
+import { useCopyToClipboard } from '@/shared/hooks/use-copy-to-clipboard'
 import { cn } from '@/shared/lib/utils'
+import {
+  getCachedHighlightHtml,
+  highlightCodeToHtml,
+  normalizeShikiLang,
+} from '../../services/shiki-highlighter'
 
 interface CodeBlockProps {
   code: string
   language?: string
+  isStreaming?: boolean
   onApplyCode?: (code: string, language?: string) => void
 }
 
-function detectDarkMode(): boolean {
-  if (typeof document === 'undefined') return false
-  return document.documentElement.classList.contains('dark')
-}
-
-export function CodeBlock({ code, language, onApplyCode }: CodeBlockProps) {
+export function CodeBlock({
+  code,
+  language,
+  isStreaming = false,
+  onApplyCode,
+}: CodeBlockProps) {
   const { t } = usePluginTranslation('ai-assistant')
-  const [copied, setCopied] = useState(false)
+  const { copied, copy } = useCopyToClipboard()
   const [highlighted, setHighlighted] = useState<{
     key: string
     html: string
   } | null>(null)
-  const [isDark, setIsDark] = useState<boolean>(detectDarkMode)
 
-  const lang = language?.trim().toLowerCase() || 'text'
-  const highlightKey = `${lang}:${isDark ? 'dark' : 'light'}:${code}`
-
-  useEffect(() => {
-    if (typeof MutationObserver === 'undefined') return
-    const observer = new MutationObserver(() => {
-      setIsDark(detectDarkMode())
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    })
-    return () => observer.disconnect()
-  }, [])
+  const lang = normalizeShikiLang(language)
+  const highlightKey = `${lang}:${code}`
+  const cachedHtml = getCachedHighlightHtml(code, lang)
 
   useEffect(() => {
-    let cancelled = false
-    if (lang === 'text' || code.length > 20000) {
+    if (isStreaming || lang === 'text' || code.length > 20000 || cachedHtml) {
       return
     }
 
-    import('shiki')
-      .then(({ codeToHtml }) =>
-        codeToHtml(code, {
-          lang,
-          theme: isDark ? 'github-dark' : 'github-light',
-        })
-      )
+    let cancelled = false
+    void highlightCodeToHtml(code, lang)
       .then(html => {
-        if (!cancelled) setHighlighted({ key: highlightKey, html })
+        if (!cancelled && html) {
+          setHighlighted({ key: highlightKey, html })
+        }
       })
       .catch(() => {
         // Fallback to plain pre/code rendering
@@ -61,22 +52,15 @@ export function CodeBlock({ code, language, onApplyCode }: CodeBlockProps) {
     return () => {
       cancelled = true
     }
-  }, [code, lang, isDark, highlightKey])
+  }, [code, lang, isStreaming, highlightKey, cachedHtml])
 
   const highlightedHtml =
-    lang !== 'text' && code.length <= 20000 && highlighted?.key === highlightKey
+    cachedHtml ??
+    (lang !== 'text' &&
+    code.length <= 20000 &&
+    highlighted?.key === highlightKey
       ? highlighted.html
-      : null
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1400)
-    } catch {
-      // Clipboard API unavailable in restricted contexts
-    }
-  }
+      : null)
 
   return (
     <div className="my-2 overflow-hidden rounded-lg border border-border/70 bg-muted/40">
@@ -98,7 +82,7 @@ export function CodeBlock({ code, language, onApplyCode }: CodeBlockProps) {
           )}
           <button
             type="button"
-            onClick={() => void handleCopy()}
+            onClick={() => void copy(code)}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] transition-colors hover:bg-foreground/8 hover:text-foreground"
             title={t('codeBlock.copyTitle')}
           >

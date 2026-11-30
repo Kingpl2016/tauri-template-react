@@ -11,9 +11,7 @@
     "@radix-ui/*",
     "tailwindcss",
     "tw-animate-css",
-    "react-day-picker",
-    "@testing-library/*",
-    "zod-validation-error"
+    "@testing-library/*"
   ],
   "ignoreExportsUsedInFile": true
 }

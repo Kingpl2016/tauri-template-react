@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { startTransition, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { BUILTIN_LAYOUT_PRESETS } from '@/core/layout/layout-presets'
@@ -70,7 +70,11 @@ export function LayoutPresetSection({
             <button
               key={preset.id}
               type="button"
-              onClick={() => useUIStore.getState().applyLayoutPreset(preset.id)}
+              onClick={() =>
+                startTransition(() =>
+                  useUIStore.getState().applyLayoutPreset(preset.id)
+                )
+              }
               className={cn(
                 'rounded-md border px-2 py-1 text-[11px] transition-colors',
                 active
@@ -98,7 +102,9 @@ export function LayoutPresetSection({
               <button
                 type="button"
                 onClick={() =>
-                  useUIStore.getState().applyLayoutPreset(preset.id)
+                  startTransition(() =>
+                    useUIStore.getState().applyLayoutPreset(preset.id)
+                  )
                 }
                 className="hover:text-foreground"
               >

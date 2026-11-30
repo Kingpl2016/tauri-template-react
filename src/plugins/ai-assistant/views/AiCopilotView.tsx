@@ -25,17 +25,25 @@ export function AiCopilotView({ app, instanceId }: AiCopilotViewProps) {
   )
   const config = useAiStore(state => state.config)
   const skills = useAiStore(state => state.skills)
-  const isStreaming = useAiStore(state => state.isStreaming)
   const pendingApprovals = useAiStore(state => state.pendingApprovals)
   const attachedContexts = useAiStore(state => state.attachedContexts)
   const warnings = useAiStore(state => state.warnings)
 
   const activeConv =
     conversations.find(c => c.id === activeConversationId) ?? conversations[0]
+  const isStreaming = useAiStore(state =>
+    activeConv
+      ? Boolean(state.streamingConversations[activeConv.id])
+      : state.isStreaming
+  )
   const messages = activeConv?.messages ?? []
-  const lastAssistantId = [...messages]
-    .reverse()
-    .find(m => m.role === 'assistant')?.id
+  let lastAssistantId: string | undefined
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]?.role === 'assistant') {
+      lastAssistantId = messages[i]?.id
+      break
+    }
+  }
 
   const selectedModelRef = activeConv?.modelRef ?? config.roles.chat
   const resolvedTarget = resolveModelTarget(config, selectedModelRef)
@@ -49,6 +57,17 @@ export function AiCopilotView({ app, instanceId }: AiCopilotViewProps) {
   const handleApplyCode = (code: string, language?: string) => {
     app.events.emit('ai:apply-snippet', { code, language })
     app.toast(t('copilot.appliedSnippet'), 'success')
+  }
+
+  const handleResolveApproval = (
+    id: string,
+    decision: 'allow' | 'allow-session' | 'deny'
+  ) => {
+    useAiStore.getState().resolveApproval(id, decision)
+  }
+
+  const handleRegenerate = () => {
+    void useAiStore.getState().regenerateLast(activeConv?.id)
   }
 
   return (
@@ -82,7 +101,7 @@ export function AiCopilotView({ app, instanceId }: AiCopilotViewProps) {
       )}
 
       <Conversation
-        isEmpty={messages.length === 0}
+        messages={messages}
         scrollKey={scrollKey}
         skillsCount={enabledSkillsCount}
         mcpCount={enabledMcpServers.length}
@@ -93,24 +112,18 @@ export function AiCopilotView({ app, instanceId }: AiCopilotViewProps) {
             modelRef: selectedModelRef,
           })
         }
-      >
-        {messages.map(msg => (
+        renderMessage={msg => (
           <Message
-            key={msg.id}
             message={msg}
             modelLabel={activeModelLabel}
             isLastAssistant={msg.id === lastAssistantId}
             pendingApprovals={pendingApprovals}
-            onResolveApproval={(id, decision) =>
-              useAiStore.getState().resolveApproval(id, decision)
-            }
-            onRegenerate={() =>
-              void useAiStore.getState().regenerateLast(activeConv?.id)
-            }
+            onResolveApproval={handleResolveApproval}
+            onRegenerate={handleRegenerate}
             onApplyCode={handleApplyCode}
           />
-        ))}
-      </Conversation>
+        )}
+      />
 
       <PromptInput
         focusKey={activeConv?.id ?? ''}
@@ -151,7 +164,7 @@ export function AiCopilotView({ app, instanceId }: AiCopilotViewProps) {
             modelRef: selectedModelRef,
           })
         }
-        onStop={() => useAiStore.getState().stopGeneration()}
+        onStop={() => useAiStore.getState().stopGeneration(activeConv?.id)}
         isStreaming={isStreaming}
       />
     </div>

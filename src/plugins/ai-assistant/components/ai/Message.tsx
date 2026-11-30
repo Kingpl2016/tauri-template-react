@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { AlertCircle, Check, Copy, RotateCcw, Sparkles } from 'lucide-react'
 import { usePluginTranslation } from '@app/plugin'
 import { Badge } from '@/components/ui/badge'
+import { useCopyToClipboard } from '@/shared/hooks/use-copy-to-clipboard'
 import type {
   AiMessage,
   ApprovalDecision,
@@ -32,18 +32,7 @@ export function Message({
   onApplyCode,
 }: MessageProps) {
   const { t } = usePluginTranslation('ai-assistant')
-  const [copied, setCopied] = useState(false)
-
-  const handleCopy = async () => {
-    if (!message.content) return
-    try {
-      await navigator.clipboard.writeText(message.content)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1400)
-    } catch {
-      // Ignore clipboard failure
-    }
-  }
+  const { copied, copy } = useCopyToClipboard()
 
   if (message.role === 'user') {
     return (
@@ -63,7 +52,7 @@ export function Message({
           ))}
           <button
             type="button"
-            onClick={() => void handleCopy()}
+            onClick={() => void copy(message.content)}
             aria-label={t('message.copyQuestion')}
             className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
           >
@@ -135,6 +124,7 @@ export function Message({
         <div className="min-w-0">
           <MarkdownRenderer
             content={message.content}
+            isStreaming={isStreaming}
             onApplyCode={onApplyCode}
           />
           {isStreaming && (
@@ -162,7 +152,7 @@ export function Message({
             {hasAnswer && (
               <button
                 type="button"
-                onClick={() => void handleCopy()}
+                onClick={() => void copy(message.content)}
                 className="flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-foreground/8 hover:text-foreground"
               >
                 {copied ? (

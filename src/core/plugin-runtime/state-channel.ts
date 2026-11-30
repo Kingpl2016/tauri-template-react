@@ -28,14 +28,17 @@ export const pluginStateChannel = {
   },
 
   set<T = unknown>(key: string, value: T): void {
+    if (stateValues.has(key) && Object.is(stateValues.get(key), value)) {
+      return
+    }
     stateValues.set(key, value)
     const listeners = stateListeners.get(key)
     if (listeners) {
-      for (const listener of listeners) {
+      for (const listener of [...listeners]) {
         listener(value)
       }
     }
-    for (const listener of globalStateListeners) {
+    for (const listener of [...globalStateListeners]) {
       listener(key, value)
     }
   },

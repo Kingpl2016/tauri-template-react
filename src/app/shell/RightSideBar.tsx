@@ -78,12 +78,7 @@ export function RightSideBar({
     )
   }, [])
 
-  const effectivePanes: readonly RightDockPaneInstance[] =
-    validPanes.length > 0
-      ? validPanes
-      : fallbackKey
-        ? [{ instanceId: 'default-right-pane', pageKey: fallbackKey }]
-        : []
+  const effectivePanes: readonly RightDockPaneInstance[] = validPanes
 
   return (
     <div

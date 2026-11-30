@@ -45,12 +45,7 @@ export function BottomPanel({ className }: BottomPanelProps) {
     useUIStore.getState().openBottomPane(fallbackKey)
   }, [bottomPanelVisible, validPanes.length, fallbackKey])
 
-  const effectivePanes: readonly RightDockPaneInstance[] =
-    validPanes.length > 0
-      ? validPanes
-      : fallbackKey
-        ? [{ instanceId: 'default-bottom-pane', pageKey: fallbackKey }]
-        : []
+  const effectivePanes: readonly RightDockPaneInstance[] = validPanes
 
   const headerActions = (
     <div className="flex shrink-0 items-center gap-0.5 pl-1">

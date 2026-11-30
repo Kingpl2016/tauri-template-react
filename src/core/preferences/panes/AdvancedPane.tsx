@@ -23,8 +23,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import {
   DEFAULT_PREFERENCES,
-  usePreferences,
-  useSavePreferences,
+  usePatchPreferences,
 } from '@/core/services/preferences'
 import {
   useUIStore,
@@ -41,19 +40,21 @@ export function AdvancedPane() {
   const { t, i18n } = useTranslation()
   const { setTheme } = useTheme()
   const developerMode = useUIStore(state => state.developerMode)
-  const { data: preferences } = usePreferences()
-  const savePreferences = useSavePreferences()
-
-  const current = { ...DEFAULT_PREFERENCES, ...preferences }
+  const {
+    preferences: current,
+    patch,
+    saveAll,
+    isPending,
+  } = usePatchPreferences()
 
   const handleLogLevelChange = (level: string) => {
     logger.setLevel(level as LogLevel)
-    savePreferences.mutate({ ...current, logLevel: level })
+    patch({ logLevel: level })
   }
 
   const handleDeveloperModeChange = (enabled: boolean) => {
     useUIStore.getState().setDeveloperMode(enabled)
-    savePreferences.mutate({ ...current, developerMode: enabled })
+    patch({ developerMode: enabled })
   }
 
   const handleResetPanelLayout = () => {
@@ -66,8 +67,7 @@ export function AdvancedPane() {
     } catch {
       // Ignore storage failures
     }
-    useUIStore.getState().setLeftSidebarVisible(true)
-    useUIStore.getState().setRightSidebarVisible(false)
+    useUIStore.getState().resetWorkbenchLayout()
     toast.success(t('preferences.advanced.resetLayoutDone'))
   }
 
@@ -81,7 +81,7 @@ export function AdvancedPane() {
     ui.setDeveloperMode(DEFAULT_PREFERENCES.developerMode)
     logger.setLevel(DEFAULT_PREFERENCES.logLevel as LogLevel)
     await i18n.changeLanguage('en')
-    savePreferences.mutate({ ...DEFAULT_PREFERENCES })
+    saveAll({ ...DEFAULT_PREFERENCES })
   }
 
   return (
@@ -94,7 +94,7 @@ export function AdvancedPane() {
           <Select
             value={current.logLevel}
             onValueChange={handleLogLevelChange}
-            disabled={savePreferences.isPending}
+            disabled={isPending}
           >
             <SelectTrigger className="h-8 w-44 text-xs">
               <SelectValue />
@@ -122,7 +122,7 @@ export function AdvancedPane() {
         >
           <Switch
             checked={developerMode}
-            disabled={savePreferences.isPending}
+            disabled={isPending}
             onCheckedChange={handleDeveloperModeChange}
           />
         </SettingsRow>

@@ -19,6 +19,11 @@ export const DEFAULT_PREFERENCES: Required<AppPreferences> = {
   logLevel: 'info',
 }
 
+const PREFERENCES_CACHE_OPTIONS = {
+  staleTime: 1000 * 60 * 5,
+  gcTime: 1000 * 60 * 10,
+} as const
+
 export const preferencesQueryKeys = {
   all: ['preferences'] as const,
   preferences: () => [...preferencesQueryKeys.all] as const,
@@ -42,7 +47,7 @@ export function ensurePreferences(): Promise<Required<AppPreferences>> {
   return queryClient.ensureQueryData({
     queryKey: preferencesQueryKeys.preferences(),
     queryFn: fetchNormalizedPreferences,
-    staleTime: 1000 * 60 * 5,
+    staleTime: PREFERENCES_CACHE_OPTIONS.staleTime,
   })
 }
 
@@ -50,13 +55,12 @@ export function usePreferences() {
   return useQuery({
     queryKey: preferencesQueryKeys.preferences(),
     queryFn: fetchNormalizedPreferences,
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 10,
+    ...PREFERENCES_CACHE_OPTIONS,
   })
 }
 
 export function useSavePreferences() {
-  const queryClient = useQueryClient()
+  const client = useQueryClient()
 
   return useMutation({
     mutationFn: async (preferences: AppPreferences) => {
@@ -77,9 +81,29 @@ export function useSavePreferences() {
       }
     },
     onSuccess: normalized => {
-      queryClient.setQueryData(preferencesQueryKeys.preferences(), normalized)
+      client.setQueryData(preferencesQueryKeys.preferences(), normalized)
       logger.info('Preferences cache updated')
       toast.success(i18n.t('toast.success.preferencesSaved'))
     },
   })
+}
+
+export function usePatchPreferences() {
+  const { data: preferences } = usePreferences()
+  const savePreferences = useSavePreferences()
+  const current: Required<AppPreferences> = {
+    ...DEFAULT_PREFERENCES,
+    ...preferences,
+  }
+
+  const patch = (partial: Partial<AppPreferences>) => {
+    savePreferences.mutate({ ...current, ...partial })
+  }
+
+  return {
+    preferences: current,
+    patch,
+    saveAll: (next: AppPreferences) => savePreferences.mutate(next),
+    isPending: savePreferences.isPending,
+  }
 }

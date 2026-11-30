@@ -25,32 +25,39 @@ export function WindowsWindowControls() {
         // Ignore errors - window may not be ready
       })
 
-    // Subscribe to resize events to keep state in sync
-    // (handles maximize/unmaximize via title bar double-click, etc.)
+    // Subscribe to resize events to keep state in sync (coalesced per animation frame)
     let aborted = false
+    let rafId: number | null = null
     let resolvedUnsub: (() => void) | null = null
 
     appWindow
-      .onResized(async () => {
-        try {
-          const maximized = await appWindow.isMaximized()
-          if (!aborted) setIsMaximized(maximized)
-        } catch {
-          // Ignore errors during cleanup
-        }
+      .onResized(() => {
+        if (aborted || rafId !== null) return
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null
+          if (aborted) return
+          void appWindow
+            .isMaximized()
+            .then(maximized => {
+              if (!aborted) setIsMaximized(maximized)
+            })
+            .catch(() => undefined)
+        })
       })
       .then(unsub => {
-        // If already aborted, unsubscribe immediately
         if (aborted) {
           unsub()
         } else {
           resolvedUnsub = unsub
         }
       })
+      .catch(() => undefined)
 
     return () => {
       aborted = true
-      // If unsubscribe has resolved, call it; otherwise it will be called in the then handler
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId)
+      }
       if (resolvedUnsub) {
         resolvedUnsub()
       }

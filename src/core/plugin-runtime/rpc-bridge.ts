@@ -319,6 +319,19 @@ export function createSandboxBridgeSession(
           return
         }
 
+        if (payload.method === 'state.unsubscribe') {
+          const rawKey = String(args[0] ?? '')
+          const scope = args[1] === 'shared' ? 'shared' : 'scoped'
+          const fullKey = scope === 'shared' ? rawKey : `${pluginId}:${rawKey}`
+          subscribedStateMap.delete(fullKey)
+          postMessage({
+            __bridgeType: 'rpc-response',
+            id: payload.id,
+            result: true,
+          })
+          return
+        }
+
         const result = await handlePluginRpcRequest(
           pluginId,
           declaredPermissions,

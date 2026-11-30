@@ -56,6 +56,7 @@ export function SurfaceTab({
   onDensityChange,
   onCanvasStyleChange,
   onSquareCornersChange,
+  onSchedulePatch,
 }: {
   t: (key: string) => string
   app: PluginApp
@@ -66,6 +67,7 @@ export function SurfaceTab({
   onDensityChange: (density: UIDensity) => void
   onCanvasStyleChange: (style: 'floating' | 'flush') => void
   onSquareCornersChange: (checked: boolean) => void
+  onSchedulePatch: (patch: Partial<PersonalizationConfig>) => void
 }) {
   return (
     <>
@@ -142,9 +144,7 @@ export function SurfaceTab({
             step={1}
             value={config.borderRadiusPx}
             onChange={e =>
-              usePersonalizationStore.getState().updateConfig({
-                borderRadiusPx: Number(e.target.value),
-              })
+              onSchedulePatch({ borderRadiusPx: Number(e.target.value) })
             }
             className="w-full accent-brand"
           />

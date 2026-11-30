@@ -17,7 +17,9 @@ export function useDockDropZone(
     }
   }
 
-  const handleDragLeave = () => {
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    const related = event.relatedTarget as Node | null
+    if (related && event.currentTarget.contains(related)) return
     if (isDragOver) setIsDragOver(false)
   }
 

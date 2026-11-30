@@ -1,6 +1,7 @@
 import { setLazyCommandActivator } from '@/core/commands/registry'
 import { logger } from '@/core/tauri/logger'
 import { commands } from '@/core/tauri/tauri-bindings'
+import { useUIStore } from '@/core/store/ui-store'
 import type {
   BuiltinPluginDescriptor,
   Disposer,
@@ -17,6 +18,7 @@ import {
   loadExternalEsmDefinition,
 } from './loaders'
 import { type PluginRecord, usePluginStore } from './plugin-store'
+import { pluginStateChannel } from './state-channel'
 
 const builtinLoaders = new Map<string, () => Promise<PluginDefinition>>()
 const builtinDefinitions = new Map<string, PluginDefinition>()
@@ -88,19 +90,35 @@ export async function activatePlugin(pluginId: string): Promise<void> {
 
   try {
     const definition = await resolveDefinition(record)
-    const mergedManifest: PluginManifest = {
-      ...record.manifest,
-      permissions: definition.permissions ?? record.manifest.permissions,
-      lazy: definition.lazy ?? record.manifest.lazy,
+    const afterResolve = usePluginStore.getState().records[pluginId]
+    if (!afterResolve || afterResolve.status !== 'activating') {
+      return
     }
-    const app = createPluginApp(mergedManifest, record.runtime, disposers)
+
+    const mergedManifest: PluginManifest = {
+      ...afterResolve.manifest,
+      permissions: definition.permissions ?? afterResolve.manifest.permissions,
+      lazy: definition.lazy ?? afterResolve.manifest.lazy,
+    }
+    const app = createPluginApp(mergedManifest, afterResolve.runtime, disposers)
     const returnedDisposer = await definition.setup(app)
     if (typeof returnedDisposer === 'function') {
       disposers.push(returnedDisposer)
     }
 
+    const afterSetup = usePluginStore.getState().records[pluginId]
+    if (!afterSetup || afterSetup.status !== 'activating') {
+      for (const dispose of [...disposers].reverse()) {
+        try {
+          dispose()
+        } catch {
+          // Ignore cleanup errors for cancelled activation
+        }
+      }
+      return
+    }
+
     usePluginStore.getState().setActivePlugin(pluginId, definition, disposers)
-    usePluginStore.getState().bumpCommandsVersion()
     logger.debug(`Plugin activated: ${pluginId}@${mergedManifest.version}`)
   } catch (error) {
     for (const dispose of disposers.reverse()) {
@@ -138,7 +156,14 @@ export async function deactivatePlugin(pluginId: string): Promise<void> {
   }
 
   store.clearPluginRuntime(pluginId)
-  store.bumpCommandsVersion()
+  pluginStateChannel.clearPrefix(`${pluginId}:`)
+  const remainingPages = usePluginStore.getState().pages
+  const validPageKeys = [
+    ...remainingPages['right-sidebar'].map(p => p.key),
+    ...remainingPages['bottom-panel'].map(p => p.key),
+    'builtin:output',
+  ]
+  useUIStore.getState().pruneRightDockPanes(validPageKeys)
 }
 
 /**
@@ -322,6 +347,7 @@ export async function initializePlugins(
 ): Promise<void> {
   setLazyCommandActivator(activateForCommand)
 
+  const startupIds: string[] = []
   for (const descriptor of builtinDescriptors) {
     const id = descriptor.manifest.id
     if (usePluginStore.getState().records[id]) continue
@@ -337,11 +363,14 @@ export async function initializePlugins(
     })
 
     if (shouldActivateOnStartup(descriptor.manifest)) {
-      await activatePlugin(id)
+      startupIds.push(id)
     }
   }
 
-  await refreshExternalPlugins()
+  await Promise.all([
+    Promise.all(startupIds.map(id => activatePlugin(id))),
+    refreshExternalPlugins(),
+  ])
 }
 
 export async function setPluginEnabled(

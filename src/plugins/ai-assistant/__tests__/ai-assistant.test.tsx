@@ -30,6 +30,11 @@ import { Reasoning } from '../components/ai/Reasoning'
 import { AiCopilotView } from '../views/AiCopilotView'
 import { AiSettingsPane } from '../views/AiSettingsPane'
 import {
+  getCachedHighlightHtml,
+  highlightCodeToHtml,
+  normalizeShikiLang,
+} from '../services/shiki-highlighter'
+import {
   DEFAULT_AI_CONFIG,
   resetAiSessionApprovalsForTest,
   useAiStore,
@@ -442,5 +447,20 @@ describe('AI Assistant Plugin', () => {
     })) as { mock: boolean; schemaKeys: string[] }
     expect(structured.mock).toBe(true)
     expect(structured.schemaKeys).toEqual(['width', 'height'])
+  })
+
+  it('normalizes shiki language aliases and caches highlighted HTML', async () => {
+    expect(normalizeShikiLang('  TS ')).toBe('typescript')
+    expect(normalizeShikiLang('py')).toBe('python')
+    expect(normalizeShikiLang('')).toBe('text')
+
+    expect(await highlightCodeToHtml('plain text', 'text')).toBeNull()
+    expect(await highlightCodeToHtml('a'.repeat(20001), 'ts')).toBeNull()
+
+    const snippet = 'const count: number = 42'
+    const html = await highlightCodeToHtml(snippet, 'ts')
+    expect(html).toContain('shiki')
+    expect(html).toContain('count')
+    expect(getCachedHighlightHtml(snippet, 'typescript')).toBe(html)
   })
 })

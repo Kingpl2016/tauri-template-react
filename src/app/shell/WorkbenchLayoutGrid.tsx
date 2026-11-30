@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import { Activity, type ReactNode, type RefObject } from 'react'
 import type { ImperativePanelGroupHandle } from 'react-resizable-panels'
 import { useTranslation } from 'react-i18next'
 import {
@@ -7,6 +7,7 @@ import {
   ResizablePanelGroup,
 } from '@/components/ui/resizable'
 import type { BottomPanelAlignment } from '@/core/plugin-api'
+import { usePreferences } from '@/core/services/preferences'
 import { cn } from '@/shared/lib/utils'
 import { BottomPanel } from './BottomPanel'
 import { MainWindowContent } from './MainWindowContent'
@@ -52,7 +53,9 @@ function WorkbenchEdgePanel({ edge }: { edge: EdgeConfig }) {
       maxSize={edge.spec.max}
       className={cn(!edge.visible && 'hidden')}
     >
-      {edge.content}
+      <Activity mode={edge.visible ? 'visible' : 'hidden'}>
+        {edge.content}
+      </Activity>
     </ResizablePanel>
   )
 }
@@ -80,33 +83,53 @@ function WorkbenchBottomSplit({
   bottomPanelSpec: EdgeSpec
   verticalGroupRef: RefObject<ImperativePanelGroupHandle | null>
 }) {
-  if (!showBottomPanel) {
-    return <>{topContent}</>
-  }
-  if (bottomPanelMaximized) {
-    return <BottomPanel />
-  }
   return (
     <ResizablePanelGroup
       ref={verticalGroupRef}
       direction="vertical"
-      autoSaveId={restoreLayout ? saveKey : undefined}
+      autoSaveId={
+        restoreLayout && showBottomPanel && !bottomPanelMaximized
+          ? saveKey
+          : undefined
+      }
     >
-      <ResizablePanel defaultSize={100 - bottomPanelSpec.default} minSize={25}>
-        {topContent}
-      </ResizablePanel>
-      <ResizableHandle
-        floating={isFloating}
-        onDoubleClick={onResetLayout}
-        title={resetHint}
-      />
       <ResizablePanel
-        defaultSize={bottomPanelSpec.default}
-        minSize={bottomPanelSpec.min}
-        maxSize={bottomPanelSpec.max}
+        id={`${saveKey}-top`}
+        order={1}
+        defaultSize={
+          showBottomPanel && !bottomPanelMaximized
+            ? 100 - bottomPanelSpec.default
+            : 100
+        }
+        minSize={25}
+        className={cn(showBottomPanel && bottomPanelMaximized && 'hidden')}
       >
-        <BottomPanel />
+        <Activity
+          mode={showBottomPanel && bottomPanelMaximized ? 'hidden' : 'visible'}
+        >
+          {topContent}
+        </Activity>
       </ResizablePanel>
+      {showBottomPanel && (
+        <>
+          {!bottomPanelMaximized && (
+            <ResizableHandle
+              floating={isFloating}
+              onDoubleClick={onResetLayout}
+              title={resetHint}
+            />
+          )}
+          <ResizablePanel
+            id={`${saveKey}-bottom`}
+            order={2}
+            defaultSize={bottomPanelMaximized ? 100 : bottomPanelSpec.default}
+            minSize={bottomPanelMaximized ? 100 : bottomPanelSpec.min}
+            maxSize={bottomPanelMaximized ? 100 : bottomPanelSpec.max}
+          >
+            <BottomPanel />
+          </ResizablePanel>
+        </>
+      )}
     </ResizablePanelGroup>
   )
 }
@@ -145,7 +168,6 @@ export function WorkbenchLayoutGrid({
   bottomPanelAlignment,
   showBottomPanel,
   bottomPanelMaximized,
-  restoreLayout,
   isFloating,
   leftEdge,
   rightEdge,
@@ -158,7 +180,6 @@ export function WorkbenchLayoutGrid({
   bottomPanelAlignment: BottomPanelAlignment
   showBottomPanel: boolean
   bottomPanelMaximized: boolean
-  restoreLayout: boolean
   isFloating: boolean
   leftEdge: EdgeConfig
   rightEdge: EdgeConfig
@@ -169,23 +190,21 @@ export function WorkbenchLayoutGrid({
   onResetLayout: () => void
 }) {
   const { t } = useTranslation()
+  const { data: preferences } = usePreferences()
+  const restoreLayout = preferences?.restoreLayout ?? true
   const resetHint = t('shell.resetLayoutHint')
   const mainDefaultSize = 100 - leftEdge.spec.default - rightEdge.spec.default
 
-  const renderBottom = (topContent: ReactNode, saveKey: string) => (
-    <WorkbenchBottomSplit
-      topContent={topContent}
-      saveKey={saveKey}
-      showBottomPanel={showBottomPanel}
-      bottomPanelMaximized={bottomPanelMaximized}
-      restoreLayout={restoreLayout}
-      isFloating={isFloating}
-      onResetLayout={onResetLayout}
-      resetHint={resetHint}
-      bottomPanelSpec={bottomPanelSpec}
-      verticalGroupRef={verticalGroupRef}
-    />
-  )
+  const sharedBottomProps = {
+    showBottomPanel,
+    bottomPanelMaximized,
+    restoreLayout,
+    isFloating,
+    onResetLayout,
+    resetHint,
+    bottomPanelSpec,
+    verticalGroupRef,
+  }
 
   if (bottomPanelAlignment === 'left') {
     const leftAndMain = (
@@ -215,7 +234,11 @@ export function WorkbenchLayoutGrid({
         autoSaveId={restoreLayout ? 'main-window-left-align' : undefined}
       >
         <ResizablePanel defaultSize={100 - rightEdge.spec.default} minSize={40}>
-          {renderBottom(leftAndMain, 'main-window-bottom-left')}
+          <WorkbenchBottomSplit
+            {...sharedBottomProps}
+            topContent={leftAndMain}
+            saveKey="main-window-bottom-left"
+          />
         </ResizablePanel>
         <EdgeWithHandle
           edge={rightEdge}
@@ -263,7 +286,11 @@ export function WorkbenchLayoutGrid({
           resetHint={resetHint}
         />
         <ResizablePanel defaultSize={100 - leftEdge.spec.default} minSize={40}>
-          {renderBottom(mainAndRight, 'main-window-bottom-right')}
+          <WorkbenchBottomSplit
+            {...sharedBottomProps}
+            topContent={mainAndRight}
+            saveKey="main-window-bottom-right"
+          />
         </ResizablePanel>
       </ResizablePanelGroup>
     )
@@ -287,7 +314,11 @@ export function WorkbenchLayoutGrid({
         {isJustify ? (
           <MainWindowContent />
         ) : (
-          renderBottom(<MainWindowContent />, 'main-window-bottom-center')
+          <WorkbenchBottomSplit
+            {...sharedBottomProps}
+            topContent={<MainWindowContent />}
+            saveKey="main-window-bottom-center"
+          />
         )}
       </ResizablePanel>
       <EdgeWithHandle
@@ -300,7 +331,13 @@ export function WorkbenchLayoutGrid({
     </ResizablePanelGroup>
   )
 
-  return isJustify
-    ? renderBottom(threeColumnRow, 'main-window-bottom-justify')
-    : threeColumnRow
+  return isJustify ? (
+    <WorkbenchBottomSplit
+      {...sharedBottomProps}
+      topContent={threeColumnRow}
+      saveKey="main-window-bottom-justify"
+    />
+  ) : (
+    threeColumnRow
+  )
 }

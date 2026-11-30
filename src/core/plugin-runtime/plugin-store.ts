@@ -30,7 +30,6 @@ export const usePluginStore = create<PluginState>()(
         'bottom-panel': null,
       },
       appPaths: null,
-      commandsVersion: 0,
 
       setAppPaths: appPaths => set({ appPaths }, undefined, 'setAppPaths'),
 
@@ -327,13 +326,6 @@ export const usePluginStore = create<PluginState>()(
           }),
           undefined,
           'setActivePageKey'
-        ),
-
-      bumpCommandsVersion: () =>
-        set(
-          state => ({ commandsVersion: state.commandsVersion + 1 }),
-          undefined,
-          'bumpCommandsVersion'
         ),
     }),
     { name: 'plugin-store' }

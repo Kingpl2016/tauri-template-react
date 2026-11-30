@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react'
+import { Activity, Suspense, type ReactNode } from 'react'
 import {
   PluginBoundary,
   PluginSlot,
@@ -70,20 +70,23 @@ export function LeftSideBar({ children, className }: LeftSideBarProps) {
           <LeftSidebarTreeView dockedLeftViews={dockedLeftViews} />
         ) : (
           <>
-            <div
-              className={cn(
-                'flex min-h-0 flex-1 flex-col overflow-y-auto',
-                activitySection !== 'workspace' && 'hidden'
-              )}
+            <Activity
+              mode={activitySection === 'workspace' ? 'visible' : 'hidden'}
             >
-              <PluginSlot
-                name="left-sidebar"
-                fallback={<LeftSidebarWorkspaceFallback />}
-              />
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <PluginSlot
+                  name="left-sidebar"
+                  fallback={<LeftSidebarWorkspaceFallback />}
+                />
 
-              <DockedLeftViewsList dockedLeftViews={dockedLeftViews} />
-            </div>
-            {activitySection === 'plugins' && <LeftSidebarPluginsView />}
+                <DockedLeftViewsList dockedLeftViews={dockedLeftViews} />
+              </div>
+            </Activity>
+            <Activity
+              mode={activitySection === 'plugins' ? 'visible' : 'hidden'}
+            >
+              <LeftSidebarPluginsView />
+            </Activity>
             {activePluginActivity && PluginSidebarView && (
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                 <PluginBoundary

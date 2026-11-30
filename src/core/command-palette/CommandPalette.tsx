@@ -26,12 +26,47 @@ export function CommandPalette() {
   const { t } = useTranslation()
   const commandPaletteOpen = useUIStore(state => state.commandPaletteOpen)
   const setCommandPaletteOpen = useUIStore(state => state.setCommandPaletteOpen)
-  const commandContext = useCommandContext()
   const [search, setSearch] = useState('')
-  // Subscribe to dynamic plugin command registrations
+
+  const handleOpenChange = (open: boolean) => {
+    setCommandPaletteOpen(open)
+    if (!open) {
+      setSearch('')
+    }
+  }
+
+  return (
+    <CommandDialog
+      open={commandPaletteOpen}
+      onOpenChange={handleOpenChange}
+      title={t('commandPalette.title')}
+      description={t('commandPalette.placeholder')}
+      className="max-w-xl rounded-xl border-border/80 bg-popover/95 shadow-2xl backdrop-blur-xl"
+    >
+      {commandPaletteOpen && (
+        <CommandPaletteBody
+          search={search}
+          onSearchChange={setSearch}
+          onClose={() => handleOpenChange(false)}
+        />
+      )}
+    </CommandDialog>
+  )
+}
+
+function CommandPaletteBody({
+  search,
+  onSearchChange,
+  onClose,
+}: {
+  search: string
+  onSearchChange: (next: string) => void
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const commandContext = useCommandContext()
   useSyncExternalStore(subscribeCommands, getCommandsSnapshot)
 
-  // Get all available commands grouped by category
   const commands = getAllCommands(commandContext, search, t)
   const commandGroups = commands.reduce(
     (groups, command) => {
@@ -52,48 +87,28 @@ export function CommandPalette() {
     {} as Record<string, typeof commands>
   )
 
-  // Handle command execution
   const handleCommandSelect = async (commandId: string) => {
-    setCommandPaletteOpen(false)
-    setSearch('') // Clear search when closing
-
+    onClose()
     const result = await executeCommand(commandId, commandContext)
-
     if (!result.success && result.error) {
       commandContext.showToast(result.error, 'error')
     }
   }
 
-  // Handle dialog open/close with search clearing
-  const handleOpenChange = (open: boolean) => {
-    setCommandPaletteOpen(open)
-    if (!open) {
-      setSearch('') // Clear search when closing
-    }
-  }
-
-  // Helper function to get readable group labels
   const getGroupLabel = (groupName: string): string => {
     const key = `commands.group.${groupName}`
     const translated = t(key)
-    // If translation exists, use it; otherwise capitalize the group name
     return translated !== key
       ? translated
       : groupName.charAt(0).toUpperCase() + groupName.slice(1)
   }
 
   return (
-    <CommandDialog
-      open={commandPaletteOpen}
-      onOpenChange={handleOpenChange}
-      title={t('commandPalette.title')}
-      description={t('commandPalette.placeholder')}
-      className="max-w-xl rounded-xl border-border/80 bg-popover/95 shadow-2xl backdrop-blur-xl"
-    >
+    <>
       <CommandInput
         placeholder={t('commandPalette.placeholder')}
         value={search}
-        onValueChange={setSearch}
+        onValueChange={onSearchChange}
       />
       <CommandList className="max-h-[340px] p-1">
         <CommandEmpty>{t('commandPalette.noResults')}</CommandEmpty>
@@ -143,6 +158,6 @@ export function CommandPalette() {
           </span>
         </div>
       </div>
-    </CommandDialog>
+    </>
   )
 }

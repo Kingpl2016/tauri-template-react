@@ -61,13 +61,20 @@ export function ProvidersSettingsTab({ config }: { config: AiConfigFile }) {
       : true
   )
 
-  const patchProvider = (id: string, patch: Partial<AiProviderConfig>) => {
-    void useAiStore.getState().updateConfig(prev => ({
-      ...prev,
-      providers: prev.providers.map(p =>
-        p.id === id ? { ...p, ...patch } : p
-      ),
-    }))
+  const patchProvider = (
+    id: string,
+    patch: Partial<AiProviderConfig>,
+    debounceSave = false
+  ) => {
+    void useAiStore.getState().updateConfig(
+      prev => ({
+        ...prev,
+        providers: prev.providers.map(p =>
+          p.id === id ? { ...p, ...patch } : p
+        ),
+      }),
+      { debounceSave }
+    )
   }
 
   const handleAddPreset = async (template: Omit<AiProviderConfig, 'id'>) => {

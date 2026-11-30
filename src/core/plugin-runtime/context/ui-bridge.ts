@@ -211,6 +211,14 @@ function createLayoutController(env: PluginBridgeEnv): PluginLayoutController {
         theme,
       }
     },
+    subscribe: listener => {
+      const unsubStore = useUIStore.subscribe(listener)
+      window.addEventListener('app:theme-set', listener)
+      return () => {
+        unsubStore()
+        window.removeEventListener('app:theme-set', listener)
+      }
+    },
   }
 }
 
