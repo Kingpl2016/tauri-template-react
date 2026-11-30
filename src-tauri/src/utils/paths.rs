@@ -5,6 +5,7 @@
 //! When the executable directory is read-only (e.g. Program Files, macOS App Translocation),
 //! falls back to the OS app data directory while still keeping `<exe_dir>/plugins/` readable.
 
+use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::fs::OpenOptions;
@@ -43,7 +44,7 @@ pub struct AppPaths {
 impl AppPaths {
     /// Returns cached `AppPaths` from Tauri managed state when available,
     /// falling back to resolving and creating directories on demand.
-    pub fn get_or_resolve(app: &AppHandle) -> Result<Self, String> {
+    pub fn get_or_resolve(app: &AppHandle) -> AppResult<Self> {
         if let Some(cached) = app.try_state::<Self>() {
             return Ok((*cached).clone());
         }
@@ -51,11 +52,10 @@ impl AppPaths {
     }
 
     /// Resolves application paths for the running Tauri app and ensures directories exist.
-    pub fn resolve(app: &AppHandle) -> Result<Self, String> {
-        let fallback_dir = app
-            .path()
-            .app_data_dir()
-            .map_err(|e| format!("Failed to resolve fallback app data dir: {e}"))?;
+    pub fn resolve(app: &AppHandle) -> AppResult<Self> {
+        let fallback_dir = app.path().app_data_dir().map_err(|e| {
+            AppError::External(format!("Failed to resolve fallback app data dir: {e}"))
+        })?;
 
         let exe_dir = resolve_exe_parent_dir();
         let paths = if cfg!(debug_assertions) {
@@ -119,7 +119,7 @@ impl AppPaths {
     }
 
     /// Ensures all writable subdirectories exist on disk.
-    pub fn ensure_dirs(&self) -> Result<(), String> {
+    pub fn ensure_dirs(&self) -> AppResult<()> {
         for dir in [
             &self.plugins_dir,
             &self.skills_dir,
@@ -130,7 +130,7 @@ impl AppPaths {
             &self.logs_dir,
         ] {
             std::fs::create_dir_all(dir)
-                .map_err(|e| format!("Failed to create directory {}: {e}", dir.display()))?;
+                .map_err(|e| AppError::io_path("Failed to create directory", dir, e))?;
         }
         Ok(())
     }
@@ -201,54 +201,45 @@ fn is_dir_writable(dir: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    fn unique_temp_dir(name: &str) -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("time went backwards")
-            .as_nanos();
-        let dir = std::env::temp_dir().join(format!("tauri-paths-test-{name}-{nanos}"));
-        std::fs::create_dir_all(&dir).expect("create temp dir");
-        dir
-    }
+    use tempfile::tempdir;
 
     #[test]
     fn resolves_portable_layout_when_exe_dir_is_writable() {
-        let exe_dir = unique_temp_dir("portable");
-        let fallback_dir = unique_temp_dir("fallback");
+        let exe_dir = tempdir().expect("create temp exe dir");
+        let fallback_dir = tempdir().expect("create temp fallback dir");
 
-        let paths = AppPaths::resolve_release(Some(&exe_dir), &fallback_dir);
+        let paths = AppPaths::resolve_release(Some(exe_dir.path()), fallback_dir.path());
         assert!(paths.is_portable);
-        assert_eq!(paths.root_dir, exe_dir);
-        assert_eq!(paths.plugins_dir, exe_dir.join("plugins"));
-        assert_eq!(paths.skills_dir, exe_dir.join("skills"));
-        assert_eq!(paths.config_dir, exe_dir.join("config"));
-        assert_eq!(paths.data_dir, exe_dir.join("data"));
-        assert_eq!(paths.plugin_data_dir, exe_dir.join("data").join("plugins"));
-        assert_eq!(paths.recovery_dir, exe_dir.join("data").join("recovery"));
-        assert_eq!(paths.logs_dir, exe_dir.join("logs"));
+        assert_eq!(paths.root_dir, exe_dir.path());
+        assert_eq!(paths.plugins_dir, exe_dir.path().join("plugins"));
+        assert_eq!(paths.skills_dir, exe_dir.path().join("skills"));
+        assert_eq!(paths.config_dir, exe_dir.path().join("config"));
+        assert_eq!(paths.data_dir, exe_dir.path().join("data"));
+        assert_eq!(
+            paths.plugin_data_dir,
+            exe_dir.path().join("data").join("plugins")
+        );
+        assert_eq!(
+            paths.recovery_dir,
+            exe_dir.path().join("data").join("recovery")
+        );
+        assert_eq!(paths.logs_dir, exe_dir.path().join("logs"));
 
         paths.ensure_dirs().expect("ensure dirs");
         assert!(paths.plugins_dir.is_dir());
         assert!(paths.skills_dir.is_dir());
         assert!(paths.config_dir.is_dir());
         assert!(paths.plugin_data_dir.is_dir());
-
-        let _ = std::fs::remove_dir_all(&exe_dir);
-        let _ = std::fs::remove_dir_all(&fallback_dir);
     }
 
     #[test]
     fn falls_back_to_app_data_dir_when_exe_dir_missing() {
         let missing_dir = PathBuf::from("/nonexistent/readonly/dir");
-        let fallback_dir = unique_temp_dir("fallback-only");
+        let fallback_dir = tempdir().expect("create temp fallback dir");
 
-        let paths = AppPaths::resolve_release(Some(&missing_dir), &fallback_dir);
+        let paths = AppPaths::resolve_release(Some(&missing_dir), fallback_dir.path());
         assert!(!paths.is_portable);
-        assert_eq!(paths.root_dir, fallback_dir);
-        assert_eq!(paths.plugins_dir, fallback_dir.join("plugins"));
-
-        let _ = std::fs::remove_dir_all(&fallback_dir);
+        assert_eq!(paths.root_dir, fallback_dir.path());
+        assert_eq!(paths.plugins_dir, fallback_dir.path().join("plugins"));
     }
 }

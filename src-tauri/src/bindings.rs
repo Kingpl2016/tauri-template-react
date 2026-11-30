@@ -4,7 +4,6 @@ pub fn generate_bindings() -> Builder<tauri::Wry> {
     use crate::commands::{notifications, plugins, preferences, recovery, startup, workspace};
 
     Builder::<tauri::Wry>::new().commands(collect_commands![
-        preferences::greet,
         preferences::load_preferences,
         preferences::save_preferences,
         notifications::send_native_notification,
@@ -32,7 +31,7 @@ pub fn generate_bindings() -> Builder<tauri::Wry> {
 }
 
 /// Export TypeScript bindings to the frontend.
-/// Run with: cargo test export_bindings -- --ignored
+/// Run on Windows with: `cargo test --bin tauri-app export_bindings -- --ignored`
 pub fn export_ts_bindings() {
     generate_bindings()
         .disable_serde_phases()
@@ -43,19 +42,4 @@ pub fn export_ts_bindings() {
             "../src/core/tauri/bindings.ts",
         )
         .expect("Failed to export TypeScript bindings");
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Generate TypeScript bindings file.
-    /// This test is ignored by default so it doesn't run in CI.
-    /// Run manually with: cargo test export_bindings -- --ignored
-    #[test]
-    #[ignore]
-    fn export_bindings() {
-        export_ts_bindings();
-        println!("✓ TypeScript bindings exported to ../src/core/tauri/bindings.ts");
-    }
 }

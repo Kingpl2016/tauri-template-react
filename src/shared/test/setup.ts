@@ -30,7 +30,6 @@ vi.mock('@tauri-apps/plugin-updater', () => ({
 // Mock typed Tauri bindings (tauri-specta v2.0.0-rc.29 generated)
 vi.mock('@/core/tauri/tauri-bindings', () => ({
   commands: {
-    greet: vi.fn().mockResolvedValue('Hello, test!'),
     loadPreferences: vi.fn().mockResolvedValue({
       theme: 'system',
       language: null,

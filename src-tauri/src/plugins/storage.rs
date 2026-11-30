@@ -2,62 +2,59 @@
 
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
+use crate::error::{AppError, AppResult};
 use crate::plugins::manifest::validate_plugin_id;
-use crate::utils::fs::atomic_write_string;
+use crate::utils::fs::{read_json_optional, write_json_bounded};
 use crate::utils::paths::AppPaths;
 
 const MAX_PLUGIN_STORAGE_BYTES: usize = 5 * 1024 * 1024; // 5 MB per plugin
 
-fn storage_file(paths: &AppPaths, plugin_id: &str) -> Result<PathBuf, String> {
+static STORAGE_LOCK: Mutex<()> = Mutex::new(());
+
+fn storage_file(paths: &AppPaths, plugin_id: &str) -> AppResult<PathBuf> {
     validate_plugin_id(plugin_id)?;
     Ok(paths.plugin_data_dir.join(format!("{plugin_id}.json")))
 }
 
-fn read_map(path: &Path) -> Result<Map<String, Value>, String> {
-    if !path.is_file() {
-        return Ok(Map::new());
-    }
-    let raw =
-        std::fs::read_to_string(path).map_err(|e| format!("Failed to read plugin storage: {e}"))?;
-    if raw.trim().is_empty() {
-        return Ok(Map::new());
-    }
-    serde_json::from_str::<Map<String, Value>>(&raw)
-        .map_err(|e| format!("Corrupted plugin storage JSON: {e}"))
+fn read_map(path: &Path) -> AppResult<Map<String, Value>> {
+    Ok(read_json_optional(path, "plugin storage")?.unwrap_or_default())
 }
 
-fn write_map(path: &Path, map: &Map<String, Value>) -> Result<(), String> {
-    let content = serde_json::to_string_pretty(map)
-        .map_err(|e| format!("Failed to serialize plugin storage: {e}"))?;
-
-    if content.len() > MAX_PLUGIN_STORAGE_BYTES {
-        return Err(format!(
-            "Plugin storage quota exceeded (max {MAX_PLUGIN_STORAGE_BYTES} bytes)"
-        ));
-    }
-
-    atomic_write_string(path, &content)
+fn write_map(path: &Path, map: &Map<String, Value>) -> AppResult<()> {
+    write_json_bounded(path, map, Some(MAX_PLUGIN_STORAGE_BYTES), "Plugin storage")
 }
 
-pub fn get_value(paths: &AppPaths, plugin_id: &str, key: &str) -> Result<Option<Value>, String> {
+pub fn get_value(paths: &AppPaths, plugin_id: &str, key: &str) -> AppResult<Option<Value>> {
     let path = storage_file(paths, plugin_id)?;
+    let _guard = STORAGE_LOCK
+        .lock()
+        .map_err(|_| AppError::LockPoisoned("plugin storage"))?;
     let map = read_map(&path)?;
     Ok(map.get(key).cloned())
 }
 
-pub fn set_value(paths: &AppPaths, plugin_id: &str, key: &str, value: Value) -> Result<(), String> {
+pub fn set_value(paths: &AppPaths, plugin_id: &str, key: &str, value: Value) -> AppResult<()> {
     if key.is_empty() || key.len() > 256 {
-        return Err("Storage key must be 1..=256 bytes".to_string());
+        return Err(AppError::Validation(
+            "Storage key must be 1..=256 bytes".to_string(),
+        ));
     }
     let path = storage_file(paths, plugin_id)?;
+    let _guard = STORAGE_LOCK
+        .lock()
+        .map_err(|_| AppError::LockPoisoned("plugin storage"))?;
     let mut map = read_map(&path)?;
     map.insert(key.to_string(), value);
     write_map(&path, &map)
 }
 
-pub fn remove_value(paths: &AppPaths, plugin_id: &str, key: &str) -> Result<(), String> {
+pub fn remove_value(paths: &AppPaths, plugin_id: &str, key: &str) -> AppResult<()> {
     let path = storage_file(paths, plugin_id)?;
+    let _guard = STORAGE_LOCK
+        .lock()
+        .map_err(|_| AppError::LockPoisoned("plugin storage"))?;
     if !path.is_file() {
         return Ok(());
     }
@@ -72,16 +69,12 @@ pub fn remove_value(paths: &AppPaths, plugin_id: &str, key: &str) -> Result<(), 
 mod tests {
     use super::*;
     use serde_json::json;
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use tempfile::tempdir;
 
     #[test]
     fn reads_writes_and_removes_scoped_keys() {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("time")
-            .as_nanos();
-        let root = std::env::temp_dir().join(format!("tauri-kv-test-{nanos}"));
-        let paths = AppPaths::from_root(root.clone(), None, true);
+        let root = tempdir().expect("create temp dir");
+        let paths = AppPaths::from_root(root.path().to_path_buf(), None, true);
         paths.ensure_dirs().expect("ensure dirs");
 
         set_value(&paths, "demo-plugin", "count", json!(42)).expect("set");
@@ -95,7 +88,5 @@ mod tests {
             get_value(&paths, "demo-plugin", "count").expect("get after remove"),
             None
         );
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 }

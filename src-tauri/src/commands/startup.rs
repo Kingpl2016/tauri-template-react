@@ -1,7 +1,17 @@
 //! Startup coordination commands for splashscreen to main window handoff.
 
+use serde::{Deserialize, Serialize};
+use specta::Type;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
+
+/// Startup phase identifier reported by backend or frontend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum StartupTask {
+    Backend,
+    Frontend,
+}
 
 /// Tracks backend and frontend readiness before revealing the main window.
 #[derive(Debug, Default)]
@@ -12,21 +22,20 @@ pub struct SetupState {
 }
 
 impl SetupState {
-    /// Marks `task` (`"backend"` or `"frontend"`) complete.
-    /// Returns `Ok(true)` once when both sides are complete and the handoff should happen.
-    pub fn mark_complete(&mut self, task: &str) -> Result<bool, String> {
+    /// Marks `task` complete.
+    /// Returns `true` once when both sides are complete and the handoff should happen.
+    pub fn mark_complete(&mut self, task: StartupTask) -> bool {
         match task {
-            "backend" => self.backend_done = true,
-            "frontend" => self.frontend_done = true,
-            other => return Err(format!("Unknown startup task: {other}")),
+            StartupTask::Backend => self.backend_done = true,
+            StartupTask::Frontend => self.frontend_done = true,
         }
 
         if self.backend_done && self.frontend_done && !self.completed {
             self.completed = true;
-            return Ok(true);
+            return true;
         }
 
-        Ok(false)
+        false
     }
 
     /// Forces completion on timeout fallback if the handoff has not happened yet.
@@ -66,13 +75,13 @@ pub fn reveal_main_window(app: &AppHandle) {
 pub async fn set_complete(
     app: AppHandle,
     state: State<'_, Mutex<SetupState>>,
-    task: String,
+    task: StartupTask,
 ) -> Result<(), String> {
     let should_reveal = {
         let mut guard = state
             .lock()
             .map_err(|_| "Failed to lock startup setup state".to_string())?;
-        guard.mark_complete(&task)?
+        guard.mark_complete(task)
     };
 
     if should_reveal {
@@ -91,27 +100,21 @@ mod tests {
     fn reveals_only_when_both_backend_and_frontend_complete_once() {
         let mut state = SetupState::default();
 
-        assert!(!state.mark_complete("backend").expect("backend mark"));
+        assert!(!state.mark_complete(StartupTask::Backend));
         assert!(!state.completed);
 
-        assert!(state.mark_complete("frontend").expect("frontend mark"));
+        assert!(state.mark_complete(StartupTask::Frontend));
         assert!(state.completed);
 
         // Subsequent calls must be idempotent and not re-trigger reveal
-        assert!(!state.mark_complete("frontend").expect("repeat mark"));
+        assert!(!state.mark_complete(StartupTask::Frontend));
         assert!(!state.force_complete());
-    }
-
-    #[test]
-    fn rejects_unknown_startup_task() {
-        let mut state = SetupState::default();
-        assert!(state.mark_complete("invalid").is_err());
     }
 
     #[test]
     fn force_complete_recovers_from_partial_state_once() {
         let mut state = SetupState::default();
-        assert!(!state.mark_complete("backend").expect("backend"));
+        assert!(!state.mark_complete(StartupTask::Backend));
         assert!(state.force_complete());
         assert!(state.completed);
         assert!(!state.force_complete());

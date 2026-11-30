@@ -9,17 +9,9 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 
 /** Commands */
 export const commands = {
-	/**  Simple greeting command for demonstration purposes. */
-	greet: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("greet", { name }, options),
-	/**
-	 *  Loads user preferences from disk.
-	 *  Returns default preferences if the file doesn't exist.
-	 */
+	/**  Loads user preferences from disk, returning defaults if absent. */
 	loadPreferences: (options?: InvokeOptions) => __TAURI_INVOKE<AppPreferences>("load_preferences", undefined, options),
-	/**
-	 *  Saves user preferences to disk.
-	 *  Uses atomic write (temp file + rename) to prevent corruption.
-	 */
+	/**  Validates and atomically saves user preferences to disk. */
 	savePreferences: (preferences: AppPreferences, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_preferences", { preferences }, options),
 	/**
 	 *  Sends a native system notification.
@@ -33,13 +25,10 @@ export const commands = {
 	saveEmergencyData: (filename: string, data: Value, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_emergency_data", { filename, data }, options),
 	/**
 	 *  Loads emergency data from a previously saved JSON file.
-	 *  Returns FileNotFound if the file doesn't exist.
+	 *  Returns `FileNotFound` if the file doesn't exist.
 	 */
 	loadEmergencyData: (filename: string, options?: InvokeOptions) => __TAURI_INVOKE<Value>("load_emergency_data", { filename }, options),
-	/**
-	 *  Removes recovery files older than 7 days.
-	 *  Returns the count of removed files.
-	 */
+	/**  Removes recovery files older than 7 days and returns the count of removed files. */
 	cleanupOldRecoveryFiles: (options?: InvokeOptions) => __TAURI_INVOKE<number>("cleanup_old_recovery_files", undefined, options),
 	/**  Returns the resolved application directories (`plugins`, `config`, `data`, `logs`). */
 	getAppPaths: (options?: InvokeOptions) => __TAURI_INVOKE<AppPathsInfo>("get_app_paths", undefined, options),
@@ -77,7 +66,7 @@ export const commands = {
 	 *  Marks a startup phase (`"backend"` or `"frontend"`) as complete.
 	 *  Once both phases complete, closes the splashscreen and shows the main window.
 	 */
-	setComplete: (task: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_complete", { task }, options),
+	setComplete: (task: StartupTask, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_complete", { task }, options),
 };
 
 /* Types */
@@ -100,10 +89,7 @@ export type AppPathsInfo = {
  */
 export type AppPreferences = {
 	theme?: string,
-	/**
-	 *  User's preferred language (e.g., "en", "zh")
-	 *  If None, uses system locale detection
-	 */
+	/**  User's preferred language (e.g., "en", "zh"). If None, uses system locale detection. */
 	language?: string | null,
 	canvasStyle?: string,
 	accentColor?: string,
@@ -141,7 +127,7 @@ export type ExternalPluginMeta = {
 	enabled: boolean,
 	readonly: boolean,
 	entry: string,
-	runtime: string,
+	runtime: PluginRuntime,
 	dirPath: string,
 	loadError: string | null,
 };
@@ -152,26 +138,35 @@ export type PluginLazyConfig = {
 	onSlot?: string[],
 };
 
-/**  Error types for recovery operations (typed for frontend matching) */
+/**  Execution runtime for an external plugin. */
+export type PluginRuntime = "esm" | "iframe" | "worker";
+
+/**  Error types for recovery operations (typed for frontend matching). */
 export type RecoveryError = 
-/**  File does not exist (expected case, not a failure) */
+/**  File does not exist (expected case, not a failure). */
 { type: "FileNotFound" } | 
-/**  Filename validation failed */
+/**  Filename validation failed. */
 { type: "ValidationError"; message: string } | 
-/**  Data exceeds size limit */
+/**  Data exceeds size limit. */
 { type: "DataTooLarge"; max_bytes: number } | 
-/**  File system read/write error */
+/**  File system read/write error. */
 { type: "IoError"; message: string } | 
-/**  JSON serialization/deserialization error */
+/**  JSON serialization/deserialization error. */
 { type: "ParseError"; message: string };
 
 /**  Discovered `SKILL.md` entry in `<skills_dir>` or an enabled plugin's `skills/` directory. */
 export type SkillFileEntry = {
 	dirName: string,
 	rawContent: string,
-	source: string,
+	source: SkillSource,
 	dirPath: string,
 	pluginId: string | null,
 };
+
+/**  Origin of a discovered `SKILL.md` entry. */
+export type SkillSource = "user" | "plugin";
+
+/**  Startup phase identifier reported by backend or frontend. */
+export type StartupTask = "backend" | "frontend";
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };

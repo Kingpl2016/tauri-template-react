@@ -28,14 +28,7 @@ Guide to all Tauri plugins installed in this app, plus built-in features and gui
 | **notification**      | System notifications              | `@tauri-apps/plugin-notification`      |
 | **process**           | Exit/restart app                  | `@tauri-apps/plugin-process`           |
 | **os**                | OS information                    | `@tauri-apps/plugin-os`                |
-| **global-shortcut**   | System-wide keyboard shortcuts    | None (configured in Rust)              |
 | **updater**           | In-app updates                    | `@tauri-apps/plugin-updater`           |
-
-### Platform-Specific
-
-| Plugin            | Purpose               | Platform   |
-| ----------------- | --------------------- | ---------- |
-| **tauri-nspanel** | Native panel behavior | macOS only |
 
 ## Plugin Usage Patterns
 
@@ -43,7 +36,7 @@ Guide to all Tauri plugins installed in this app, plus built-in features and gui
 
 Prevents multiple instances of your app from running. When a user tries to open a second instance, the existing window is focused instead.
 
-**Configuration** (`src-tauri/src/lib.rs`):
+**Configuration** (`src-tauri/src/setup.rs`):
 
 ```rust
 #[cfg(desktop)]

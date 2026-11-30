@@ -5,20 +5,36 @@ Module organization and patterns for the Tauri backend.
 ## Module Structure
 
 ```
-src-tauri/src/
-├── main.rs          # Entry point (just calls lib::run())
-├── lib.rs           # App setup, plugins, startup logic
-├── bindings.rs      # tauri-specta command registration
-├── types.rs         # Shared types, constants, validation
-├── commands/        # Command handlers by domain
-│   ├── mod.rs       # Re-exports all command modules
-│   ├── preferences.rs
-│   ├── notifications.rs
-│   ├── quick_pane.rs
-│   └── recovery.rs
-└── utils/           # Utility modules
-    ├── mod.rs
-    └── platform.rs  # Platform-specific helpers
+src-tauri/
+├── src/
+│   ├── main.rs          # Minimal binary entry point (calls lib::run())
+│   ├── lib.rs           # Crate assembly & run loop wiring
+│   ├── setup.rs         # Plugin registration, logging, startup hooks, RunEvent handling
+│   ├── bindings.rs      # tauri-specta command registration & TS export
+│   ├── error.rs         # Unified AppError domain error enum
+│   ├── commands/        # Command handlers by domain (with spawn_blocking for file I/O)
+│   │   ├── mod.rs
+│   │   ├── notifications.rs
+│   │   ├── plugins.rs
+│   │   ├── preferences.rs
+│   │   ├── recovery.rs
+│   │   ├── startup.rs
+│   │   └── workspace.rs
+│   ├── plugins/         # External plugin subsystem
+│   │   ├── mod.rs
+│   │   ├── bridge.js    # Iframe RPC bridge injected into plugin HTML entries
+│   │   ├── manifest.rs
+│   │   ├── protocol.rs
+│   │   ├── registry.rs
+│   │   └── storage.rs
+│   └── utils/           # Shared utility modules
+│       ├── mod.rs
+│       ├── fs.rs        # Atomic writes, bounded JSON helpers, directory copy
+│       ├── opener.rs    # OS file manager directory opener
+│       ├── paths.rs     # Portable-first AppPaths resolution
+│       └── validation.rs# Safe slug & filename validation
+└── tests/
+    └── smoke.rs         # Integration smoke tests
 ```
 
 ## Adding New Commands
@@ -63,11 +79,11 @@ pub fn generate_bindings() -> Builder<tauri::Wry> {
 npm run rust:bindings
 ```
 
-## Type Patterns
+## Type & Error Patterns
 
-### Shared Types (types.rs)
+### Domain Types
 
-Types shared between commands go in `types.rs`:
+Keep domain-specific types, defaults, and validators colocated with their command module (for example, `AppPreferences` in `commands/preferences.rs`, `RecoveryError` in `commands/recovery.rs`):
 
 ```rust
 use serde::{Deserialize, Serialize};
@@ -81,9 +97,9 @@ pub struct MyData {
 
 **Note:** `#[derive(Type)]` from specta is required for TypeScript generation.
 
-### Error Types
+### Internal Errors (`error.rs`) & Typed Command Errors
 
-Use typed enums for errors the frontend needs to handle:
+Internal modules (`utils/`, `plugins/`, domain helpers) return `AppResult<T>` (`Result<T, AppError>`) and convert cleanly at the Tauri command boundary (`From<AppError> for String`). For errors the frontend needs to branch on, expose a tagged enum:
 
 ```rust
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -103,14 +119,16 @@ if (error.type === 'ValidationError') {
 }
 ```
 
-### Validation Functions
+### Shared Validation (`utils/validation.rs`)
 
-Keep validation in `types.rs` for reuse:
+Reusable path/slug and filename validators live in `utils/validation.rs`:
 
 ```rust
-pub fn validate_input(input: &str) -> Result<(), String> {
+use crate::error::{AppError, AppResult};
+
+pub fn validate_input(input: &str) -> AppResult<()> {
     if input.is_empty() {
-        return Err("Input cannot be empty".to_string());
+        return Err(AppError::Validation("Input cannot be empty".to_string()));
     }
     Ok(())
 }
@@ -131,11 +149,9 @@ fn desktop_only() { /* ... */ }
 fn non_linux() { /* ... */ }
 ```
 
-Platform utilities live in `utils/platform.rs`.
+## Plugin Registration (`setup.rs`)
 
-## Plugin Registration (lib.rs)
-
-Plugins are registered in `lib.rs` during app setup:
+Plugins are registered in `src-tauri/src/setup.rs` (`register_plugins`) and wired in `lib.rs`:
 
 ```rust
 // Desktop-only plugins
@@ -166,7 +182,6 @@ app_builder = app_builder
 
 When adding new features:
 
-1. **New command domain?** Create new file in `commands/`
-2. **New shared types?** Add to `types.rs`
-3. **Platform-specific utils?** Add to `utils/platform.rs`
-4. **New plugin?** Register in `lib.rs` setup
+1. **New command domain?** Create new file in `commands/` and offload blocking file I/O with `commands::run_blocking`
+2. **New shared errors or validators?** Add to `error.rs` or `utils/validation.rs`
+3. **New plugin?** Register in `setup.rs` (`register_plugins`)

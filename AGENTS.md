@@ -27,9 +27,11 @@ src/
 └── components/ui/         # shadcn/ui primitives (React 19 ref props & use())
 
 src-tauri/src/
-├── commands/              # Tauri commands (preferences, notifications, recovery, plugins)
-├── plugins/               # External plugin manifest, registry, storage, plugin:// protocol
-└── utils/                 # AppPaths (portable dirs), atomic fs helpers, platform utils
+├── commands/              # Tauri commands (preferences, notifications, recovery, plugins, startup, workspace)
+├── plugins/               # External plugin manifest, registry, storage, plugin:// protocol & bridge
+├── utils/                 # AppPaths (portable dirs), atomic fs helpers, opener, input validation
+├── error.rs               # Unified AppError domain error enum
+└── setup.rs               # Plugin registration, logging, startup hooks, and lifecycle events
 ```
 
 ### Dependency Boundaries (CRITICAL)
