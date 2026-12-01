@@ -1,5 +1,6 @@
 import { Palette, RotateCcw } from 'lucide-react'
-import { definePlugin } from '@app/plugin'
+import { definePlugin, usePluginTranslation } from '@app/plugin'
+import { WindowSlotTrigger } from '@/shared/components/TitlebarSlotButton'
 import en from './locales/en.json'
 import zh from './locales/zh.json'
 import { clearPersonalizationFromDocument } from './apply-theme'
@@ -17,27 +18,46 @@ export default definePlugin(app => {
     return <LazyPersonalizationPanel app={app} />
   }
 
-  // Register strictly as a right-sidebar panel (opened via top-right dropdown multi-select)
-  const panelHandle = app.ui.page('right-sidebar', {
+  const studioWindow = app.ui.window({
     id: 'studio',
     title: 'Personalization',
     titleKey: 'title',
     icon: Palette,
-    order: 20,
-    keepAlive: true,
-    allowMultiple: false,
+    defaultSize: { width: 940, height: 620 },
+    minSize: { width: 640, height: 440 },
+    placement: 'center',
     view: BoundPersonalizationPanel,
+  })
+
+  function BoundTitlebarTrigger() {
+    const { t } = usePluginTranslation('personalization')
+    return (
+      <WindowSlotTrigger
+        icon={Palette}
+        label={t('title')}
+        isOpen={studioWindow.isOpen}
+        subscribe={app.ui.layout.subscribe}
+        onToggle={studioWindow.toggle}
+        testId="personalization-titlebar-trigger"
+      />
+    )
+  }
+
+  app.ui.slot('titlebar-right', BoundTitlebarTrigger, {
+    id: 'studio-trigger',
+    order: 20,
   })
 
   app.commands.add(
     'personalization:toggle',
-    'Toggle Personalization Panel',
+    'Toggle Personalization Window',
     () => {
-      app.ui.layout.toggleRightPane(panelHandle.key)
+      studioWindow.toggle()
     },
     {
+      shortcut: 'mod+shift+,',
       labelKey: 'commands.toggle.label',
-      description: 'Open or close the right-side Personalization panel',
+      description: 'Open or close the floating Personalization studio window',
       descriptionKey: 'commands.toggle.description',
       group: 'Personalization',
       groupKey: 'group',
@@ -78,7 +98,7 @@ export default definePlugin(app => {
       return usePersonalizationStore.getState().config
     },
     {
-      description: '更新个性化主题包、主色、字体或圆角设置',
+      description: '更新个性化主题包、主色、字体、壁纸或圆角设置',
       requiresConfirmation: false,
     }
   )

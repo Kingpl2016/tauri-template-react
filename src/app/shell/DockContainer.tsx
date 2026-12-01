@@ -103,7 +103,7 @@ export function DockContainer({
     onPopoutView,
   }
 
-  if (mode === 'tabs' || mode === 'drawer') {
+  if (mode === 'tabs') {
     return (
       <DockTabsView
         {...baseProps}

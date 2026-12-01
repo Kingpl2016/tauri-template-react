@@ -1,21 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
-import { Layers, Palette, RotateCcw, Sliders, Type } from 'lucide-react'
+import {
+  Image,
+  Layers,
+  Palette,
+  RotateCcw,
+  Sliders,
+  Sparkles,
+  Type,
+} from 'lucide-react'
 import { usePluginTranslation, type PluginApp } from '@app/plugin'
-import { cn } from '@/shared/lib/utils'
+import { SidebarNav, type SidebarNavItem } from '@/shared/components/SidebarNav'
 import { getThemePack } from '../presets'
 import { usePersonalizationStore } from '../store'
 import { isValidHexColor, type PersonalizationConfig } from '../types'
 import { AppearanceTab } from './panel/AppearanceTab'
+import { BackgroundTab } from './panel/BackgroundTab'
 import { ConfigTab } from './panel/ConfigTab'
+import { MotionTab } from './panel/MotionTab'
+import { PreviewPane } from './panel/PreviewPane'
 import { SurfaceTab } from './panel/SurfaceTab'
-import { LivePreviewCard } from './panel/ThemePreviewWidgets'
 import { TypographyTab } from './panel/TypographyTab'
 
 interface PersonalizationPanelProps {
   app: PluginApp
 }
 
-type PanelTab = 'appearance' | 'typography' | 'surface' | 'config'
+type PanelTab =
+  'appearance' | 'typography' | 'surface' | 'background' | 'motion' | 'config'
 
 export function PersonalizationPanel({ app }: PersonalizationPanelProps) {
   const { t, i18n } = usePluginTranslation('personalization')
@@ -64,6 +75,7 @@ export function PersonalizationPanel({ app }: PersonalizationPanelProps) {
   const layoutPresets = app.ui.layout.listLayoutPresets()
   const activePresetId = layoutState.activeLayoutPresetId
   const activePack = getThemePack(config.themePack)
+  const themePackName = isZh ? activePack.nameZh : activePack.name
   const isDarkPreview =
     layoutState.theme === 'dark' ||
     (layoutState.theme === 'system' &&
@@ -87,125 +99,113 @@ export function PersonalizationPanel({ app }: PersonalizationPanelProps) {
     app.toast(t('resetToast'), 'info')
   }
 
-  const tabs: readonly { id: PanelTab; label: string; icon: typeof Palette }[] =
-    [
-      { id: 'appearance', label: t('tabs.appearance'), icon: Palette },
-      { id: 'typography', label: t('tabs.typography'), icon: Type },
-      { id: 'surface', label: t('tabs.surface'), icon: Layers },
-      { id: 'config', label: t('tabs.config'), icon: Sliders },
-    ]
+  const navItems: readonly SidebarNavItem<PanelTab>[] = [
+    { id: 'appearance', label: t('tabs.appearance'), icon: Palette },
+    { id: 'typography', label: t('tabs.typography'), icon: Type },
+    { id: 'surface', label: t('tabs.surface'), icon: Layers },
+    { id: 'background', label: t('tabs.background'), icon: Image },
+    { id: 'motion', label: t('tabs.motion'), icon: Sparkles },
+    { id: 'config', label: t('tabs.config'), icon: Sliders },
+  ]
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-canvas/40 text-xs">
-      <div className="shrink-0 space-y-2.5 border-b border-border/60 p-3 pb-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
+    <div className="@container flex h-full min-h-0 overflow-hidden bg-canvas text-xs">
+      <SidebarNav
+        ariaLabel={t('title')}
+        header={
+          <div className="flex items-center gap-2 px-1.5 py-1">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
               <Palette className="h-3.5 w-3.5" />
             </span>
             <div className="min-w-0">
-              <div className="truncate font-semibold text-foreground">
+              <div className="truncate text-xs font-semibold text-foreground">
                 {t('title')}
               </div>
               <div className="truncate text-[10px] text-muted-foreground">
-                {t('subtitle')}
+                {themePackName}
               </div>
             </div>
           </div>
+        }
+        items={navItems}
+        value={activeTab}
+        onChange={setActiveTab}
+        footer={
           <button
             type="button"
             onClick={handleReset}
-            title={t('resetDefaults')}
-            aria-label={t('resetDefaults')}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
+            className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-xs text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{t('resetDefaults')}</span>
           </button>
+        }
+      />
+
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-5">
+        <div className="mx-auto max-w-xl">
+          {activeTab === 'appearance' && (
+            <AppearanceTab
+              t={t}
+              isZh={isZh}
+              config={config}
+              activeThemeMode={layoutState.theme}
+              isDarkPreview={isDarkPreview}
+              hexDraft={hexDraft}
+              onModeChange={handleModeChange}
+              onHexChange={handleHexChange}
+            />
+          )}
+
+          {activeTab === 'typography' && (
+            <TypographyTab
+              t={t}
+              config={config}
+              onSchedulePatch={scheduleConfigPatch}
+            />
+          )}
+
+          {activeTab === 'surface' && (
+            <SurfaceTab
+              t={t}
+              app={app}
+              config={config}
+              uiDensity={layoutState.uiDensity}
+              canvasStyle={layoutState.canvasStyle}
+              squareCorners={layoutState.squareCorners}
+              onDensityChange={density => app.ui.layout.setUiDensity(density)}
+              onCanvasStyleChange={style => app.ui.layout.setCanvasStyle(style)}
+              onSquareCornersChange={checked =>
+                app.ui.layout.setSquareCorners(checked)
+              }
+              onSchedulePatch={scheduleConfigPatch}
+            />
+          )}
+
+          {activeTab === 'background' && (
+            <BackgroundTab
+              t={t}
+              isZh={isZh}
+              app={app}
+              config={config}
+              onSchedulePatch={scheduleConfigPatch}
+            />
+          )}
+
+          {activeTab === 'motion' && <MotionTab t={t} config={config} />}
+
+          {activeTab === 'config' && (
+            <ConfigTab
+              t={t}
+              app={app}
+              layoutPresets={layoutPresets}
+              activePresetId={activePresetId}
+            />
+          )}
         </div>
+      </main>
 
-        <LivePreviewCard
-          t={t}
-          themePackName={isZh ? activePack.nameZh : activePack.name}
-        />
-
-        <div
-          role="tablist"
-          aria-label={t('title')}
-          className="grid grid-cols-4 gap-1 rounded-lg border border-border/70 bg-muted/50 p-0.5"
-        >
-          {tabs.map(tab => {
-            const Icon = tab.icon
-            const active = activeTab === tab.id
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'flex items-center justify-center gap-1 rounded-md py-1 text-[11px] transition-colors',
-                  active
-                    ? 'bg-canvas font-medium text-brand shadow-2xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                <Icon className="h-3 w-3 shrink-0" />
-                <span className="truncate">{tab.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3">
-        {activeTab === 'appearance' && (
-          <AppearanceTab
-            t={t}
-            isZh={isZh}
-            config={config}
-            activeThemeMode={layoutState.theme}
-            isDarkPreview={isDarkPreview}
-            hexDraft={hexDraft}
-            onModeChange={handleModeChange}
-            onHexChange={handleHexChange}
-          />
-        )}
-
-        {activeTab === 'typography' && (
-          <TypographyTab
-            t={t}
-            config={config}
-            onSchedulePatch={scheduleConfigPatch}
-          />
-        )}
-
-        {activeTab === 'surface' && (
-          <SurfaceTab
-            t={t}
-            app={app}
-            config={config}
-            uiDensity={layoutState.uiDensity}
-            canvasStyle={layoutState.canvasStyle}
-            squareCorners={layoutState.squareCorners}
-            onDensityChange={density => app.ui.layout.setUiDensity(density)}
-            onCanvasStyleChange={style => app.ui.layout.setCanvasStyle(style)}
-            onSquareCornersChange={checked =>
-              app.ui.layout.setSquareCorners(checked)
-            }
-            onSchedulePatch={scheduleConfigPatch}
-          />
-        )}
-
-        {activeTab === 'config' && (
-          <ConfigTab
-            t={t}
-            app={app}
-            layoutPresets={layoutPresets}
-            activePresetId={activePresetId}
-          />
-        )}
-      </div>
+      <PreviewPane t={t} config={config} themePackName={themePackName} />
     </div>
   )
 }

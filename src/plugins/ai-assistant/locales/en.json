@@ -1,11 +1,15 @@
 {
   "title": "AI Copilot",
-  "settingsTitle": "AI Copilot",
+  "settingsTitle": "AI Settings",
   "group": "AI Copilot",
   "commands": {
     "toggleCopilot": {
       "label": "Toggle AI Copilot",
-      "description": "Expand or collapse the right-sidebar AI Copilot"
+      "description": "Open or close the floating AI Copilot window"
+    },
+    "openSettings": {
+      "label": "Open AI Settings",
+      "description": "Open the floating AI Settings window"
     },
     "newChat": {
       "label": "New AI Chat",
@@ -14,6 +18,7 @@
   },
   "copilot": {
     "newChat": "New Chat",
+    "openSettings": "AI Settings",
     "messageCount": "{{count}} msgs",
     "clearChat": "Clear conversation",
     "history": "Conversation history",
@@ -54,7 +59,7 @@
     "thinkingOff": "Deep thinking disabled",
     "mcpCountTitle": "Enabled MCP ({{count}})",
     "mcpMountedTitle": "Mounted MCP Servers ({{count}})",
-    "mcpEmptyHint": "No enabled MCP servers. Add one in Settings → AI Copilot.",
+    "mcpEmptyHint": "No enabled MCP servers. Add one in the AI Settings window.",
     "stop": "Stop generating",
     "send": "Send",
     "skillPrefix": "Please use skill \"{{name}}\": {{text}}"
@@ -112,6 +117,12 @@
       "skills": "Skills ({{count}})",
       "mcp": "MCP ({{count}})",
       "safety": "Controls & Safety"
+    },
+    "nav": {
+      "providers": "Model Services",
+      "skills": "Skills",
+      "mcp": "MCP Servers",
+      "safety": "Safety & Prompt"
     },
     "roles": {
       "title": "Default Model Roles",

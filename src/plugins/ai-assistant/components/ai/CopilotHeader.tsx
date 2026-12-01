@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eraser, History, Plus, Search, Trash2 } from 'lucide-react'
+import { Eraser, History, Plus, Search, Settings2, Trash2 } from 'lucide-react'
 import { usePluginTranslation } from '@app/plugin'
 import { Input } from '@/components/ui/input'
 import {
@@ -18,6 +18,7 @@ export function CopilotHeader({
   messagesCount,
   isStreaming,
   instanceId,
+  onOpenSettings,
 }: {
   activeConv?: AiConversation
   conversations: readonly AiConversation[]
@@ -25,6 +26,7 @@ export function CopilotHeader({
   messagesCount: number
   isStreaming: boolean
   instanceId?: string
+  onOpenSettings?: () => void
 }) {
   const { t } = usePluginTranslation('ai-assistant')
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -141,6 +143,18 @@ export function CopilotHeader({
             </div>
           </PopoverContent>
         </Popover>
+
+        {onOpenSettings && (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            title={t('copilot.openSettings')}
+            aria-label={t('copilot.openSettings')}
+            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </div>
   )

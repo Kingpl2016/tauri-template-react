@@ -4,6 +4,7 @@ import { createAppearanceSlice } from './ui/slices/appearance-slice'
 import { createDockSlice } from './ui/slices/dock-slice'
 import { createLayoutSlice } from './ui/slices/layout-slice'
 import { createModalSlice } from './ui/slices/modal-slice'
+import { createWindowSlice } from './ui/slices/window-slice'
 import type { UIState } from './ui/types'
 
 export type {
@@ -13,6 +14,7 @@ export type {
   RightDockPaneInstance,
   UIDensity,
 } from './ui/types'
+export type { FloatingWindowRect } from './ui/window-geometry'
 export { MAX_BOTTOM_SPLIT_PANES } from './ui/slices/dock-slice'
 
 export const BUILTIN_OUTPUT_PAGE_KEY = 'builtin:output'
@@ -24,6 +26,7 @@ export const useUIStore = create<UIState>()(
       ...createDockSlice(...args),
       ...createAppearanceSlice(...args),
       ...createModalSlice(...args),
+      ...createWindowSlice(...args),
     }),
     {
       name: 'ui-store',

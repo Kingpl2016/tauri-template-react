@@ -132,6 +132,7 @@ export function buildAppAndSkillTools(
           () => ({
             layout: app.ui.layout.getState(),
             pages: app.ui.layout.listPages(),
+            windows: app.ui.layout.listWindows(),
             plugins: app.plugins.list(),
             workspaceContext: app.state.sharedGet('ai:context') ?? null,
           })

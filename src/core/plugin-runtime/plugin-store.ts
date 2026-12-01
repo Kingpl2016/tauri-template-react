@@ -29,6 +29,7 @@ export const usePluginStore = create<PluginState>()(
         'right-sidebar': null,
         'bottom-panel': null,
       },
+      windows: [],
       appPaths: null,
 
       setAppPaths: appPaths => set({ appPaths }, undefined, 'setAppPaths'),
@@ -326,6 +327,27 @@ export const usePluginStore = create<PluginState>()(
           }),
           undefined,
           'setActivePageKey'
+        ),
+
+      addWindowContribution: item =>
+        set(
+          state => ({
+            windows: [
+              ...state.windows.filter(existing => existing.key !== item.key),
+              item,
+            ],
+          }),
+          undefined,
+          'addWindowContribution'
+        ),
+
+      removeWindowContribution: key =>
+        set(
+          state => ({
+            windows: state.windows.filter(item => item.key !== key),
+          }),
+          undefined,
+          'removeWindowContribution'
         ),
     }),
     { name: 'plugin-store' }

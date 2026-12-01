@@ -1,11 +1,16 @@
-import { Check, Monitor, Moon, Sun } from 'lucide-react'
+import { Check, Pipette } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { SegmentedRadioGroup } from '@/shared/components/SegmentedRadioGroup'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { cn } from '@/shared/lib/utils'
 import { QUICK_ACCENT_SWATCHES, THEME_PACKS } from '../../presets'
 import { usePersonalizationStore } from '../../store'
 import { isValidHexColor, type PersonalizationConfig } from '../../types'
-import { ThemeSkeletonPreview } from './ThemePreviewWidgets'
+import { SettingRow, SettingsSection } from './primitives'
+import { ColorModeCard, ThemeSkeletonPreview } from './ThemePreviewWidgets'
 
 function getRelativeLuminance(hex: string): number | null {
   const clean = hex.trim().replace('#', '')
@@ -52,31 +57,44 @@ export function AppearanceTab({
     (isDarkPreview ? accentLuminance < 0.08 : accentLuminance > 0.72)
 
   return (
-    <>
-      <section className="space-y-1.5">
-        <div className="text-[11px] font-medium text-muted-foreground">
-          {t('colorMode')}
+    <div className="space-y-6">
+      <SettingsSection
+        title={t('colorMode')}
+        description={t('colorModeDesc')}
+        bare
+      >
+        <div
+          role="radiogroup"
+          aria-label={t('colorMode')}
+          className="grid grid-cols-3 gap-2.5"
+        >
+          <ColorModeCard
+            mode="light"
+            label={t('modeLight')}
+            active={activeThemeMode === 'light'}
+            onSelect={() => onModeChange('light')}
+          />
+          <ColorModeCard
+            mode="dark"
+            label={t('modeDark')}
+            active={activeThemeMode === 'dark'}
+            onSelect={() => onModeChange('dark')}
+          />
+          <ColorModeCard
+            mode="system"
+            label={t('modeSystem')}
+            active={activeThemeMode === 'system'}
+            onSelect={() => onModeChange('system')}
+          />
         </div>
-        <SegmentedRadioGroup<'light' | 'dark' | 'system'>
-          ariaLabel={t('colorMode')}
-          variant="grid"
-          columnsClassName="grid-cols-3 bg-muted/40"
-          itemClassName="gap-1 py-1 text-[11px]"
-          value={activeThemeMode}
-          options={[
-            { value: 'light', label: t('modeLight'), icon: Sun },
-            { value: 'dark', label: t('modeDark'), icon: Moon },
-            { value: 'system', label: t('modeSystem'), icon: Monitor },
-          ]}
-          onChange={onModeChange}
-        />
-      </section>
+      </SettingsSection>
 
-      <section className="space-y-1.5">
-        <div className="text-[11px] font-medium text-muted-foreground">
-          {t('themePacks')}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
+      <SettingsSection
+        title={t('themePacks')}
+        description={t('themePacksDesc')}
+        bare
+      >
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {THEME_PACKS.map(pack => {
             const active = config.themePack === pack.id
             return (
@@ -90,38 +108,50 @@ export function AppearanceTab({
                   })
                 }
                 className={cn(
-                  'flex flex-col gap-1.5 rounded-lg border p-1.5 text-start transition-all',
+                  'group relative flex flex-col gap-2 rounded-xl border p-2 text-start transition-all',
                   active
-                    ? 'border-brand bg-brand-soft/50 ring-1 ring-brand/40'
-                    : 'border-border/70 bg-card/60 hover:border-border hover:bg-accent/50'
+                    ? 'border-brand bg-brand-soft/45 ring-2 ring-brand/25'
+                    : 'border-border/70 bg-card/65 hover:border-border hover:bg-accent/40'
                 )}
               >
                 <ThemeSkeletonPreview
                   pack={pack}
                   isDarkPreview={isDarkPreview}
                 />
-                <div className="flex items-center justify-between gap-1 px-0.5">
-                  <span className="truncate text-[11px] font-medium text-foreground">
+                <div className="flex items-center justify-between gap-1.5 px-0.5">
+                  <span className="truncate text-xs font-medium text-foreground">
                     {isZh ? pack.nameZh : pack.name}
                   </span>
-                  {active && <Check className="h-3 w-3 shrink-0 text-brand" />}
+                  <span className="flex shrink-0 items-center gap-1">
+                    {pack.previewSwatches.map(swatch => (
+                      <span
+                        key={swatch}
+                        className="h-2 w-2 rounded-full border border-foreground/15"
+                        style={{ backgroundColor: swatch }}
+                      />
+                    ))}
+                  </span>
                 </div>
+                {active && (
+                  <span className="absolute top-3 end-3 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-xs">
+                    <Check className="h-2.5 w-2.5" />
+                  </span>
+                )}
               </button>
             )
           })}
         </div>
-      </section>
+      </SettingsSection>
 
-      <section className="space-y-2 rounded-lg border border-border/70 bg-card/50 p-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-muted-foreground">
-            {t('customAccent')}
-          </span>
+      <SettingsSection
+        title={t('customAccent')}
+        description={t('customAccentDesc')}
+        action={
           <div className="flex items-center gap-2">
             {config.customAccentHex && (
               <span
                 className={cn(
-                  'rounded px-1.5 py-0.5 text-[10px]',
+                  'rounded-full px-2 py-0.5 text-[10px] font-medium',
                   isLowContrastAccent
                     ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                     : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
@@ -138,58 +168,79 @@ export function AppearanceTab({
                     .getState()
                     .updateConfig({ customAccentHex: null })
                 }
-                className="text-[10px] text-brand hover:underline"
+                className="text-[11px] font-medium text-brand hover:underline"
               >
                 {t('usePackDefault')}
               </button>
             )}
           </div>
-        </div>
+        }
+      >
+        <SettingRow label={t('customAccent')} vertical>
+          <div className="flex flex-wrap items-center gap-2">
+            {QUICK_ACCENT_SWATCHES.map(hex => {
+              const active =
+                config.customAccentHex?.toLowerCase() === hex.toLowerCase()
+              return (
+                <button
+                  key={hex}
+                  type="button"
+                  title={hex}
+                  aria-label={hex}
+                  onClick={() => onHexChange(hex)}
+                  className={cn(
+                    'flex h-6 w-6 items-center justify-center rounded-full border border-foreground/15 transition-transform hover:scale-110',
+                    active &&
+                      'ring-2 ring-foreground ring-offset-2 ring-offset-card'
+                  )}
+                  style={{ backgroundColor: hex }}
+                >
+                  {active && <Check className="h-3.5 w-3.5 text-white" />}
+                </button>
+              )
+            })}
 
-        <div className="flex items-center gap-2">
-          <input
-            type="color"
-            aria-label={t('customAccent')}
-            value={
-              config.customAccentHex && isValidHexColor(config.customAccentHex)
-                ? config.customAccentHex
-                : '#6366f1'
-            }
-            onChange={e => onHexChange(e.target.value)}
-            className="h-7 w-8 shrink-0 cursor-pointer rounded border border-border/70 bg-transparent p-0.5"
-          />
-          <Input
-            value={hexDraft}
-            onChange={e => onHexChange(e.target.value)}
-            placeholder="#6366f1"
-            className="h-7 font-mono text-[11px]"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {QUICK_ACCENT_SWATCHES.map(hex => {
-            const active =
-              config.customAccentHex?.toLowerCase() === hex.toLowerCase()
-            return (
-              <button
-                key={hex}
-                type="button"
-                title={hex}
-                aria-label={hex}
-                onClick={() => onHexChange(hex)}
-                className={cn(
-                  'flex h-5 w-5 items-center justify-center rounded-full border border-foreground/15 transition-transform hover:scale-110',
-                  active &&
-                    'ring-2 ring-foreground ring-offset-1 ring-offset-canvas'
-                )}
-                style={{ backgroundColor: hex }}
-              >
-                {active && <Check className="h-3 w-3 text-white" />}
-              </button>
-            )
-          })}
-        </div>
-      </section>
-    </>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border/80 bg-canvas px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
+                >
+                  <Pipette className="h-3 w-3 text-brand" />
+                  <span>
+                    {config.customAccentHex ?? t('customColorPicker')}
+                  </span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-60 space-y-2.5 p-3">
+                <div className="text-xs font-medium text-foreground">
+                  {t('customColorPicker')}
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label={t('customAccent')}
+                    value={
+                      config.customAccentHex &&
+                      isValidHexColor(config.customAccentHex)
+                        ? config.customAccentHex
+                        : '#6366f1'
+                    }
+                    onChange={event => onHexChange(event.target.value)}
+                    className="h-8 w-10 shrink-0 cursor-pointer rounded-md border border-border/70 bg-transparent p-0.5"
+                  />
+                  <Input
+                    value={hexDraft}
+                    onChange={event => onHexChange(event.target.value)}
+                    placeholder="#6366f1"
+                    className="h-8 font-mono text-xs"
+                  />
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+        </SettingRow>
+      </SettingsSection>
+    </div>
   )
 }

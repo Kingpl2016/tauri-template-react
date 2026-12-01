@@ -1,12 +1,14 @@
-import { Minus, Plus } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { MONO_FONT_STACKS, UI_FONT_STACKS } from '../../presets'
 import { usePersonalizationStore } from '../../store'
-import type {
-  FontFamilyPreset,
-  MonoFontPreset,
-  PersonalizationConfig,
+import {
+  DEFAULT_PERSONALIZATION_CONFIG,
+  type FontFamilyPreset,
+  type MonoFontPreset,
+  type PersonalizationConfig,
 } from '../../types'
+import { SettingRow, SettingsSection, SliderSettingRow } from './primitives'
 
 function FontStackSelect<T extends string>({
   label,
@@ -20,23 +22,20 @@ function FontStackSelect<T extends string>({
   onChange: (next: T) => void
 }) {
   return (
-    <label className="space-y-1">
-      <span className="block text-[10px] text-muted-foreground">{label}</span>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={e => onChange(e.target.value as T)}
-        className="h-7 w-full rounded-md border border-border/70 bg-canvas px-1.5 text-[11px] text-foreground outline-none"
-      >
-        {(Object.entries(stacks) as [T, { label: string }][]).map(
-          ([key, item]) => (
-            <option key={key} value={key}>
-              {item.label}
-            </option>
-          )
-        )}
-      </select>
-    </label>
+    <select
+      aria-label={label}
+      value={value}
+      onChange={event => onChange(event.target.value as T)}
+      className="h-8 w-44 rounded-lg border border-border/70 bg-canvas px-2 text-xs text-foreground outline-none focus:border-brand"
+    >
+      {(Object.entries(stacks) as [T, { label: string }][]).map(
+        ([key, item]) => (
+          <option key={key} value={key}>
+            {item.label}
+          </option>
+        )
+      )}
+    </select>
   )
 }
 
@@ -50,13 +49,12 @@ export function TypographyTab({
   onSchedulePatch: (patch: Partial<PersonalizationConfig>) => void
 }) {
   return (
-    <>
-      <section className="space-y-3 rounded-lg border border-border/70 bg-card/50 p-2.5">
-        <div className="text-[11px] font-medium text-muted-foreground">
-          {t('typography')}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
+    <div className="space-y-6">
+      <SettingsSection
+        title={t('typography')}
+        description={t('typographyDesc')}
+      >
+        <SettingRow label={t('uiFont')}>
           <FontStackSelect<FontFamilyPreset>
             label={t('uiFont')}
             value={config.uiFont}
@@ -65,6 +63,8 @@ export function TypographyTab({
               usePersonalizationStore.getState().updateConfig({ uiFont })
             }
           />
+        </SettingRow>
+        <SettingRow label={t('monoFont')}>
           <FontStackSelect<MonoFontPreset>
             label={t('monoFont')}
             value={config.monoFont}
@@ -73,124 +73,100 @@ export function TypographyTab({
               usePersonalizationStore.getState().updateConfig({ monoFont })
             }
           />
-        </div>
-
-        <div className="grid grid-cols-1 gap-2">
-          <label className="space-y-1">
-            <span className="block text-[10px] text-muted-foreground">
-              {t('customUiFont')}
-            </span>
-            <Input
-              value={config.customUiFont}
-              onChange={e =>
-                usePersonalizationStore
-                  .getState()
-                  .updateConfig({ customUiFont: e.target.value })
-              }
-              placeholder={t('customFontPlaceholder')}
-              className="h-7 text-[11px]"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="block text-[10px] text-muted-foreground">
-              {t('customMonoFont')}
-            </span>
-            <Input
-              value={config.customMonoFont}
-              onChange={e =>
-                usePersonalizationStore
-                  .getState()
-                  .updateConfig({ customMonoFont: e.target.value })
-              }
-              placeholder={t('customMonoPlaceholder')}
-              className="h-7 font-mono text-[11px]"
-            />
-          </label>
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-muted-foreground">{t('fontSize')}</span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  usePersonalizationStore.getState().updateConfig({
-                    fontSizePx: Math.max(12, config.fontSizePx - 1),
-                  })
-                }
-                aria-label="-"
-                className="flex h-5 w-5 items-center justify-center rounded border border-border/60 text-muted-foreground hover:bg-foreground/6"
-              >
-                <Minus className="h-2.5 w-2.5" />
-              </button>
-              <span className="w-9 text-center font-mono text-foreground tabular-nums">
-                {config.fontSizePx}px
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  usePersonalizationStore.getState().updateConfig({
-                    fontSizePx: Math.min(18, config.fontSizePx + 1),
-                  })
-                }
-                aria-label="+"
-                className="flex h-5 w-5 items-center justify-center rounded border border-border/60 text-muted-foreground hover:bg-foreground/6"
-              >
-                <Plus className="h-2.5 w-2.5" />
-              </button>
-            </div>
-          </div>
-          <input
-            type="range"
-            aria-label={t('fontSize')}
-            min={12}
-            max={18}
-            step={1}
-            value={config.fontSizePx}
-            onChange={e =>
-              onSchedulePatch({ fontSizePx: Number(e.target.value) })
+        </SettingRow>
+        <SettingRow label={t('customUiFont')}>
+          <Input
+            value={config.customUiFont}
+            onChange={event =>
+              usePersonalizationStore
+                .getState()
+                .updateConfig({ customUiFont: event.target.value })
             }
-            className="w-full accent-brand"
+            placeholder={t('customFontPlaceholder')}
+            className="h-8 w-44 text-xs"
           />
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-muted-foreground">{t('lineHeight')}</span>
-            <span className="font-mono text-foreground tabular-nums">
-              {config.lineHeightScale.toFixed(2)}
-            </span>
-          </div>
-          <input
-            type="range"
-            aria-label={t('lineHeight')}
-            min={1.3}
-            max={1.8}
-            step={0.05}
-            value={config.lineHeightScale}
-            onChange={e =>
-              onSchedulePatch({ lineHeightScale: Number(e.target.value) })
+        </SettingRow>
+        <SettingRow label={t('customMonoFont')}>
+          <Input
+            value={config.customMonoFont}
+            onChange={event =>
+              usePersonalizationStore
+                .getState()
+                .updateConfig({ customMonoFont: event.target.value })
             }
-            className="w-full accent-brand"
+            placeholder={t('customMonoPlaceholder')}
+            className="h-8 w-44 font-mono text-xs"
           />
-        </div>
-      </section>
+        </SettingRow>
+      </SettingsSection>
 
-      <section className="space-y-1.5 rounded-lg border border-border/70 bg-card/60 p-2.5">
-        <div className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-          {t('sampleTitle')}
-        </div>
-        <p
-          className="text-xs text-foreground"
-          style={{ lineHeight: config.lineHeightScale }}
+      <SettingsSection
+        title={t('typographyMetrics')}
+        description={t('typographyMetricsDesc')}
+      >
+        <SliderSettingRow
+          label={t('fontSize')}
+          displayValue={`${config.fontSizePx}px`}
+          value={config.fontSizePx}
+          defaultValue={DEFAULT_PERSONALIZATION_CONFIG.fontSizePx}
+          min={12}
+          max={18}
+          step={1}
+          resetLabel={t('resetDefaults')}
+          onChange={fontSizePx => onSchedulePatch({ fontSizePx })}
+          onReset={() =>
+            usePersonalizationStore.getState().updateConfig({
+              fontSizePx: DEFAULT_PERSONALIZATION_CONFIG.fontSizePx,
+            })
+          }
+        />
+
+        <SliderSettingRow
+          label={t('lineHeight')}
+          displayValue={config.lineHeightScale.toFixed(2)}
+          value={config.lineHeightScale}
+          defaultValue={DEFAULT_PERSONALIZATION_CONFIG.lineHeightScale}
+          min={1.3}
+          max={1.8}
+          step={0.05}
+          resetLabel={t('resetDefaults')}
+          onChange={lineHeightScale => onSchedulePatch({ lineHeightScale })}
+          onReset={() =>
+            usePersonalizationStore.getState().updateConfig({
+              lineHeightScale: DEFAULT_PERSONALIZATION_CONFIG.lineHeightScale,
+            })
+          }
+        />
+
+        <SliderSettingRow
+          label={t('letterSpacing')}
+          displayValue={`${config.letterSpacingEm >= 0 ? '+' : ''}${config.letterSpacingEm.toFixed(3)}em`}
+          value={config.letterSpacingEm}
+          defaultValue={DEFAULT_PERSONALIZATION_CONFIG.letterSpacingEm}
+          min={-0.02}
+          max={0.05}
+          step={0.005}
+          resetLabel={t('resetDefaults')}
+          onChange={letterSpacingEm => onSchedulePatch({ letterSpacingEm })}
+          onReset={() =>
+            usePersonalizationStore.getState().updateConfig({
+              letterSpacingEm: DEFAULT_PERSONALIZATION_CONFIG.letterSpacingEm,
+            })
+          }
+        />
+
+        <SettingRow
+          label={t('codeLigatures')}
+          description={t('codeLigaturesDesc')}
         >
-          {t('sampleBody')}
-        </p>
-        <code className="block rounded bg-muted/70 px-2 py-1 font-mono text-[11px] text-brand">
-          const theme = &apos;{config.themePack}&apos;; // {config.fontSizePx}px
-        </code>
-      </section>
-    </>
+          <Switch
+            checked={config.codeLigatures}
+            onCheckedChange={codeLigatures =>
+              usePersonalizationStore.getState().updateConfig({ codeLigatures })
+            }
+          />
+        </SettingRow>
+      </SettingsSection>
+    </div>
   )
 }

@@ -1,4 +1,5 @@
-import { Sparkles } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { cn } from '@/shared/lib/utils'
 import type { ThemePackDefinition } from '../../types'
 
 export function ThemeSkeletonPreview({
@@ -25,76 +26,131 @@ export function ThemeSkeletonPreview({
 
   return (
     <div
-      className="flex h-11 w-full overflow-hidden rounded-md border border-foreground/10"
+      className="flex h-14 w-full overflow-hidden rounded-lg border border-foreground/10"
       style={{ backgroundColor: canvasBg }}
     >
       <div
-        className="flex w-4 shrink-0 flex-col items-center gap-1 border-r py-1.5"
+        className="flex w-5 shrink-0 flex-col items-center gap-1.5 border-e py-2"
         style={{ backgroundColor: shellBg, borderColor: lineBg }}
       >
         <span
-          className="h-1.5 w-1.5 rounded-full"
+          className="h-2 w-2 rounded-full"
           style={{ backgroundColor: brandColor }}
         />
         <span
-          className="h-1 w-2 rounded-full opacity-50"
+          className="h-1 w-2.5 rounded-full opacity-55"
+          style={{ backgroundColor: lineBg }}
+        />
+        <span
+          className="h-1 w-2 rounded-full opacity-40"
           style={{ backgroundColor: lineBg }}
         />
       </div>
-      <div className="flex flex-1 flex-col justify-between p-1.5">
+      <div className="flex flex-1 flex-col justify-between p-2">
         <div className="flex items-center justify-between gap-1">
           <span
-            className="h-1.5 w-7 rounded-full"
+            className="h-1.5 w-9 rounded-full"
             style={{ backgroundColor: brandColor }}
           />
           <span
-            className="h-1.5 w-3 rounded-full"
-            style={{ backgroundColor: lineBg }}
+            className="h-2.5 w-6 rounded-sm"
+            style={{ backgroundColor: brandColor, opacity: 0.85 }}
           />
         </div>
         <div
-          className="h-4 w-full rounded-[3px] border"
+          className="flex h-6 w-full items-center gap-1.5 rounded border px-1.5"
           style={{ backgroundColor: cardBg, borderColor: lineBg }}
-        />
+        >
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: brandColor }}
+          />
+          <span
+            className="h-1 w-10 rounded-full opacity-60"
+            style={{ backgroundColor: lineBg }}
+          />
+        </div>
       </div>
     </div>
   )
 }
 
-export function LivePreviewCard({
-  t,
-  themePackName,
+export function ColorModeCard({
+  mode,
+  label,
+  active,
+  onSelect,
 }: {
-  t: (key: string) => string
-  themePackName: string
+  mode: 'light' | 'dark' | 'system'
+  label: string
+  active: boolean
+  onSelect: () => void
 }) {
   return (
-    <div
-      data-testid="personalization-live-preview"
-      className="overflow-hidden rounded-xl border border-border/80 bg-shell/70 p-2 shadow-xs"
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onSelect}
+      className={cn(
+        'group relative flex flex-col gap-2 rounded-xl border p-2 text-start transition-all',
+        active
+          ? 'border-brand bg-brand-soft/45 ring-2 ring-brand/25'
+          : 'border-border/70 bg-card/60 hover:border-border hover:bg-accent/40'
+      )}
     >
-      <div className="flex items-center justify-between px-1 pb-1.5 text-[10px] text-muted-foreground">
-        <span className="flex items-center gap-1 font-medium">
-          <Sparkles className="h-3 w-3 text-brand" />
-          <span>{t('previewTitle')}</span>
-        </span>
-        <span className="rounded-full bg-brand-soft px-1.5 py-0.5 font-medium text-brand">
-          {themePackName}
-        </span>
+      <div className="relative flex h-12 w-full overflow-hidden rounded-lg border border-foreground/10">
+        {mode === 'system' ? (
+          <>
+            <div className="flex w-1/2 flex-col justify-between bg-zinc-50 p-1.5">
+              <span className="h-1.5 w-5 rounded-full bg-indigo-500" />
+              <span className="h-4 w-full rounded bg-white shadow-2xs ring-1 ring-black/8" />
+            </div>
+            <div className="flex w-1/2 flex-col justify-between bg-zinc-900 p-1.5">
+              <span className="h-1.5 w-5 rounded-full bg-indigo-400" />
+              <span className="h-4 w-full rounded bg-zinc-800 ring-1 ring-white/10" />
+            </div>
+          </>
+        ) : (
+          <div
+            className={cn(
+              'flex flex-1 flex-col justify-between p-1.5',
+              mode === 'dark' ? 'bg-zinc-900' : 'bg-zinc-50'
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className={cn(
+                  'h-1.5 w-7 rounded-full',
+                  mode === 'dark' ? 'bg-indigo-400' : 'bg-indigo-500'
+                )}
+              />
+              <span
+                className={cn(
+                  'h-1.5 w-3 rounded-full',
+                  mode === 'dark' ? 'bg-zinc-700' : 'bg-zinc-300'
+                )}
+              />
+            </div>
+            <div
+              className={cn(
+                'h-4 w-full rounded',
+                mode === 'dark'
+                  ? 'bg-zinc-800 ring-1 ring-white/10'
+                  : 'bg-white shadow-2xs ring-1 ring-black/8'
+              )}
+            />
+          </div>
+        )}
       </div>
-      <div className="rounded-lg border border-border/70 bg-card p-2.5 shadow-2xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-semibold text-foreground">
-            {t('previewHeading')}
+      <div className="flex items-center justify-between px-0.5">
+        <span className="text-xs font-medium text-foreground">{label}</span>
+        {active && (
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-brand text-brand-foreground">
+            <Check className="h-2.5 w-2.5" />
           </span>
-          <span className="shrink-0 rounded-md bg-brand px-2 py-0.5 text-[10px] font-medium text-brand-foreground">
-            {t('previewAction')}
-          </span>
-        </div>
-        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
-          {t('previewBody')}
-        </p>
+        )}
       </div>
-    </div>
+    </button>
   )
 }

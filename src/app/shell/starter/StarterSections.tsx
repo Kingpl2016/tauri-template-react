@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { PageContribution } from '@/core/plugin-api'
+import type { PageContribution, WindowContribution } from '@/core/plugin-api'
 import { resolveManifestText } from '@/core/i18n'
 import type { PluginRecord } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
@@ -141,12 +141,14 @@ export function StarterExtensionsBento({
   pluginList,
   mainPages,
   rightPages,
+  pluginWindows,
   appPaths,
   onOpenPlugin,
 }: {
   pluginList: readonly PluginRecord[]
   mainPages: readonly PageContribution[]
   rightPages: readonly PageContribution[]
+  pluginWindows: readonly WindowContribution[]
   appPaths: AppPathsInfo | null
   onOpenPlugin: (pluginId: string) => void
 }) {
@@ -190,7 +192,8 @@ export function StarterExtensionsBento({
                 : undefined
               const hasView =
                 mainPages.some(p => p.pluginId === record.manifest.id) ||
-                rightPages.some(p => p.pluginId === record.manifest.id)
+                rightPages.some(p => p.pluginId === record.manifest.id) ||
+                pluginWindows.some(w => w.pluginId === record.manifest.id)
 
               return (
                 <div

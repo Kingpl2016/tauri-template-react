@@ -73,6 +73,15 @@ export interface ExternalPageHandle {
   dispose: () => void
 }
 
+export interface ExternalWindowHandle {
+  readonly key: string
+  open: () => void
+  close: () => void
+  toggle: () => void
+  isOpen: () => boolean
+  dispose: () => void
+}
+
 export interface ExternalPluginApp {
   readonly id: string
   readonly manifest: ExternalPluginManifest
@@ -132,6 +141,16 @@ export interface ExternalPluginApp {
         autoFocusOnSelection?: boolean
       }
     ) => ExternalPageHandle
+    /** Non-modal, draggable & resizable floating window */
+    window: (options: {
+      id: string
+      title: string
+      titleKey?: string
+      view: ExternalMountFn
+      defaultSize?: { width: number; height: number }
+      minSize?: { width: number; height: number }
+      placement?: 'center' | 'right'
+    }) => ExternalWindowHandle
     readonly layout: {
       openLeftSidebar: () => void
       closeLeftSidebar: () => void
@@ -144,6 +163,9 @@ export interface ExternalPluginApp {
       setFocusMode: (enabled: boolean) => void
       activatePage: (target: ExternalPageTarget, key: string) => void
       setTheme: (theme: 'light' | 'dark' | 'system') => void
+      openWindow: (key: string) => void
+      closeWindow: (key: string) => void
+      toggleWindow: (key: string) => void
     }
   }
   state: {

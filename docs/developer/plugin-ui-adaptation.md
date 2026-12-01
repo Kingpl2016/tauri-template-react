@@ -6,14 +6,15 @@
 
 ## 一、壳层扩展点速览
 
-| 区域                         | 推荐 API                                                                                                        | 适用场景                                                    |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 最左侧导轨 (`ActivityRail`)  | `app.ui.activity(options)`                                                                                      | 添加全局图标按钮与角标，点击切出专属左栏或打开主/右页面     |
-| 左侧边栏 (`LeftSideBar`)     | `app.ui.activity({ sidebarView })` 或 `app.ui.slot('left-sidebar', view)`                                       | 树形列表、操作按钮组、过滤条件面板                          |
-| 主画布 (`MainWindowContent`) | `app.ui.page('main-content', options)` 或 `app.ui.slot('main-content', view)`                                   | 编辑器、详情工作区、多标签切换页面                          |
-| 右侧检查器 (`RightSideBar`)  | `app.ui.page('right-sidebar', options)` 或 `app.ui.slot('right-sidebar', view)`                                 | 属性检查器、AI 助手、上下文预览页（默认折叠，支持按需展开） |
-| 标题栏 / 状态栏 / 弹窗       | `app.ui.slot('titlebar-left' \| 'titlebar-right' \| 'statusbar-left' \| 'statusbar-right' \| 'overlays', view)` | 快捷图标按钮、遥测状态文本、全局浮层                        |
-| 偏好设置窗格                 | `app.ui.settings(label, view, options)`                                                                         | 在「偏好设置」对话框添加专属配置页                          |
+| 区域                                | 推荐 API                                                                                                        | 适用场景                                                            |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 最左侧导轨 (`ActivityRail`)         | `app.ui.activity(options)`                                                                                      | 添加全局图标按钮与角标，点击切出专属左栏或打开主/右页面             |
+| 左侧边栏 (`LeftSideBar`)            | `app.ui.activity({ sidebarView })` 或 `app.ui.slot('left-sidebar', view)`                                       | 树形列表、操作按钮组、过滤条件面板                                  |
+| 主画布 (`MainWindowContent`)        | `app.ui.page('main-content', options)` 或 `app.ui.slot('main-content', view)`                                   | 编辑器、详情工作区、多标签切换页面                                  |
+| 右侧检查器 (`RightSideBar`)         | `app.ui.page('right-sidebar', options)` 或 `app.ui.slot('right-sidebar', view)`                                 | 属性检查器、上下文预览页（网格侧栏挤压布局，支持拖拽调宽）          |
+| 独立浮动窗口 (`FloatingWindowHost`) | `app.ui.window(options)`                                                                                        | AI 副驾、个性化工坊、复杂设置面板（非模态可拖拽缩放，不遮挡主画布） |
+| 标题栏 / 状态栏 / 弹窗              | `app.ui.slot('titlebar-left' \| 'titlebar-right' \| 'statusbar-left' \| 'statusbar-right' \| 'overlays', view)` | 快捷图标按钮、遥测状态文本、全局浮层                                |
+| 偏好设置窗格                        | `app.ui.settings(label, view, options)`                                                                         | 在「偏好设置」对话框添加专属配置页                                  |
 
 ---
 

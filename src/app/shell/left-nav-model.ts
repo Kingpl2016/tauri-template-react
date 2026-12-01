@@ -12,7 +12,11 @@ import {
 import { useTranslation } from 'react-i18next'
 import type { MenuContribution, PluginReactComponent } from '@/core/plugin-api'
 import { resolveManifestText, resolvePluginText } from '@/core/i18n'
-import { usePluginStore } from '@/core/plugin-runtime'
+import {
+  openPluginWindow,
+  togglePluginWindow,
+  usePluginStore,
+} from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
 
 export interface LeftNavItem {
@@ -41,7 +45,7 @@ export interface LeftNavGroup {
  * Shared target opener for a plugin record: prefers main page, then right sidebar, else plugins settings.
  */
 export function openPluginTarget(pluginId: string): void {
-  const { pages } = usePluginStore.getState()
+  const { pages, windows } = usePluginStore.getState()
   const mainTarget = pages['main-content'].find(p => p.pluginId === pluginId)
   if (mainTarget) {
     usePluginStore.getState().setActivePageKey('main-content', mainTarget.key)
@@ -51,6 +55,11 @@ export function openPluginTarget(pluginId: string): void {
   if (rightTarget) {
     usePluginStore.getState().setActivePageKey('right-sidebar', rightTarget.key)
     useUIStore.getState().openRightPane(rightTarget.key)
+    return
+  }
+  const windowTarget = windows.find(w => w.pluginId === pluginId)
+  if (windowTarget) {
+    openPluginWindow(windowTarget.key)
     return
   }
   useUIStore.getState().openPreferences('plugins')
@@ -102,6 +111,8 @@ export function useLeftNavGroups(): LeftNavGroup[] {
   const mainPages = usePluginStore(state => state.pages['main-content'])
   const rightPages = usePluginStore(state => state.pages['right-sidebar'])
   const bottomPages = usePluginStore(state => state.pages['bottom-panel'])
+  const pluginWindows = usePluginStore(state => state.windows)
+  const floatingWindows = useUIStore(state => state.floatingWindows)
   const activeMainKey = usePluginStore(
     state => state.activePageKeys['main-content']
   )
@@ -171,6 +182,14 @@ export function useLeftNavGroups(): LeftNavGroup[] {
         usePluginStore.getState().setActivePageKey('bottom-panel', page.key)
         useUIStore.getState().openBottomPane(page.key)
       },
+    })),
+    ...pluginWindows.map(win => ({
+      id: `window:${win.key}`,
+      label: resolvePluginText(t, win.pluginId, win.titleKey, win.title),
+      icon: win.icon ?? Puzzle,
+      active: floatingWindows.some(item => item.key === win.key),
+      tag: 'W',
+      onSelect: () => togglePluginWindow(win.key),
     })),
   ]
 

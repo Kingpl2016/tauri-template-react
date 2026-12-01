@@ -1,50 +1,20 @@
 import type { PluginApp, UIDensity } from '@app/plugin'
 import { Switch } from '@/components/ui/switch'
-import {
-  SegmentedRadioGroup,
-  type SegmentedOption,
-} from '@/shared/components/SegmentedRadioGroup'
 import { cn } from '@/shared/lib/utils'
 import { usePersonalizationStore } from '../../store'
-import type {
-  BorderContrast,
-  PersonalizationConfig,
-  ShadowLevel,
-  SurfaceStyle,
+import {
+  DEFAULT_PERSONALIZATION_CONFIG,
+  type BorderContrast,
+  type PersonalizationConfig,
+  type ShadowLevel,
+  type SurfaceStyle,
 } from '../../types'
-
-function SegmentedOptionRow<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: T
-  options: readonly SegmentedOption<T>[]
-  onChange: (next: T) => void
-}) {
-  return (
-    <div className="space-y-1.5">
-      <div className="text-[11px] font-medium text-muted-foreground">
-        {label}
-      </div>
-      <SegmentedRadioGroup
-        ariaLabel={label}
-        variant="grid"
-        columnsClassName={
-          options.length === 2
-            ? 'grid-cols-2 bg-muted/40'
-            : 'grid-cols-3 bg-muted/40'
-        }
-        itemClassName="py-1 text-[11px]"
-        value={value}
-        options={options}
-        onChange={onChange}
-      />
-    </div>
-  )
-}
+import {
+  SegmentedSettingRow,
+  SettingRow,
+  SettingsSection,
+  SliderSettingRow,
+} from './primitives'
 
 export function SurfaceTab({
   t,
@@ -70,9 +40,12 @@ export function SurfaceTab({
   onSchedulePatch: (patch: Partial<PersonalizationConfig>) => void
 }) {
   return (
-    <>
-      <section className="space-y-3 rounded-lg border border-border/70 bg-card/50 p-2.5">
-        <SegmentedOptionRow<SurfaceStyle>
+    <div className="space-y-6">
+      <SettingsSection
+        title={t('surfaceSection')}
+        description={t('surfaceSectionDesc')}
+      >
+        <SegmentedSettingRow<SurfaceStyle>
           label={t('surfaceStyle')}
           value={config.surfaceStyle}
           options={[
@@ -85,7 +58,41 @@ export function SurfaceTab({
           }
         />
 
-        <SegmentedOptionRow<ShadowLevel>
+        <SliderSettingRow
+          label={t('glassBlur')}
+          displayValue={`${config.glassBlur}px`}
+          value={config.glassBlur}
+          defaultValue={DEFAULT_PERSONALIZATION_CONFIG.glassBlur}
+          min={0}
+          max={32}
+          step={1}
+          resetLabel={t('resetDefaults')}
+          onChange={glassBlur => onSchedulePatch({ glassBlur })}
+          onReset={() =>
+            usePersonalizationStore.getState().updateConfig({
+              glassBlur: DEFAULT_PERSONALIZATION_CONFIG.glassBlur,
+            })
+          }
+        />
+
+        <SliderSettingRow
+          label={t('surfaceOpacity')}
+          displayValue={`${Math.round(config.surfaceOpacity * 100)}%`}
+          value={config.surfaceOpacity}
+          defaultValue={DEFAULT_PERSONALIZATION_CONFIG.surfaceOpacity}
+          min={0.6}
+          max={1}
+          step={0.02}
+          resetLabel={t('resetDefaults')}
+          onChange={surfaceOpacity => onSchedulePatch({ surfaceOpacity })}
+          onReset={() =>
+            usePersonalizationStore.getState().updateConfig({
+              surfaceOpacity: DEFAULT_PERSONALIZATION_CONFIG.surfaceOpacity,
+            })
+          }
+        />
+
+        <SegmentedSettingRow<ShadowLevel>
           label={t('shadowLevel')}
           value={config.shadowLevel}
           options={[
@@ -98,7 +105,7 @@ export function SurfaceTab({
           }
         />
 
-        <SegmentedOptionRow<BorderContrast>
+        <SegmentedSettingRow<BorderContrast>
           label={t('borderContrast')}
           value={config.borderContrast}
           options={[
@@ -111,9 +118,16 @@ export function SurfaceTab({
           }
         />
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-muted-foreground">{t('borderRadius')}</span>
+        <SliderSettingRow
+          label={t('borderRadius')}
+          displayValue={`${config.borderRadiusPx}px`}
+          value={config.borderRadiusPx}
+          defaultValue={DEFAULT_PERSONALIZATION_CONFIG.borderRadiusPx}
+          min={0}
+          max={16}
+          step={1}
+          resetLabel={t('resetDefaults')}
+          extraControls={
             <div className="flex items-center gap-1">
               {([0, 6, 10, 14] as const).map(px => (
                 <button
@@ -135,28 +149,39 @@ export function SurfaceTab({
                 </button>
               ))}
             </div>
-          </div>
-          <input
-            type="range"
-            aria-label={t('borderRadius')}
-            min={0}
-            max={16}
-            step={1}
-            value={config.borderRadiusPx}
-            onChange={e =>
-              onSchedulePatch({ borderRadiusPx: Number(e.target.value) })
-            }
-            className="w-full accent-brand"
-          />
-        </div>
-      </section>
+          }
+          onChange={borderRadiusPx => onSchedulePatch({ borderRadiusPx })}
+          onReset={() =>
+            usePersonalizationStore.getState().updateConfig({
+              borderRadiusPx: DEFAULT_PERSONALIZATION_CONFIG.borderRadiusPx,
+            })
+          }
+        />
+      </SettingsSection>
 
-      <section className="space-y-3 rounded-lg border border-border/70 bg-card/50 p-2.5">
-        <div className="text-[11px] font-medium text-muted-foreground">
-          {t('shellIntegration')}
-        </div>
+      <SettingsSection
+        title={t('shellIntegration')}
+        description={t('shellIntegrationDesc')}
+      >
+        <SliderSettingRow
+          label={t('uiScale')}
+          description={t('uiScaleDesc')}
+          displayValue={`${Math.round(config.uiScale * 100)}%`}
+          value={config.uiScale}
+          defaultValue={DEFAULT_PERSONALIZATION_CONFIG.uiScale}
+          min={0.8}
+          max={1.25}
+          step={0.05}
+          resetLabel={t('resetDefaults')}
+          onChange={uiScale => onSchedulePatch({ uiScale })}
+          onReset={() =>
+            usePersonalizationStore.getState().updateConfig({
+              uiScale: DEFAULT_PERSONALIZATION_CONFIG.uiScale,
+            })
+          }
+        />
 
-        <SegmentedOptionRow<UIDensity>
+        <SegmentedSettingRow<UIDensity>
           label={t('density')}
           value={uiDensity}
           options={[
@@ -170,7 +195,7 @@ export function SurfaceTab({
           }}
         />
 
-        <SegmentedOptionRow<'floating' | 'flush'>
+        <SegmentedSettingRow<'floating' | 'flush'>
           label={t('canvasStyle')}
           value={canvasStyle}
           options={[
@@ -183,15 +208,10 @@ export function SurfaceTab({
           }}
         />
 
-        <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div>
-            <div className="text-[11px] font-medium text-foreground">
-              {t('squareCorners')}
-            </div>
-            <div className="text-[10px] text-muted-foreground">
-              {t('squareCornersDesc')}
-            </div>
-          </div>
+        <SettingRow
+          label={t('squareCorners')}
+          description={t('squareCornersDesc')}
+        >
           <Switch
             checked={squareCorners}
             onCheckedChange={checked => {
@@ -199,27 +219,8 @@ export function SurfaceTab({
               app.ui.layout.setSquareCorners(checked)
             }}
           />
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] font-medium text-foreground">
-              {t('reducedMotion')}
-            </div>
-            <div className="text-[10px] text-muted-foreground">
-              {t('reducedMotionDesc')}
-            </div>
-          </div>
-          <Switch
-            checked={config.reducedMotion}
-            onCheckedChange={checked =>
-              usePersonalizationStore
-                .getState()
-                .updateConfig({ reducedMotion: checked })
-            }
-          />
-        </div>
-      </section>
-    </>
+        </SettingRow>
+      </SettingsSection>
+    </div>
   )
 }

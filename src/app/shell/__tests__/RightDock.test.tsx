@@ -11,6 +11,7 @@ import {
   unregisterPlugin,
   usePluginStore,
 } from '@/core/plugin-runtime'
+import { normalizePersistedWorkbenchLayout } from '@/core/services/layout-config'
 import { useUIStore } from '@/core/store/ui-store'
 import { FloatingPaneHost } from '../FloatingPaneHost'
 import { RightSideBar } from '../RightSideBar'
@@ -187,14 +188,15 @@ describe('RightDock multi-select panel container', () => {
     expect(useUIStore.getState().rightDockPanes).toHaveLength(2)
     expect(useUIStore.getState().rightDockMode).toBe('split')
 
-    // Switch between columns & drawer panel forms
+    // Switch between columns & stack panel forms (drawer overlay mode removed)
+    expect(screen.queryByRole('radio', { name: /drawer|抽屉/i })).toBeNull()
     const colsRadio = screen.getByRole('radio', { name: /columns|并排/i })
     fireEvent.click(colsRadio)
     expect(useUIStore.getState().rightDockMode).toBe('columns')
 
-    const drawerRadio = screen.getByRole('radio', { name: /drawer|抽屉/i })
-    fireEvent.click(drawerRadio)
-    expect(useUIStore.getState().rightDockMode).toBe('drawer')
+    const stackRadio = screen.getByRole('radio', { name: /stack|堆叠/i })
+    fireEvent.click(stackRadio)
+    expect(useUIStore.getState().rightDockMode).toBe('stack')
 
     // Pop out Panel Alpha to floating modal dialog & dock back
     const popoutAlpha = screen.getByRole('button', {
@@ -235,5 +237,14 @@ describe('RightDock multi-select panel container', () => {
     await waitFor(() => {
       expect(useUIStore.getState().rightSidebarVisible).toBe(true)
     })
+  })
+
+  it('migrates legacy persisted drawer mode to docked tabs sidebar', () => {
+    const normalized = normalizePersistedWorkbenchLayout({
+      version: 1,
+      activePresetId: 'studio',
+      layout: { rightDockMode: 'drawer', rightSidebarVisible: true },
+    })
+    expect(normalized?.layout.rightDockMode).toBe('tabs')
   })
 })

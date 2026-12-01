@@ -76,6 +76,7 @@ export function stripPluginContributions(
   | 'menuItems'
   | 'pages'
   | 'activePageKeys'
+  | 'windows'
 > {
   const nextSlots = { ...state.slots }
   for (const slotName of SLOT_NAMES) {
@@ -127,5 +128,6 @@ export function stripPluginContributions(
       'right-sidebar': resolveActiveKey('right-sidebar', nextRightPages),
       'bottom-panel': resolveActiveKey('bottom-panel', nextBottomPages),
     },
+    windows: state.windows.filter(item => item.pluginId !== pluginId),
   }
 }

@@ -22,7 +22,7 @@ export type PrimarySideBarPosition = 'left' | 'right'
 export type BottomPanelAlignment = 'center' | 'justify' | 'left' | 'right'
 export type BottomPanelMode = 'tabs' | 'split'
 export type UIDensity = 'compact' | 'default' | 'comfortable'
-export type RightDockMode = 'tabs' | 'split' | 'columns' | 'stack' | 'drawer'
+export type RightDockMode = 'tabs' | 'split' | 'columns' | 'stack'
 
 export interface WorkbenchLayoutSnapshot {
   leftSidebarVisible: boolean
@@ -192,6 +192,43 @@ export interface PluginPageHandle {
   dispose: () => void
 }
 
+export interface PluginWindowSize {
+  width: number
+  height: number
+}
+
+export type PluginWindowPlacement = 'center' | 'right'
+
+export interface PluginWindowOptions {
+  id: string
+  title: string
+  titleKey?: string
+  icon?: LucideIcon
+  view: PluginView
+  /** Initial size in px (default 560x640) */
+  defaultSize?: PluginWindowSize
+  /** Minimum size in px (default 320x240) */
+  minSize?: PluginWindowSize
+  /** Initial placement when no remembered geometry exists (default 'center') */
+  placement?: PluginWindowPlacement
+}
+
+export interface PluginWindowHandle {
+  readonly key: string
+  open: () => void
+  close: () => void
+  toggle: () => void
+  isOpen: () => boolean
+  dispose: () => void
+}
+
+export interface PluginWindowSummary {
+  key: string
+  pluginId: string
+  title: string
+  open: boolean
+}
+
 export interface PluginLayoutState {
   leftSidebarVisible: boolean
   leftNavMode: LeftNavMode
@@ -255,6 +292,11 @@ export interface PluginLayoutController {
   ) => string
   openFloatingPane: (pageKey: string) => void
   closeFloatingPane: (pageKey: string) => void
+  /** Open a non-modal floating window registered via `app.ui.window()` */
+  openWindow: (key: string) => void
+  closeWindow: (key: string) => void
+  toggleWindow: (key: string) => void
+  listWindows: () => PluginWindowSummary[]
   setRightDockMode: (mode: RightDockMode) => void
   moveView: (pageKey: string, targetZone: DockZone) => void
   resetViewLocations: () => void
@@ -377,6 +419,8 @@ export interface PluginApp {
       target: PluginPageTarget,
       options: PluginPageOptions
     ) => PluginPageHandle
+    /** Register a non-modal, draggable & resizable floating window */
+    window: (options: PluginWindowOptions) => PluginWindowHandle
     /** Programmatically control shell panels and active pages */
     readonly layout: PluginLayoutController
   }
@@ -557,4 +601,16 @@ export interface PageContribution {
   allowMultiple: boolean
   whenSelection?: string[]
   autoFocusOnSelection?: boolean
+}
+
+export interface WindowContribution {
+  key: string
+  pluginId: string
+  title: string
+  titleKey?: string
+  icon?: LucideIcon
+  component: PluginReactComponent
+  defaultSize: PluginWindowSize
+  minSize: PluginWindowSize
+  placement: PluginWindowPlacement
 }

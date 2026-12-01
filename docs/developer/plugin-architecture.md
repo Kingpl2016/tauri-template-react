@@ -30,7 +30,7 @@ Resolved by `src-tauri/src/utils/paths.rs`:
 └── logs/
 ```
 
-- `app.ui.slot('main-content', ...)` / `app.ui.activity(...)` / `app.ui.page('right-sidebar', ...)`: Register rail buttons and switchable pages
+- `app.ui.slot('main-content', ...)` / `app.ui.activity(...)` / `app.ui.page('right-sidebar', ...)` / `app.ui.window(...)`: Register rail buttons, docked pages, and non-modal floating windows
 - `app.state` / `app.events` / `app.services`: Cross-panel sticky state, pub/sub events, and async RPC services
 - See [Plugin UI Adaptation & Communication Guide](./plugin-ui-adaptation.md) for left-button → right-page linkage and bidirectional iframe/worker examples.
 

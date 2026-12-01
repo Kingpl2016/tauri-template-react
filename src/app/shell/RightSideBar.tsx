@@ -16,14 +16,9 @@ import { useZoneCatalog } from './view-routing'
 interface RightSideBarProps {
   children?: React.ReactNode
   className?: string
-  isDrawer?: boolean
 }
 
-export function RightSideBar({
-  children,
-  className,
-  isDrawer = false,
-}: RightSideBarProps) {
+export function RightSideBar({ children, className }: RightSideBarProps) {
   const { t } = useTranslation()
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const focusMode = useUIStore(state => state.focusMode)
@@ -83,29 +78,22 @@ export function RightSideBar({
   return (
     <div
       className={cn(
-        'flex h-full flex-col overflow-hidden',
-        isDrawer
-          ? 'bg-transparent'
-          : cn(
-              'bg-shell',
-              isFloating
-                ? primarySideBarPosition === 'left'
-                  ? 'p-1.5 pt-1 pl-0.5'
-                  : 'p-1.5 pt-1 pr-0.5'
-                : primarySideBarPosition === 'left'
-                  ? 'border-l border-border/60'
-                  : 'border-r border-border/60'
-            ),
+        'flex h-full flex-col overflow-hidden bg-shell',
+        isFloating
+          ? primarySideBarPosition === 'left'
+            ? 'p-1.5 pt-1 pl-0.5'
+            : 'p-1.5 pt-1 pr-0.5'
+          : primarySideBarPosition === 'left'
+            ? 'border-l border-border/60'
+            : 'border-r border-border/60',
         className
       )}
     >
       <div
         className={cn(
           'flex min-h-0 flex-1 flex-col overflow-hidden',
-          isDrawer
-            ? 'rounded-xl border border-border/80 bg-canvas/95 shadow-2xl backdrop-blur-md'
-            : isFloating &&
-                'rounded-xl border border-border/70 bg-canvas/75 shadow-2xs'
+          isFloating &&
+            'rounded-xl border border-border/70 bg-canvas/75 shadow-2xs'
         )}
       >
         {children ??
@@ -119,19 +107,17 @@ export function RightSideBar({
               activeInstanceId={rightDockActiveInstanceId}
               maxPanes={APP_SHELL_CONFIG.layout.rightDockMaxSplit}
               headerExtraActions={
-                isDrawer ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      useUIStore.getState().setRightSidebarVisible(false)
-                    }
-                    title={t('dock.closePane')}
-                    aria-label={t('dock.closePane')}
-                    className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                ) : undefined
+                <button
+                  type="button"
+                  onClick={() =>
+                    useUIStore.getState().setRightSidebarVisible(false)
+                  }
+                  title={t('dock.collapseSidebar')}
+                  aria-label={t('dock.collapseSidebar')}
+                  className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               }
               onSelectInstance={id =>
                 useUIStore.getState().setRightDockActiveInstance(id)

@@ -6,10 +6,10 @@ import { useMainWindowEventListeners } from '@/core/hooks/useMainWindowEventList
 import { useTheme } from '@/core/hooks/use-theme'
 import { PluginSlot } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
-import { cn } from '@/shared/lib/utils'
 import { ActivityRail } from './ActivityRail'
 import { CompactNavRail } from './CompactNavRail'
 import { FloatingPaneHost } from './FloatingPaneHost'
+import { FloatingWindowHost } from './floating-window/FloatingWindowHost'
 import { LeftSideBar } from './LeftSideBar'
 import { RightSideBar } from './RightSideBar'
 import { StatusBar } from './StatusBar'
@@ -67,7 +67,6 @@ export function MainWindow() {
   const leftSidebarVisible = useUIStore(state => state.leftSidebarVisible)
   const leftNavMode = useUIStore(state => state.leftNavMode)
   const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
-  const rightDockMode = useUIStore(state => state.rightDockMode)
   const bottomPanelVisible = useUIStore(state => state.bottomPanelVisible)
   const bottomPanelMaximized = useUIStore(state => state.bottomPanelMaximized)
   const bottomPanelAlignment = useUIStore(state => state.bottomPanelAlignment)
@@ -85,9 +84,6 @@ export function MainWindow() {
   const showPrimarySidebar =
     leftSidebarVisible && !focusMode && leftNavMode !== 'compact'
   const showSecondarySidebar = rightSidebarVisible && !focusMode
-  const showSecondaryPanelInGrid =
-    showSecondarySidebar && rightDockMode !== 'drawer'
-  const showRightDrawer = showSecondarySidebar && rightDockMode === 'drawer'
   const showBottomPanel = bottomPanelVisible && !focusMode
   const showSideActivityRail =
     !focusMode && leftNavMode === 'dual' && activityBarPosition === 'side'
@@ -137,14 +133,14 @@ export function MainWindow() {
   }
 
   const leftEdge = {
-    visible: isPrimaryLeft ? showPrimarySidebar : showSecondaryPanelInGrid,
+    visible: isPrimaryLeft ? showPrimarySidebar : showSecondarySidebar,
     spec: isPrimaryLeft
       ? WORKBENCH_LAYOUT.primarySidebar
       : WORKBENCH_LAYOUT.secondarySidebar,
     content: isPrimaryLeft ? <LeftSideBar /> : <RightSideBar />,
   }
   const rightEdge = {
-    visible: isPrimaryLeft ? showSecondaryPanelInGrid : showPrimarySidebar,
+    visible: isPrimaryLeft ? showSecondarySidebar : showPrimarySidebar,
     spec: isPrimaryLeft
       ? WORKBENCH_LAYOUT.secondarySidebar
       : WORKBENCH_LAYOUT.primarySidebar,
@@ -177,17 +173,6 @@ export function MainWindow() {
             verticalGroupRef={verticalGroupRef}
             onResetLayout={handleResetLayout}
           />
-          {showRightDrawer && (
-            <div
-              data-right-drawer="true"
-              className={cn(
-                'pointer-events-auto absolute inset-y-0 z-30 w-[360px] max-w-[85vw] p-1.5',
-                isPrimaryLeft ? 'right-0' : 'left-0'
-              )}
-            >
-              <RightSideBar isDrawer className="h-full" />
-            </div>
-          )}
         </div>
 
         {showCompactNavRail && !isPrimaryLeft && (
@@ -210,6 +195,7 @@ export function MainWindow() {
         </Suspense>
       )}
       <PluginSlot name="overlays" />
+      <FloatingWindowHost />
       <FloatingPaneHost />
       <AppToaster />
     </div>

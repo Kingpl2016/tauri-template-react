@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import {
   AppWindow,
+  Check,
   ChevronDown,
   Columns2,
   ListCollapse,
   PanelRight,
-  PanelRightOpen,
+  Puzzle,
   Rows2,
   X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { resolvePluginText } from '@/core/i18n'
 import type { RightDockMode } from '@/core/plugin-api'
-import { usePluginStore } from '@/core/plugin-runtime'
+import { togglePluginWindow, usePluginStore } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
 import { Button } from '@/components/ui/button'
 import {
@@ -53,12 +55,6 @@ const RIGHT_PANEL_MODES: readonly {
     shortKey: 'dock.modeShort.stack',
     icon: ListCollapse,
   },
-  {
-    mode: 'drawer',
-    labelKey: 'dock.mode.drawer',
-    shortKey: 'dock.modeShort.drawer',
-    icon: PanelRightOpen,
-  },
 ] as const
 
 export function RightPanelsPopover() {
@@ -68,6 +64,8 @@ export function RightPanelsPopover() {
   const rightCatalog = useZoneCatalog('right-sidebar')
   const rightPages = usePluginStore(state => state.pages['right-sidebar'])
   const bottomPages = usePluginStore(state => state.pages['bottom-panel'])
+  const pluginWindows = usePluginStore(state => state.windows)
+  const floatingWindows = useUIStore(state => state.floatingWindows)
   const viewLocations = useUIStore(state => state.viewLocations)
   const rightSidebarVisible = useUIStore(state => state.rightSidebarVisible)
   const rightDockPanes = useUIStore(state => state.rightDockPanes)
@@ -166,7 +164,7 @@ export function RightPanelsPopover() {
           <div
             role="radiogroup"
             aria-label={t('layout.rightDockMode')}
-            className="grid grid-cols-5 gap-1 rounded-lg border border-border/70 bg-muted/50 p-1"
+            className="grid grid-cols-4 gap-1 rounded-lg border border-border/70 bg-muted/50 p-1"
           >
             {RIGHT_PANEL_MODES.map(
               ({ mode, labelKey, shortKey, icon: Icon }) => {
@@ -230,6 +228,48 @@ export function RightPanelsPopover() {
                   onClosePopover={() => setOpen(false)}
                 />
               ))}
+            </div>
+          </>
+        )}
+
+        {pluginWindows.length > 0 && (
+          <>
+            <div className="h-px bg-border/60" />
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-medium text-muted-foreground">
+                {t('panels.floatingWindows')}
+              </div>
+              {pluginWindows.map(win => {
+                const Icon = win.icon ?? Puzzle
+                const isOpen = floatingWindows.some(w => w.key === win.key)
+                const title = resolvePluginText(
+                  t,
+                  win.pluginId,
+                  win.titleKey,
+                  win.title
+                )
+                return (
+                  <button
+                    key={win.key}
+                    type="button"
+                    onClick={() => togglePluginWindow(win.key)}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-start transition-colors',
+                      isOpen
+                        ? 'border-brand/30 bg-brand-soft/60 text-foreground'
+                        : 'border-border/60 bg-canvas/50 text-foreground hover:bg-accent/50'
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-brand" />
+                      <span className="truncate font-medium">{title}</span>
+                    </span>
+                    {isOpen && (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-brand" />
+                    )}
+                  </button>
+                )
+              })}
             </div>
           </>
         )}

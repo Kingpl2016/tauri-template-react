@@ -12,9 +12,17 @@ import type {
   PluginPageOptions,
   PluginPageTarget,
   PluginView,
+  PluginWindowHandle,
+  PluginWindowOptions,
 } from '@/core/plugin-api'
 import { usePluginStore } from '../plugin-store'
 import { assertPluginPermission } from '../rpc-bridge'
+import {
+  closePluginWindow,
+  isPluginWindowOpen,
+  openPluginWindow,
+  togglePluginWindow,
+} from '../window-actions'
 import {
   createPluginPageHandles,
   toReactComponent,
@@ -137,6 +145,25 @@ function createLayoutController(env: PluginBridgeEnv): PluginLayoutController {
       requireUi()
       useUIStore.getState().closeFloatingPane(pageKey)
     },
+    openWindow: key => {
+      requireUi()
+      openPluginWindow(key)
+    },
+    closeWindow: key => {
+      requireUi()
+      closePluginWindow(key)
+    },
+    toggleWindow: key => {
+      requireUi()
+      togglePluginWindow(key)
+    },
+    listWindows: () =>
+      usePluginStore.getState().windows.map(item => ({
+        key: item.key,
+        pluginId: item.pluginId,
+        title: item.title,
+        open: isPluginWindowOpen(item.key),
+      })),
     setRightDockMode: mode => {
       requireUi()
       useUIStore.getState().setRightDockMode(mode)
@@ -266,6 +293,38 @@ export function createUiBridge(
       activate: () => {
         layoutController.activatePage(target, key)
       },
+      dispose,
+    }
+  }
+
+  const registerWindow = (options: PluginWindowOptions): PluginWindowHandle => {
+    assertPluginPermission(pluginId, declared, 'ui:slots')
+    const key = `${pluginId}:window:${options.id}`
+    const component = toReactComponent(options.view, runtime, false)
+
+    usePluginStore.getState().addWindowContribution({
+      key,
+      pluginId,
+      title: options.title,
+      titleKey: options.titleKey,
+      icon: options.icon,
+      component,
+      defaultSize: options.defaultSize ?? { width: 560, height: 640 },
+      minSize: options.minSize ?? { width: 320, height: 240 },
+      placement: options.placement ?? 'center',
+    })
+
+    const dispose = track(() => {
+      closePluginWindow(key)
+      usePluginStore.getState().removeWindowContribution(key)
+    })
+
+    return {
+      key,
+      open: () => layoutController.openWindow(key),
+      close: () => layoutController.closeWindow(key),
+      toggle: () => layoutController.toggleWindow(key),
+      isOpen: () => isPluginWindowOpen(key),
       dispose,
     }
   }
@@ -418,6 +477,7 @@ export function createUiBridge(
     activity: registerActivityItem,
     menu: registerMenuItem,
     page: registerNamedPage,
+    window: registerWindow,
     layout: layoutController,
   }
 }

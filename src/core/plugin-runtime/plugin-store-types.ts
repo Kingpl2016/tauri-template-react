@@ -11,6 +11,7 @@ import type {
   ShortcutContribution,
   SlotContribution,
   SlotName,
+  WindowContribution,
 } from '@/core/plugin-api'
 import type { AppPathsInfo } from '@/core/tauri/tauri-bindings'
 
@@ -42,6 +43,7 @@ export interface PluginState {
   menuItems: MenuContribution[]
   pages: Record<PluginPageTarget, PageContribution[]>
   activePageKeys: Record<PluginPageTarget, string | null>
+  windows: WindowContribution[]
   appPaths: AppPathsInfo | null
 
   setAppPaths: (paths: AppPathsInfo | null) => void
@@ -73,4 +75,6 @@ export interface PluginState {
   addPageContribution: (page: PageContribution, activate?: boolean) => void
   removePageContribution: (target: PluginPageTarget, key: string) => void
   setActivePageKey: (target: PluginPageTarget, key: string | null) => void
+  addWindowContribution: (item: WindowContribution) => void
+  removeWindowContribution: (key: string) => void
 }

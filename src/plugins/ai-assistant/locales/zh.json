@@ -1,19 +1,24 @@
 {
   "title": "AI 助手",
-  "settingsTitle": "AI 助手",
+  "settingsTitle": "AI 设置",
   "group": "AI 助手",
   "commands": {
     "toggleCopilot": {
-      "label": "切换右侧 AI 副驾",
-      "description": "展开或收起右侧栏 AI 副驾助手"
+      "label": "打开 / 关闭 AI 副驾窗口",
+      "description": "弹出或收起独立的 AI 副驾浮动窗口"
+    },
+    "openSettings": {
+      "label": "打开 AI 设置窗口",
+      "description": "打开独立的 AI 模型、技能与 MCP 设置窗口"
     },
     "newChat": {
       "label": "新建 AI 对话",
-      "description": "打开 AI 副驾并创建新会话"
+      "description": "打开 AI 副驾窗口并创建新会话"
     }
   },
   "copilot": {
     "newChat": "新对话",
+    "openSettings": "AI 设置",
     "messageCount": "{{count}} 条",
     "clearChat": "清空当前对话",
     "history": "历史会话",
@@ -54,7 +59,7 @@
     "thinkingOff": "深度思考已关闭",
     "mcpCountTitle": "已启用 MCP ({{count}})",
     "mcpMountedTitle": "已挂载 MCP 服务 ({{count}})",
-    "mcpEmptyHint": "暂无已启用的 MCP 服务，可在左下角「设置 → AI 助手」添加。",
+    "mcpEmptyHint": "暂无已启用的 MCP 服务，可在「AI 设置」窗口中添加。",
     "stop": "停止生成",
     "send": "发送",
     "skillPrefix": "请使用技能「{{name}}」：{{text}}"
@@ -111,6 +116,12 @@
       "providers": "模型服务 ({{count}})",
       "skills": "Skills ({{count}})",
       "mcp": "MCP ({{count}})",
+      "safety": "控制与安全"
+    },
+    "nav": {
+      "providers": "模型服务",
+      "skills": "Agent 技能",
+      "mcp": "MCP 服务",
       "safety": "控制与安全"
     },
     "roles": {

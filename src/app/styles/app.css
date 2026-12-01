@@ -26,10 +26,64 @@
 
   /* Personalization surface style, shadow level & border contrast */
   :root[data-surface-style='glass'] .bg-popover,
-  :root[data-surface-style='glass'] [data-right-drawer='true'] > div,
+  :root[data-surface-style='glass'] [data-floating-window],
   :root[data-surface-style='glass'] header[data-tauri-drag-region] {
-    background-color: color-mix(in oklch, var(--popover) 84%, transparent);
-    backdrop-filter: blur(12px) saturate(1.1);
+    background-color: color-mix(
+      in oklch,
+      var(--popover) var(--app-surface-opacity, 84%),
+      transparent
+    );
+    backdrop-filter: blur(var(--app-glass-blur, 12px)) saturate(1.1);
+  }
+
+  /* Workspace wallpaper & dimming layer */
+  :root[data-wallpaper='true'] body::before {
+    content: '';
+    position: fixed;
+    inset: -24px;
+    z-index: -2;
+    pointer-events: none;
+    background: var(--app-bg-image) center / cover no-repeat;
+    filter: blur(var(--app-bg-blur, 0px));
+  }
+
+  :root[data-wallpaper='true'] body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: color-mix(
+      in oklch,
+      var(--background) calc(var(--app-bg-dim, 0.35) * 100%),
+      transparent
+    );
+  }
+
+  :root[data-wallpaper='true'] .bg-shell {
+    background-color: color-mix(
+      in oklch,
+      var(--shell) var(--app-surface-opacity, 84%),
+      transparent
+    );
+  }
+
+  :root[data-wallpaper='true'] .bg-canvas {
+    background-color: color-mix(
+      in oklch,
+      var(--canvas) var(--app-surface-opacity, 84%),
+      transparent
+    );
+  }
+
+  :root[data-code-ligatures='false'] code,
+  :root[data-code-ligatures='false'] pre,
+  :root[data-code-ligatures='false'] .font-mono {
+    font-variant-ligatures: none;
+  }
+
+  body[data-window-gesture] * {
+    user-select: none !important;
   }
 
   :root[data-surface-style='bordered'] .bg-card,
@@ -88,6 +142,7 @@
       sans-serif
     );
     line-height: var(--app-line-height, 1.6);
+    letter-spacing: var(--app-letter-spacing, 0em);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     user-select: none;

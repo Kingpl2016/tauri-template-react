@@ -637,4 +637,42 @@ describe('Plugin runtime', () => {
       revokeUrlSpy.mockRestore()
     }
   })
+
+  it('registers floating windows via app.ui.window and closes them on unregister', async () => {
+    useUIStore.setState({ floatingWindows: [], floatingWindowRects: {} })
+    let handleKey = ''
+
+    await registerPlugin({
+      id: 'float-plugin',
+      name: 'Float Plugin',
+      version: '1.0.0',
+      setup(app) {
+        const win = app.ui.window({
+          id: 'tool',
+          title: 'Floating Tool',
+          view: FirstWidget,
+        })
+        handleKey = win.key
+        win.open()
+        expect(win.isOpen()).toBe(true)
+        expect(app.ui.layout.listWindows()).toEqual([
+          {
+            key: win.key,
+            pluginId: 'float-plugin',
+            title: 'Floating Tool',
+            open: true,
+          },
+        ])
+      },
+    })
+
+    expect(usePluginStore.getState().windows).toHaveLength(1)
+    expect(
+      useUIStore.getState().floatingWindows.some(w => w.key === handleKey)
+    ).toBe(true)
+
+    await unregisterPlugin('float-plugin')
+    expect(usePluginStore.getState().windows).toHaveLength(0)
+    expect(useUIStore.getState().floatingWindows).toHaveLength(0)
+  })
 })

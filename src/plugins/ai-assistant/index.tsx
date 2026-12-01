@@ -1,9 +1,6 @@
-import { Sparkles } from 'lucide-react'
-import {
-  definePlugin,
-  type PluginApp,
-  type PluginPageViewProps,
-} from '@app/plugin'
+import { Settings2, Sparkles } from 'lucide-react'
+import { definePlugin, usePluginTranslation, type PluginApp } from '@app/plugin'
+import { WindowSlotTrigger } from '@/shared/components/TitlebarSlotButton'
 import en from './locales/en.json'
 import zh from './locales/zh.json'
 import { listEnabledModels, resolveModelTarget } from './services/model-catalog'
@@ -55,53 +52,70 @@ export default definePlugin(app => {
 
   app.i18n.addResources({ en, zh })
 
-  function BoundCopilotView(props: PluginPageViewProps) {
-    return <LazyAiCopilotView app={app} instanceId={props.instanceId} />
-  }
-
   function BoundSettingsPane() {
     return <LazyAiSettingsPane app={app} />
   }
 
-  const copilotPage = app.ui.page('right-sidebar', {
+  const settingsWindow = app.ui.window({
+    id: 'settings',
+    title: 'AI Settings',
+    titleKey: 'settingsTitle',
+    icon: Settings2,
+    defaultSize: { width: 880, height: 620 },
+    minSize: { width: 620, height: 420 },
+    placement: 'center',
+    view: BoundSettingsPane,
+  })
+
+  function BoundCopilotView() {
+    return (
+      <LazyAiCopilotView
+        app={app}
+        onOpenSettings={() => settingsWindow.open()}
+      />
+    )
+  }
+
+  const copilotWindow = app.ui.window({
     id: 'copilot',
     title: 'AI Copilot',
     titleKey: 'title',
     icon: Sparkles,
-    order: 10,
-    keepAlive: true,
-    allowMultiple: true,
+    defaultSize: { width: 440, height: 680 },
+    minSize: { width: 340, height: 400 },
+    placement: 'right',
     view: BoundCopilotView,
   })
 
-  app.ui.settings('AI Copilot', BoundSettingsPane, {
-    id: 'ai-settings',
-    labelKey: 'settingsTitle',
-    icon: Sparkles,
-    order: 50,
+  function BoundCopilotTrigger() {
+    const { t } = usePluginTranslation('ai-assistant')
+    return (
+      <WindowSlotTrigger
+        icon={Sparkles}
+        label={t('title')}
+        isOpen={copilotWindow.isOpen}
+        subscribe={app.ui.layout.subscribe}
+        onToggle={copilotWindow.toggle}
+        testId="ai-copilot-titlebar-trigger"
+      />
+    )
+  }
+
+  app.ui.slot('titlebar-right', BoundCopilotTrigger, {
+    id: 'copilot-trigger',
+    order: 15,
   })
 
   app.commands.add(
     'ai:toggle-copilot',
     'Toggle AI Copilot',
     () => {
-      const state = app.ui.layout.getState()
-      const isCopilotActive = state.rightSidebarVisible
-      if (isCopilotActive) {
-        const activeRight = app.ui.layout
-          .listPages('right-sidebar')
-          .find(p => p.active)
-        if (activeRight?.key === copilotPage.key) {
-          app.ui.layout.closeRightSidebar()
-          return
-        }
-      }
-      copilotPage.activate()
+      copilotWindow.toggle()
     },
     {
       shortcut: 'mod+shift+a',
       labelKey: 'commands.toggleCopilot.label',
-      description: 'Expand or collapse the right-sidebar AI Copilot',
+      description: 'Open or close the floating AI Copilot window',
       descriptionKey: 'commands.toggleCopilot.description',
       group: 'AI Copilot',
       groupKey: 'group',
@@ -110,10 +124,26 @@ export default definePlugin(app => {
   )
 
   app.commands.add(
+    'ai:open-settings',
+    'Open AI Settings',
+    () => {
+      settingsWindow.open()
+    },
+    {
+      labelKey: 'commands.openSettings.label',
+      description: 'Open the floating AI Settings window',
+      descriptionKey: 'commands.openSettings.description',
+      group: 'AI Copilot',
+      groupKey: 'group',
+      icon: Settings2,
+    }
+  )
+
+  app.commands.add(
     'ai:new-chat',
     'New AI Chat',
     () => {
-      copilotPage.activate()
+      copilotWindow.open()
       useAiStore.getState().createConversation()
     },
     {
@@ -129,7 +159,7 @@ export default definePlugin(app => {
   app.services.provide<AskWithContextArgs, { conversationId: string }>(
     'ai:askWithContext',
     async args => {
-      copilotPage.activate()
+      copilotWindow.open()
       const store = useAiStore.getState()
       await store.hydrate(app)
       if (args.newChat) {

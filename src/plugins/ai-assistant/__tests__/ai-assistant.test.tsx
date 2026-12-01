@@ -291,7 +291,8 @@ describe('AI Assistant Plugin', () => {
     })
   })
 
-  it('registers only right-sidebar page (no ActivityRail) and supports ai:askWithContext', async () => {
+  it('registers floating windows for Copilot and Settings and supports ai:askWithContext', async () => {
+    useUIStore.setState({ floatingWindows: [], floatingWindowRects: {} })
     await registerPlugin({
       id: 'ai-assistant',
       name: 'AI Copilot',
@@ -302,9 +303,22 @@ describe('AI Assistant Plugin', () => {
     const store = usePluginStore.getState()
     expect(store.activityItems).toHaveLength(0)
     expect(store.pages['main-content']).toHaveLength(0)
-    expect(store.pages['right-sidebar']).toHaveLength(1)
-    expect(store.pages['right-sidebar'][0]?.title).toBe('AI Copilot')
-    expect(store.pages['right-sidebar'][0]?.titleKey).toBe('title')
+    expect(store.pages['right-sidebar']).toHaveLength(0)
+    expect(store.preferencePanes).toHaveLength(0)
+    expect(store.windows.map(w => w.key)).toEqual([
+      'ai-assistant:window:settings',
+      'ai-assistant:window:copilot',
+    ])
+
+    await pluginServiceRegistry.call('ai:askWithContext', {
+      prompt: 'Switch to dark mode',
+      newChat: true,
+    })
+    expect(
+      useUIStore
+        .getState()
+        .floatingWindows.some(w => w.key === 'ai-assistant:window:copilot')
+    ).toBe(true)
 
     // Render CopilotView directly via a stub PluginApp from a helper plugin
     let helperApp: Parameters<typeof loadAllSkills>[0] = null
@@ -319,8 +333,11 @@ describe('AI Assistant Plugin', () => {
     expect(helperApp).not.toBeNull()
     if (!helperApp) return
 
-    render(<AiCopilotView app={helperApp} />)
-    expect(screen.queryByRole('button', { name: 'AI Settings' })).toBeNull()
+    const onOpenSettings = vi.fn()
+    render(<AiCopilotView app={helperApp} onOpenSettings={onOpenSettings} />)
+    const settingsBtn = screen.getByRole('button', { name: 'AI Settings' })
+    fireEvent.click(settingsBtn)
+    expect(onOpenSettings).toHaveBeenCalledTimes(1)
 
     const textarea = screen.getByPlaceholderText(/Type a prompt or command/)
     fireEvent.change(textarea, { target: { value: 'Switch to dark mode' } })
@@ -328,7 +345,7 @@ describe('AI Assistant Plugin', () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText(/深色主题/)).toBeInTheDocument()
+        expect(screen.getAllByText(/深色主题/).length).toBeGreaterThan(0)
       },
       { timeout: 3000 }
     )

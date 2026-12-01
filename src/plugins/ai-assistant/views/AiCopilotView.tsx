@@ -11,9 +11,14 @@ import { useAiStore } from '../store'
 interface AiCopilotViewProps {
   app: PluginApp
   instanceId?: string
+  onOpenSettings?: () => void
 }
 
-export function AiCopilotView({ app, instanceId }: AiCopilotViewProps) {
+export function AiCopilotView({
+  app,
+  instanceId,
+  onOpenSettings,
+}: AiCopilotViewProps) {
   const { t } = usePluginTranslation('ai-assistant')
   const sharedContext = useSharedAiContext(app)
 
@@ -79,6 +84,7 @@ export function AiCopilotView({ app, instanceId }: AiCopilotViewProps) {
         messagesCount={messages.length}
         isStreaming={isStreaming}
         instanceId={instanceId}
+        onOpenSettings={onOpenSettings}
       />
 
       {warnings.length > 0 && (

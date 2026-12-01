@@ -5,6 +5,7 @@ import { usePluginStore } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { openPluginTarget } from './left-nav-model'
 import {
   StarterExtensionsBento,
   StarterQuickActions,
@@ -16,11 +17,14 @@ export function WorkspaceStarter() {
   const records = usePluginStore(state => state.records)
   const rightPages = usePluginStore(state => state.pages['right-sidebar'])
   const mainPages = usePluginStore(state => state.pages['main-content'])
+  const pluginWindows = usePluginStore(state => state.windows)
   const appPaths = usePluginStore(state => state.appPaths)
   const canvasStyle = useUIStore(state => state.canvasStyle)
 
   const pluginList = Object.values(records)
-  const hasAiCopilot = rightPages.some(p => p.pluginId === 'ai-assistant')
+  const hasAiCopilot =
+    rightPages.some(p => p.pluginId === 'ai-assistant') ||
+    pluginWindows.some(w => w.pluginId === 'ai-assistant')
 
   const handleToggleLanguage = () => {
     const nextLng = i18n.language.startsWith('zh') ? 'en' : 'zh'
@@ -36,20 +40,7 @@ export function WorkspaceStarter() {
   }
 
   const handleOpenPlugin = (pluginId: string) => {
-    const mainTarget = mainPages.find(p => p.pluginId === pluginId)
-    if (mainTarget) {
-      usePluginStore.getState().setActivePageKey('main-content', mainTarget.key)
-      return
-    }
-    const rightTarget = rightPages.find(p => p.pluginId === pluginId)
-    if (rightTarget) {
-      usePluginStore
-        .getState()
-        .setActivePageKey('right-sidebar', rightTarget.key)
-      useUIStore.getState().setRightSidebarVisible(true)
-      return
-    }
-    useUIStore.getState().openPreferences('plugins')
+    openPluginTarget(pluginId)
   }
 
   return (
@@ -123,6 +114,7 @@ export function WorkspaceStarter() {
           pluginList={pluginList}
           mainPages={mainPages}
           rightPages={rightPages}
+          pluginWindows={pluginWindows}
           appPaths={appPaths}
           onOpenPlugin={handleOpenPlugin}
         />

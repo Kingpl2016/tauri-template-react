@@ -41,7 +41,11 @@ const LayoutSnapshotSchema = z
       .boolean()
       .catch(DEFAULT_WORKBENCH_LAYOUT.rightSidebarVisible),
     rightDockMode: z
-      .enum(['tabs', 'split', 'columns', 'stack', 'drawer'])
+      .preprocess(
+        // Legacy overlay 'drawer' mode migrated to a docked tabs sidebar
+        value => (value === 'drawer' ? 'tabs' : value),
+        z.enum(['tabs', 'split', 'columns', 'stack'])
+      )
       .catch(DEFAULT_WORKBENCH_LAYOUT.rightDockMode),
     bottomPanelVisible: z
       .boolean()

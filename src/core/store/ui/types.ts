@@ -10,6 +10,14 @@ import type {
   SavedLayoutPreset,
   UIDensity,
 } from '@/core/plugin-api'
+import type { FloatingWindowRect } from './window-geometry'
+
+export interface FloatingWindowState {
+  key: string
+  rect: FloatingWindowRect
+  z: number
+  maximized: boolean
+}
 
 export type CanvasStyle = 'floating' | 'flush'
 export type AccentColor =
@@ -149,10 +157,23 @@ export interface UIModalSlice {
   openPreferences: (tab?: string) => void
 }
 
+export interface UIWindowSlice {
+  floatingWindows: FloatingWindowState[]
+  /** Last known geometry per window key (persisted) */
+  floatingWindowRects: Record<string, FloatingWindowRect>
+
+  openFloatingWindow: (key: string, rect: FloatingWindowRect) => void
+  closeFloatingWindow: (key: string) => void
+  focusFloatingWindow: (key: string) => void
+  setFloatingWindowRect: (key: string, rect: FloatingWindowRect) => void
+  toggleFloatingWindowMaximized: (key: string) => void
+}
+
 export type UIState = UILayoutSlice &
   UIDockSlice &
   UIAppearanceSlice &
-  UIModalSlice
+  UIModalSlice &
+  UIWindowSlice
 
 export type UISliceCreator<T> = StateCreator<
   UIState,

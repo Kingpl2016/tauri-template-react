@@ -46,6 +46,7 @@ src-tauri/src/
 Built-in plugins live under `src/plugins/<feature>/index.tsx` (auto-discovered and code-split by `src/plugins/index.ts`). External zero-build/sandboxed plugins live under `<AppRoot>/plugins/<id>/` (`.app-local/plugins/` in dev):
 
 - `app.ui.slot(slot, view, { id, order })` / `app.ui.mount(slot, mountFn, { id, order })`: Inject into `titlebar-left`, `titlebar-right`, `left-sidebar`, `right-sidebar`, `main-content`, `statusbar-left`, `statusbar-right`, or `overlays`
+- `app.ui.window({ id, title, view, defaultSize, minSize, placement })`: Register a non-modal, draggable & resizable floating window
 - `app.commands.add(id, label, run, { shortcut, description, group, icon })`
 - `app.ui.settings(label, view, { id, icon, order })` / `app.events.on/emit` / `app.storage.get/set/remove` / `app.i18n.add(lng, resources)`
 
