@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, Sparkles } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { usePluginStore } from '@/core/plugin-runtime'
 import { checkForAppUpdates } from '@/core/tauri/updater'
+import { AppBrandIcon } from '@/shared/components/AppBrandIcon'
 import { SettingsRow, SettingsSection } from '../shared/SettingsComponents'
 
 export function AboutPane() {
@@ -25,9 +26,7 @@ export function AboutPane() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border/70 bg-background/60 p-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-brand/25 bg-brand-soft text-brand shadow-2xs">
-            <Sparkles className="h-6 w-6" />
-          </div>
+          <AppBrandIcon className="h-12 w-12 drop-shadow-sm" />
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-foreground">

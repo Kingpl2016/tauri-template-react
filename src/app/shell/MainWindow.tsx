@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { listen } from '@tauri-apps/api/event'
 import type { ImperativePanelGroupHandle } from 'react-resizable-panels'
 import { Toaster } from 'sonner'
 import { TitleBar } from '@/app/shell/titlebar/TitleBar'
@@ -80,6 +81,33 @@ export function MainWindow() {
   const canvasStyle = useUIStore(state => state.canvasStyle)
   const commandPaletteOpen = useUIStore(state => state.commandPaletteOpen)
   const preferencesOpen = useUIStore(state => state.preferencesOpen)
+  const [bootRevealing, setBootRevealing] = useState(false)
+
+  useEffect(() => {
+    let revealTimer: ReturnType<typeof setTimeout> | null = null
+    const triggerReveal = () => {
+      setBootRevealing(true)
+      if (revealTimer !== null) clearTimeout(revealTimer)
+      revealTimer = setTimeout(() => {
+        setBootRevealing(false)
+      }, 380)
+    }
+
+    let unlisten: (() => void) | null = null
+    let cancelled = false
+    void listen('app:boot-reveal', () => {
+      if (!cancelled) triggerReveal()
+    }).then(fn => {
+      if (cancelled) fn()
+      else unlisten = fn
+    })
+
+    return () => {
+      cancelled = true
+      unlisten?.()
+      if (revealTimer !== null) clearTimeout(revealTimer)
+    }
+  }, [])
 
   const showPrimarySidebar =
     leftSidebarVisible && !focusMode && leftNavMode !== 'compact'
@@ -149,17 +177,24 @@ export function MainWindow() {
 
   return (
     <div
+      data-boot-reveal={bootRevealing ? 'true' : undefined}
       data-primary-sidebar-position={primarySideBarPosition}
       data-bottom-panel-alignment={bottomPanelAlignment}
       className="flex h-screen w-full flex-col overflow-hidden rounded-[var(--app-corner-radius)] bg-shell text-foreground"
     >
       <TitleBar />
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div
+        data-boot-zone="body"
+        className="flex min-h-0 flex-1 overflow-hidden"
+      >
         {showSideActivityRail && isPrimaryLeft && <ActivityRail side="left" />}
         {showCompactNavRail && isPrimaryLeft && <CompactNavRail side="left" />}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div
+          data-boot-zone="canvas"
+          className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
+        >
           <WorkbenchLayoutGrid
             bottomPanelAlignment={bottomPanelAlignment}
             showBottomPanel={showBottomPanel}

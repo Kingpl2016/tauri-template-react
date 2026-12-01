@@ -1,5 +1,7 @@
+import { act } from 'react'
+import { listen } from '@tauri-apps/api/event'
 import { render, screen, fireEvent } from '@/shared/test/test-utils'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useUIStore } from '@/core/store/ui-store'
 import App from '../App'
 
@@ -71,10 +73,31 @@ describe('App', () => {
     expect(footer?.textContent ?? '').not.toMatch(/plugins|个插件/i)
     const appIcon = document.querySelector('img[src="/icon-small.svg"]')
     expect(appIcon).not.toBeNull()
+    const brandHero = document.querySelector('img[src="/Icon.svg"]')
+    expect(brandHero).not.toBeNull()
     expect(
       screen.queryByRole('button', {
         name: /左侧边栏|left sidebar/i,
       })
     ).toBeNull()
+  })
+
+  it('activates Stage-2 boot-reveal animation attribute when app:boot-reveal fires', () => {
+    let revealHandler: (() => void) | undefined
+    vi.mocked(listen).mockImplementation(async (eventName, handler) => {
+      if (eventName === 'app:boot-reveal') {
+        revealHandler = () => (handler as (event: unknown) => void)({})
+      }
+      return () => undefined
+    })
+
+    render(<App />)
+    expect(revealHandler).toBeDefined()
+
+    act(() => {
+      revealHandler?.()
+    })
+
+    expect(document.querySelector('[data-boot-reveal="true"]')).not.toBeNull()
   })
 })

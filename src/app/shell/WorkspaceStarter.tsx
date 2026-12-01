@@ -1,10 +1,11 @@
-import { Globe, Moon, Sparkles, Sun } from 'lucide-react'
+import { Globe, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/core/hooks/use-theme'
 import { usePluginStore } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { AppBrandIcon } from '@/shared/components/AppBrandIcon'
 import { openPluginTarget } from './left-nav-model'
 import {
   StarterExtensionsBento,
@@ -48,9 +49,7 @@ export function WorkspaceStarter() {
       <div className="mx-auto w-full max-w-4xl space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 pb-5">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brand/25 bg-brand-soft text-brand shadow-xs">
-              <Sparkles className="h-5 w-5" />
-            </div>
+            <AppBrandIcon className="h-11 w-11 drop-shadow-sm" />
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg font-semibold tracking-tight text-foreground">

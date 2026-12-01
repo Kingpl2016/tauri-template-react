@@ -64,7 +64,7 @@ export const commands = {
 	openSkillsDir: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_skills_dir", undefined, options),
 	/**
 	 *  Marks a startup phase (`"backend"` or `"frontend"`) as complete.
-	 *  Once both phases complete, closes the splashscreen and shows the main window.
+	 *  Once both phases complete, plays out the splash ceremony and reveals the main window.
 	 */
 	setComplete: (task: StartupTask, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_complete", { task }, options),
 };

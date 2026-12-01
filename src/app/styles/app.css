@@ -86,6 +86,54 @@
     user-select: none !important;
   }
 
+  /* Stage-2 350ms workbench skeleton unfold after splashscreen handoff */
+  [data-boot-reveal='true'] > [data-tauri-drag-region] {
+    animation: boot-titlebar-unfold 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  [data-boot-reveal='true']
+    [data-boot-zone='body']
+    > :not([data-boot-zone='canvas']) {
+    animation: boot-rail-unfold 270ms cubic-bezier(0.16, 1, 0.3, 1) 35ms both;
+  }
+
+  [data-boot-reveal='true'] [data-boot-zone='canvas'] {
+    animation: boot-canvas-unfold 350ms cubic-bezier(0.16, 1, 0.3, 1) 55ms both;
+  }
+
+  @keyframes boot-titlebar-unfold {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes boot-rail-unfold {
+    from {
+      opacity: 0;
+      transform: translateX(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes boot-canvas-unfold {
+    from {
+      opacity: 0;
+      transform: scale(0.986) translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
   :root[data-surface-style='bordered'] .bg-card,
   :root[data-surface-style='bordered'] .bg-popover {
     box-shadow: none !important;

@@ -6,41 +6,65 @@
     <title>Starting…</title>
     <style>
       :root {
-        --bg: #f8fafc;
+        --card-bg: rgba(250, 252, 255, 0.94);
         --fg: #0f172a;
         --muted: #64748b;
-        --border: rgba(15, 23, 42, 0.08);
-        --brand: #6366f1;
-        --brand-soft: rgba(99, 102, 241, 0.14);
+        --rim: rgba(15, 23, 42, 0.1);
+        --track: rgba(15, 23, 42, 0.08);
+        --aura-1: rgba(99, 102, 241, 0.16);
+        --aura-2: rgba(6, 182, 212, 0.14);
+        --pill-bg: rgba(99, 102, 241, 0.1);
+        --pill-fg: #4f46e5;
+        --shadow:
+          0 20px 44px -12px rgba(15, 23, 42, 0.22),
+          0 4px 12px -2px rgba(15, 23, 42, 0.08);
       }
 
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0f1117;
+          --card-bg: rgba(12, 15, 34, 0.94);
           --fg: #f1f5f9;
           --muted: #94a3b8;
-          --border: rgba(255, 255, 255, 0.08);
-          --brand: #818cf8;
-          --brand-soft: rgba(129, 140, 248, 0.16);
+          --rim: rgba(165, 180, 252, 0.18);
+          --track: rgba(255, 255, 255, 0.09);
+          --aura-1: rgba(139, 92, 246, 0.28);
+          --aura-2: rgba(6, 182, 212, 0.24);
+          --pill-bg: rgba(56, 189, 248, 0.14);
+          --pill-fg: #7dd3fc;
+          --shadow:
+            0 22px 48px -12px rgba(2, 6, 23, 0.72),
+            0 4px 14px -2px rgba(2, 6, 23, 0.45);
         }
       }
 
       html.dark {
-        --bg: #0f1117;
+        --card-bg: rgba(12, 15, 34, 0.94);
         --fg: #f1f5f9;
         --muted: #94a3b8;
-        --border: rgba(255, 255, 255, 0.08);
-        --brand: #818cf8;
-        --brand-soft: rgba(129, 140, 248, 0.16);
+        --rim: rgba(165, 180, 252, 0.18);
+        --track: rgba(255, 255, 255, 0.09);
+        --aura-1: rgba(139, 92, 246, 0.28);
+        --aura-2: rgba(6, 182, 212, 0.24);
+        --pill-bg: rgba(56, 189, 248, 0.14);
+        --pill-fg: #7dd3fc;
+        --shadow:
+          0 22px 48px -12px rgba(2, 6, 23, 0.72),
+          0 4px 14px -2px rgba(2, 6, 23, 0.45);
       }
 
       html.light {
-        --bg: #f8fafc;
+        --card-bg: rgba(250, 252, 255, 0.94);
         --fg: #0f172a;
         --muted: #64748b;
-        --border: rgba(15, 23, 42, 0.08);
-        --brand: #6366f1;
-        --brand-soft: rgba(99, 102, 241, 0.14);
+        --rim: rgba(15, 23, 42, 0.1);
+        --track: rgba(15, 23, 42, 0.08);
+        --aura-1: rgba(99, 102, 241, 0.16);
+        --aura-2: rgba(6, 182, 212, 0.14);
+        --pill-bg: rgba(99, 102, 241, 0.1);
+        --pill-fg: #4f46e5;
+        --shadow:
+          0 20px 44px -12px rgba(15, 23, 42, 0.22),
+          0 4px 12px -2px rgba(15, 23, 42, 0.08);
       }
 
       * {
@@ -56,113 +80,572 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: var(--bg);
+        background: transparent;
         color: var(--fg);
         font-family:
           -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC',
           'Microsoft YaHei', sans-serif;
       }
 
-      .shell {
+      body {
+        padding: 18px;
+      }
+
+      html.linux body {
+        padding: 0;
+        background: var(--card-bg);
+      }
+
+      .card {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
-        gap: 16px;
+        justify-content: space-between;
         width: 100%;
         height: 100%;
-        border: 1px solid var(--border);
-        background: radial-gradient(
-          circle at 50% 0%,
-          var(--brand-soft),
-          transparent 65%
-        );
+        padding: 28px 32px 24px;
+        overflow: hidden;
+        border-radius: 22px;
+        border: 1px solid var(--rim);
+        background: var(--card-bg);
+        box-shadow: var(--shadow);
+        animation: card-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        transition:
+          transform 200ms cubic-bezier(0.4, 0, 1, 1),
+          opacity 200ms cubic-bezier(0.4, 0, 1, 1);
       }
 
-      .logo {
+      html.linux .card {
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .card.is-closing {
+        opacity: 0;
+        transform: scale(1.025) translateY(-4px);
+      }
+
+      .aura {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 22% 16%, var(--aura-1), transparent 56%),
+          radial-gradient(circle at 80% 86%, var(--aura-2), transparent 56%);
+        animation: aura-breathe 3.2s ease-in-out infinite alternate;
+      }
+
+      .hero {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        margin-top: 2px;
+      }
+
+      .emblem-wrap {
+        position: relative;
+        width: 74px;
+        height: 74px;
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 52px;
-        height: 52px;
-        border-radius: 14px;
-        background: var(--brand-soft);
-        color: var(--brand);
+      }
+
+      .emblem-halo {
+        position: absolute;
+        inset: -10px;
+        border-radius: 26px;
+        background: radial-gradient(
+          circle,
+          rgba(56, 189, 248, 0.32),
+          rgba(139, 92, 246, 0.14) 52%,
+          transparent 72%
+        );
+        filter: blur(8px);
+        animation: halo-pulse 2.2s ease-in-out infinite alternate;
+      }
+
+      .emblem-svg {
+        position: relative;
+        width: 74px;
+        height: 74px;
+        border-radius: 19px;
+        box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.45);
+      }
+
+      .orbit-spin-cw {
+        transform-origin: 256px 256px;
+        animation: spin-cw 6.8s linear infinite;
+      }
+
+      .orbit-spin-ccw {
+        transform-origin: 256px 256px;
+        animation: spin-ccw 8.6s linear infinite;
+      }
+
+      .orbit-draw {
+        stroke-dasharray: 520;
+        stroke-dashoffset: 520;
+        animation: draw-arc 880ms cubic-bezier(0.16, 1, 0.3, 1) 90ms forwards;
+      }
+
+      .core-pulse {
+        transform-origin: 256px 256px;
+        animation: core-beat 1.8s ease-in-out infinite alternate;
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
 
       .title {
-        font-size: 16px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
       }
 
-      .subtitle {
-        margin-top: 4px;
+      .badge {
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--pill-bg);
+        color: var(--pill-fg);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .footer {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
         font-size: 12px;
+      }
+
+      .status-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .steps {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .step-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--track);
+        transition:
+          width 240ms ease,
+          background-color 240ms ease;
+      }
+
+      .step-dot.active {
+        width: 14px;
+        background: linear-gradient(90deg, #38bdf8, #818cf8);
+      }
+
+      .step-dot.done {
+        background: #38bdf8;
+      }
+
+      .status-text {
         color: var(--muted);
-        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition:
+          opacity 160ms ease,
+          color 200ms ease;
+      }
+
+      .card.is-ready .status-text {
+        color: var(--fg);
+        font-weight: 500;
+      }
+
+      .status-pct {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
       }
 
       .progress-track {
-        width: 160px;
-        height: 3px;
+        position: relative;
+        width: 100%;
+        height: 4px;
         overflow: hidden;
         border-radius: 999px;
-        background: var(--border);
+        background: var(--track);
       }
 
-      .progress-bar {
-        width: 45%;
+      .progress-fill {
+        position: relative;
+        width: 18%;
         height: 100%;
         border-radius: 999px;
-        background: var(--brand);
-        animation: slide 1.15s ease-in-out infinite;
+        background: linear-gradient(
+          90deg,
+          #22d3ee 0%,
+          #6366f1 55%,
+          #c084fc 100%
+        );
+        transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      @keyframes slide {
-        0% {
-          transform: translateX(-110%);
+      .card.is-ready .progress-fill {
+        background: linear-gradient(
+          90deg,
+          #34d399 0%,
+          #22d3ee 55%,
+          #818cf8 100%
+        );
+      }
+
+      .progress-fill::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.55),
+          transparent
+        );
+        animation: shimmer 1.25s ease-in-out infinite;
+      }
+
+      @keyframes card-enter {
+        from {
+          opacity: 0;
+          transform: scale(0.93) translateY(6px);
         }
-        100% {
-          transform: translateX(260%);
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+
+      @keyframes draw-arc {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes spin-cw {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes spin-ccw {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(-360deg);
+        }
+      }
+
+      @keyframes core-beat {
+        from {
+          transform: scale(0.96);
+        }
+        to {
+          transform: scale(1.05);
+        }
+      }
+
+      @keyframes halo-pulse {
+        from {
+          opacity: 0.65;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1.06);
+        }
+      }
+
+      @keyframes aura-breathe {
+        from {
+          opacity: 0.78;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes shimmer {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(100%);
         }
       }
     </style>
     <script>
       try {
-        var saved = localStorage.getItem('ui-theme')
-        if (saved === 'dark' || saved === 'light') {
-          document.documentElement.classList.add(saved)
+        var savedTheme = localStorage.getItem('ui-theme')
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.documentElement.classList.add(savedTheme)
+        }
+        if (/Linux/i.test(navigator.userAgent)) {
+          document.documentElement.classList.add('linux')
         }
       } catch (_) {}
     </script>
   </head>
   <body>
-    <main class="shell" data-tauri-drag-region>
-      <div class="logo" aria-hidden="true">
-        <svg
-          width="26"
-          height="26"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-          <path d="M12 12l8-4.5" />
-          <path d="M12 12v9" />
-          <path d="M12 12L4 7.5" />
-        </svg>
+    <main id="splash-card" class="card" data-tauri-drag-region>
+      <div class="aura" aria-hidden="true"></div>
+
+      <div class="hero" data-tauri-drag-region>
+        <div class="emblem-wrap" aria-hidden="true">
+          <div class="emblem-halo"></div>
+          <svg
+            class="emblem-svg"
+            viewBox="0 0 512 512"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient
+                id="sp-bg"
+                x1="0"
+                y1="0"
+                x2="512"
+                y2="512"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0" stop-color="#0B0E23" />
+                <stop offset="0.52" stop-color="#19133E" />
+                <stop offset="1" stop-color="#0A2540" />
+              </linearGradient>
+              <linearGradient
+                id="sp-oa"
+                x1="86"
+                y1="256"
+                x2="426"
+                y2="256"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0" stop-color="#22D3EE" />
+                <stop offset="0.52" stop-color="#60A5FA" />
+                <stop offset="1" stop-color="#C084FC" />
+              </linearGradient>
+              <linearGradient
+                id="sp-ob"
+                x1="100"
+                y1="256"
+                x2="412"
+                y2="256"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0" stop-color="#F472B6" />
+                <stop offset="0.5" stop-color="#818CF8" />
+                <stop offset="1" stop-color="#38BDF8" />
+              </linearGradient>
+              <radialGradient
+                id="sp-core"
+                cx="0"
+                cy="0"
+                r="1"
+                gradientUnits="userSpaceOnUse"
+                gradientTransform="translate(238 236) scale(86)"
+              >
+                <stop offset="0" stop-color="#FFFFFF" />
+                <stop offset="0.32" stop-color="#A5F3FC" />
+                <stop offset="0.7" stop-color="#38BDF8" />
+                <stop offset="1" stop-color="#6366F1" />
+              </radialGradient>
+            </defs>
+
+            <rect width="512" height="512" rx="118" fill="url(#sp-bg)" />
+
+            <g transform="rotate(-32 256 256)">
+              <g class="orbit-spin-cw">
+                <ellipse
+                  cx="256"
+                  cy="256"
+                  rx="170"
+                  ry="70"
+                  stroke="#60A5FA"
+                  stroke-opacity="0.24"
+                  stroke-width="10"
+                />
+                <path
+                  class="orbit-draw"
+                  d="M 86 256 A 170 70 0 0 0 426 256"
+                  stroke="url(#sp-oa)"
+                  stroke-width="18"
+                  stroke-linecap="round"
+                />
+                <circle cx="426" cy="256" r="15" fill="#FFFFFF" />
+              </g>
+            </g>
+
+            <g class="core-pulse">
+              <circle cx="256" cy="256" r="60" fill="url(#sp-core)" />
+              <path
+                d="M256 216C258.6 242 270 253.4 296 256C270 258.6 258.6 270 256 296C253.4 270 242 258.6 216 256C242 253.4 253.4 242 256 216Z"
+                fill="#FFFFFF"
+                fill-opacity="0.94"
+              />
+            </g>
+
+            <g transform="rotate(30 256 256)">
+              <g class="orbit-spin-ccw">
+                <ellipse
+                  cx="256"
+                  cy="256"
+                  rx="156"
+                  ry="60"
+                  stroke="#C084FC"
+                  stroke-opacity="0.22"
+                  stroke-width="9"
+                />
+                <path
+                  class="orbit-draw"
+                  d="M 412 256 A 156 60 0 0 1 100 256"
+                  stroke="url(#sp-ob)"
+                  stroke-width="14"
+                  stroke-linecap="round"
+                />
+                <circle cx="100" cy="256" r="11" fill="#FAE8FF" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="brand-row" data-tauri-drag-region>
+          <div class="title">Tauri Studio</div>
+          <span class="badge">Orbit</span>
+        </div>
       </div>
-      <div>
-        <div class="title">Tauri Studio</div>
-        <div class="subtitle">正在初始化工作区…</div>
-      </div>
-      <div class="progress-track" aria-hidden="true">
-        <div class="progress-bar"></div>
+
+      <div class="footer" data-tauri-drag-region>
+        <div class="status-row">
+          <div class="status-left">
+            <span class="steps" aria-hidden="true">
+              <span id="dot-0" class="step-dot active"></span>
+              <span id="dot-1" class="step-dot"></span>
+              <span id="dot-2" class="step-dot"></span>
+            </span>
+            <span id="status-text" class="status-text">正在唤醒系统内核…</span>
+          </div>
+          <span id="status-pct" class="status-pct">28%</span>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
       </div>
     </main>
+
+    <script>
+      ;(function () {
+        var isZh = true
+        try {
+          var lng =
+            localStorage.getItem('i18nextLng') || navigator.language || 'zh'
+          isZh = /^zh/i.test(lng)
+        } catch (_) {}
+
+        var stages = isZh
+          ? [
+              { text: '正在唤醒系统内核…', pct: 34 },
+              { text: '正在挂载微插件与工作区…', pct: 78 },
+              { text: '工作台已就绪', pct: 100 },
+            ]
+          : [
+              { text: 'Initializing system kernel…', pct: 34 },
+              { text: 'Mounting micro-plugins & workspace…', pct: 78 },
+              { text: 'Workspace ready', pct: 100 },
+            ]
+
+        var card = document.getElementById('splash-card')
+        var textEl = document.getElementById('status-text')
+        var pctEl = document.getElementById('status-pct')
+        var fillEl = document.getElementById('progress-fill')
+        var dots = [
+          document.getElementById('dot-0'),
+          document.getElementById('dot-1'),
+          document.getElementById('dot-2'),
+        ]
+        var currentStage = -1
+
+        function applyStage(index) {
+          if (index <= currentStage || !stages[index]) return
+          currentStage = index
+          var spec = stages[index]
+          if (textEl) textEl.textContent = spec.text
+          if (pctEl) pctEl.textContent = spec.pct + '%'
+          if (fillEl) fillEl.style.width = spec.pct + '%'
+          for (var i = 0; i < dots.length; i++) {
+            var dot = dots[i]
+            if (!dot) continue
+            dot.className =
+              i < index
+                ? 'step-dot done'
+                : i === index
+                  ? 'step-dot active'
+                  : 'step-dot'
+          }
+          if (index === 2 && card) {
+            card.classList.add('is-ready')
+          }
+        }
+
+        requestAnimationFrame(function () {
+          applyStage(0)
+        })
+
+        var t1 = setTimeout(function () {
+          applyStage(1)
+        }, 540)
+
+        var t2 = setTimeout(function () {
+          applyStage(2)
+        }, 1260)
+
+        window.__splashReady = function () {
+          clearTimeout(t1)
+          clearTimeout(t2)
+          applyStage(2)
+        }
+
+        window.__splashClosing = function () {
+          applyStage(2)
+          if (card) card.classList.add('is-closing')
+        }
+      })()
+    </script>
   </body>
 </html>
