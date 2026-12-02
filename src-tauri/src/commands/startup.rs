@@ -80,6 +80,7 @@ impl SetupState {
 /// Reveals + focuses the main window, triggers its Stage-2 unfold animation, and closes splashscreen.
 pub fn reveal_main_window(app: &AppHandle) {
     if let Some(main) = app.get_webview_window("main") {
+        crate::utils::window_placement::rescue_if_offscreen(app, &main);
         let _ = app.emit_to("main", "app:boot-reveal", ());
         if let Err(err) = main.show() {
             log::warn!("Failed to show main window: {err}");

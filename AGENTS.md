@@ -47,6 +47,7 @@ Built-in plugins live under `src/plugins/<feature>/index.tsx` (auto-discovered a
 
 - `app.ui.slot(slot, view, { id, order })` / `app.ui.mount(slot, mountFn, { id, order })`: Inject into `titlebar-left`, `titlebar-right`, `left-sidebar`, `right-sidebar`, `main-content`, `statusbar-left`, `statusbar-right`, or `overlays`
 - `app.ui.window({ id, title, view, defaultSize, minSize, placement })`: Register a non-modal, draggable & resizable floating window
+- `app.ui.statusBarMenu({ id, label, icon, shortcut, checked, onSelect })` / `app.ui.showContextMenu(entries, { x, y })`: Extend the Status Bar right-click menu or pop up themed context menus anywhere
 - `app.commands.add(id, label, run, { shortcut, description, group, icon })`
 - `app.ui.settings(label, view, { id, icon, order })` / `app.events.on/emit` / `app.storage.get/set/remove` / `app.i18n.add(lng, resources)`
 

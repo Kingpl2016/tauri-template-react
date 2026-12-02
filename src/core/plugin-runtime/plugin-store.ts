@@ -30,6 +30,7 @@ export const usePluginStore = create<PluginState>()(
         'bottom-panel': null,
       },
       windows: [],
+      statusBarMenuItems: [],
       appPaths: null,
 
       setAppPaths: appPaths => set({ appPaths }, undefined, 'setAppPaths'),
@@ -348,6 +349,31 @@ export const usePluginStore = create<PluginState>()(
           }),
           undefined,
           'removeWindowContribution'
+        ),
+
+      addStatusBarMenuContribution: item =>
+        set(
+          state => ({
+            statusBarMenuItems: upsertOrderedItem(
+              state.statusBarMenuItems,
+              item,
+              entry => entry.key,
+              (a, b) => a.order - b.order
+            ),
+          }),
+          undefined,
+          'addStatusBarMenuContribution'
+        ),
+
+      removeStatusBarMenuContribution: key =>
+        set(
+          state => ({
+            statusBarMenuItems: state.statusBarMenuItems.filter(
+              entry => entry.key !== key
+            ),
+          }),
+          undefined,
+          'removeStatusBarMenuContribution'
         ),
     }),
     { name: 'plugin-store' }

@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand'
+import type { LucideIcon } from 'lucide-react'
 import type {
   ActivityBarPosition,
   BottomPanelAlignment,
@@ -169,11 +170,48 @@ export interface UIWindowSlice {
   toggleFloatingWindowMaximized: (key: string) => void
 }
 
+export interface ResolvedContextMenuActionItem {
+  id: string
+  label: string
+  icon?: LucideIcon
+  shortcut?: string
+  checked?: boolean
+  disabled?: boolean
+  danger?: boolean
+  onSelect: () => void | Promise<void>
+}
+
+export type ResolvedContextMenuEntry =
+  | ResolvedContextMenuActionItem
+  | { type: 'separator' }
+  | { type: 'label'; label: string }
+
+export interface ActiveContextMenuState {
+  x: number
+  y: number
+  entries: ResolvedContextMenuEntry[]
+  onDismiss?: () => void
+}
+
+export interface UIContextMenuSlice {
+  activeContextMenu: ActiveContextMenuState | null
+  statusBarLanguageVisible: boolean
+  statusBarHintsVisible: boolean
+  hiddenStatusBarPluginKeys: string[]
+
+  openContextMenu: (menu: ActiveContextMenuState) => void
+  closeContextMenu: (selectedId?: string) => void
+  setStatusBarLanguageVisible: (visible: boolean) => void
+  setStatusBarHintsVisible: (visible: boolean) => void
+  toggleStatusBarPluginKey: (key: string) => void
+}
+
 export type UIState = UILayoutSlice &
   UIDockSlice &
   UIAppearanceSlice &
   UIModalSlice &
-  UIWindowSlice
+  UIWindowSlice &
+  UIContextMenuSlice
 
 export type UISliceCreator<T> = StateCreator<
   UIState,

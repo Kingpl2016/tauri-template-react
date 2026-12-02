@@ -124,6 +124,8 @@ export default {
 | `app.ui.activity(options)`           | 左侧导轨 (`ActivityRail`) 图标 | 支持绑定 `sidebarView`、`mainView`、`inspectorView` 或 `onClick`                                                     |
 | `app.ui.page(target, options)`       | 可切换/多标签页面              | `target` 为 `'main-content' \| 'right-sidebar' \| 'bottom-panel'`，返回 `{ key, activate, dispose }`                 |
 | `app.ui.window(options)`             | 非模态浮动窗口                 | 可拖动、8 向缩放、最大化、多窗口共存并自动记忆几何尺寸，返回 `{ key, open, close, toggle, isOpen, dispose }`         |
+| `app.ui.statusBarMenu(options)`      | 状态栏右键菜单扩展             | 向底部状态栏右键菜单注入快捷动作或可勾选状态项，插件卸载自动清理                                                     |
+| `app.ui.showContextMenu(items, pos)` | 弹出主题化右键菜单             | 在插件任意视图、浮动窗口或状态栏小部件上弹出跟随主题包与毛玻璃的右键菜单                                             |
 | `app.ui.menu(options)`               | 左侧树形菜单项                 | 支持 `group`、`parentId` 多级嵌套与 `mainView` / `inspectorView` 联动                                                |
 | `app.ui.slot(name, view, opts)`      | 注入任意插槽                   | 支持 `titlebar-left/right`、`left/right-sidebar`、`bottom-panel`、`main-content`、`statusbar-left/right`、`overlays` |
 | `app.ui.settings(label, view, opts)` | 偏好设置窗格                   | 在「设置」对话框注册独立 Tab                                                                                         |

@@ -10,26 +10,32 @@ interface PluginSlotProps {
   name: SlotName
   fallback?: React.ReactNode
   slotProps?: Record<string, unknown>
+  excludeKeys?: readonly string[]
 }
 
 export function PluginSlot({
   name,
   fallback = null,
   slotProps,
+  excludeKeys,
 }: PluginSlotProps) {
   const items = usePluginStore(state => state.slots[name] ?? EMPTY_SLOTS)
+  const visibleItems =
+    excludeKeys && excludeKeys.length > 0
+      ? items.filter(item => !excludeKeys.includes(item.key))
+      : items
 
   useEffect(() => {
     void activateForSlot(name)
   }, [name])
 
-  if (items.length === 0) {
+  if (visibleItems.length === 0) {
     return <>{fallback}</>
   }
 
   return (
     <>
-      {items.map(({ key, pluginId, component: Component }) => (
+      {visibleItems.map(({ key, pluginId, component: Component }) => (
         <PluginBoundary key={key} pluginId={pluginId}>
           <Suspense fallback={null}>
             <Component {...slotProps} />

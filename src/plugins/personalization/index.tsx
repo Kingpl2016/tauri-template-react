@@ -48,6 +48,17 @@ export default definePlugin(app => {
     order: 20,
   })
 
+  app.ui.statusBarMenu({
+    id: 'studio-window',
+    label: 'Personalization',
+    labelKey: 'title',
+    icon: Palette,
+    shortcut: 'mod+shift+,',
+    order: 20,
+    checked: () => studioWindow.isOpen(),
+    onSelect: () => studioWindow.toggle(),
+  })
+
   app.commands.add(
     'personalization:toggle',
     'Toggle Personalization Window',

@@ -77,6 +77,7 @@ export function stripPluginContributions(
   | 'pages'
   | 'activePageKeys'
   | 'windows'
+  | 'statusBarMenuItems'
 > {
   const nextSlots = { ...state.slots }
   for (const slotName of SLOT_NAMES) {
@@ -129,5 +130,8 @@ export function stripPluginContributions(
       'bottom-panel': resolveActiveKey('bottom-panel', nextBottomPages),
     },
     windows: state.windows.filter(item => item.pluginId !== pluginId),
+    statusBarMenuItems: state.statusBarMenuItems.filter(
+      item => item.pluginId !== pluginId
+    ),
   }
 }

@@ -429,5 +429,33 @@ export function applyTemplateChanges(rootDir, current, next, options = {}) {
     changedFiles
   )
 
+  updateFileText(
+    rootDir,
+    'README-zh.md',
+    raw => {
+      let out = raw.replaceAll(
+        `cargo test --bin ${current.slug}`,
+        `cargo test --bin ${next.slug}`
+      )
+      if (out.startsWith('# Tauri React 桌面应用模板\n')) {
+        out = out.replace(
+          '# Tauri React 桌面应用模板\n',
+          `# ${next.displayName}\n`
+        )
+      } else if (
+        current.displayName &&
+        out.startsWith(`# ${current.displayName}\n`)
+      ) {
+        out = out.replace(
+          `# ${current.displayName}\n`,
+          `# ${next.displayName}\n`
+        )
+      }
+      return out
+    },
+    dryRun,
+    changedFiles
+  )
+
   return { changedFiles, newLibName }
 }

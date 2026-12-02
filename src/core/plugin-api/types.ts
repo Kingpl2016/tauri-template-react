@@ -124,6 +124,38 @@ export interface PluginCommandOptions {
 export interface PluginSlotOptions {
   id?: string
   order?: number
+  /** Optional display label shown in Status Bar widget visibility menus */
+  label?: string
+  labelKey?: string
+}
+
+export interface PluginContextMenuActionItem {
+  id: string
+  label: string
+  labelKey?: string
+  icon?: LucideIcon
+  shortcut?: string
+  checked?: boolean
+  disabled?: boolean
+  danger?: boolean
+  onSelect: () => void | Promise<void>
+}
+
+export type PluginContextMenuEntry =
+  | PluginContextMenuActionItem
+  | { type: 'separator' }
+  | { type: 'label'; label: string; labelKey?: string }
+
+export interface PluginStatusBarMenuOptions {
+  id?: string
+  label: string
+  labelKey?: string
+  icon?: LucideIcon
+  shortcut?: string
+  order?: number
+  checked?: boolean | (() => boolean)
+  disabled?: boolean | (() => boolean)
+  onSelect: () => void | Promise<void>
 }
 
 export interface PluginSettingsOptions {
@@ -421,6 +453,13 @@ export interface PluginApp {
     ) => PluginPageHandle
     /** Register a non-modal, draggable & resizable floating window */
     window: (options: PluginWindowOptions) => PluginWindowHandle
+    /** Open a themed right-click context menu at viewport coordinates */
+    showContextMenu: (
+      entries: PluginContextMenuEntry[],
+      position: { x: number; y: number }
+    ) => void
+    /** Contribute a custom action or checkable toggle to the Status Bar right-click menu */
+    statusBarMenu: (options: PluginStatusBarMenuOptions) => Disposer
     /** Programmatically control shell panels and active pages */
     readonly layout: PluginLayoutController
   }
@@ -539,6 +578,21 @@ export interface SlotContribution {
   slot: SlotName
   component: PluginReactComponent
   order: number
+  label?: string
+  labelKey?: string
+}
+
+export interface StatusBarMenuContribution {
+  key: string
+  pluginId: string
+  label: string
+  labelKey?: string
+  icon?: LucideIcon
+  shortcut?: string
+  order: number
+  checked?: boolean | (() => boolean)
+  disabled?: boolean | (() => boolean)
+  onSelect: () => void | Promise<void>
 }
 
 export interface PreferencePaneContribution {

@@ -9,6 +9,7 @@ import { PluginSlot } from '@/core/plugin-runtime'
 import { useUIStore } from '@/core/store/ui-store'
 import { ActivityRail } from './ActivityRail'
 import { CompactNavRail } from './CompactNavRail'
+import { ContextMenuHost } from './ContextMenuHost'
 import { FloatingPaneHost } from './FloatingPaneHost'
 import { FloatingWindowHost } from './floating-window/FloatingWindowHost'
 import { LeftSideBar } from './LeftSideBar'
@@ -232,6 +233,7 @@ export function MainWindow() {
       <PluginSlot name="overlays" />
       <FloatingWindowHost />
       <FloatingPaneHost />
+      <ContextMenuHost />
       <AppToaster />
     </div>
   )

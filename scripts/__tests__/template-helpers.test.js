@@ -102,6 +102,10 @@ test('applyTemplateChanges updates all template files in a temp fixture', () => 
         'titlebar.default': 'Tauri Studio',
       })
     )
+    write(
+      'README-zh.md',
+      '# Tauri React 桌面应用模板\n\ncargo test --bin tauri-app\n'
+    )
 
     const current = readCurrentTemplateState(tmpRoot)
     const { changedFiles } = applyTemplateChanges(tmpRoot, current, {
@@ -140,6 +144,13 @@ test('applyTemplateChanges updates all template files in a temp fixture', () => 
       )
     )
     assert.equal(nextWin.app.windows[0].title, 'Acme Studio')
+
+    const nextReadmeZh = fs.readFileSync(
+      path.join(tmpRoot, 'README-zh.md'),
+      'utf8'
+    )
+    assert.match(nextReadmeZh, /^# Acme Studio/)
+    assert.match(nextReadmeZh, /cargo test --bin acme-studio/)
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true })
   }

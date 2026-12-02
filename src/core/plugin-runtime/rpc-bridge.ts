@@ -221,6 +221,72 @@ export async function handlePluginRpcRequest(
       return true
     }
 
+    case 'ui.showContextMenu': {
+      assertPluginPermission(pluginId, declaredPermissions, 'ui:slots')
+      const rawItems = Array.isArray(args[0]) ? args[0] : []
+      const rawPos =
+        args[1] && typeof args[1] === 'object'
+          ? (args[1] as { x?: unknown; y?: unknown })
+          : {}
+      let offsetX = 0
+      let offsetY = 0
+      if (request.instanceId && typeof document !== 'undefined') {
+        const iframeEl = Array.from(
+          document.querySelectorAll<HTMLIFrameElement>(
+            'iframe[data-sandbox-instance]'
+          )
+        ).find(el => el.dataset.sandboxInstance === request.instanceId)
+        const rect = iframeEl?.getBoundingClientRect()
+        if (rect) {
+          offsetX = rect.left
+          offsetY = rect.top
+        }
+      }
+      const x = (Number(rawPos.x) || 0) + offsetX
+      const y = (Number(rawPos.y) || 0) + offsetY
+
+      return new Promise<string | null>(resolve => {
+        let settled = false
+        const finish = (selected: string | null) => {
+          if (settled) return
+          settled = true
+          resolve(selected)
+        }
+        const entries = rawItems
+          .filter(
+            (item): item is Record<string, unknown> =>
+              Boolean(item) && typeof item === 'object'
+          )
+          .map(item => {
+            if (item.type === 'separator') {
+              return { type: 'separator' as const }
+            }
+            if (item.type === 'label') {
+              return { type: 'label' as const, label: String(item.label ?? '') }
+            }
+            const id = String(item.id ?? '')
+            return {
+              id: `${pluginId}:rpc-ctx:${id}`,
+              label: String(item.label ?? id),
+              shortcut:
+                typeof item.shortcut === 'string' ? item.shortcut : undefined,
+              checked:
+                typeof item.checked === 'boolean' ? item.checked : undefined,
+              disabled: Boolean(item.disabled),
+              danger: Boolean(item.danger),
+              onSelect: () => finish(id),
+            }
+          })
+
+        useUIStore.getState().openContextMenu({
+          x,
+          y,
+          entries,
+          onDismiss: () => finish(null),
+        })
+      })
+    }
+
     case 'i18n.getLanguage': {
       return i18n.language
     }

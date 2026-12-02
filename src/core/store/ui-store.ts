@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import { createAppearanceSlice } from './ui/slices/appearance-slice'
+import { createContextMenuSlice } from './ui/slices/context-menu-slice'
 import { createDockSlice } from './ui/slices/dock-slice'
 import { createLayoutSlice } from './ui/slices/layout-slice'
 import { createModalSlice } from './ui/slices/modal-slice'
@@ -11,6 +12,8 @@ export type {
   AccentColor,
   ActivitySection,
   CanvasStyle,
+  ResolvedContextMenuActionItem,
+  ResolvedContextMenuEntry,
   RightDockPaneInstance,
   UIDensity,
 } from './ui/types'
@@ -27,6 +30,7 @@ export const useUIStore = create<UIState>()(
       ...createAppearanceSlice(...args),
       ...createModalSlice(...args),
       ...createWindowSlice(...args),
+      ...createContextMenuSlice(...args),
     }),
     {
       name: 'ui-store',

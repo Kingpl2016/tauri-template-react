@@ -89,12 +89,22 @@ export interface ExternalPluginApp {
     slot: (
       name: ExternalSlotName,
       view: ExternalMountFn,
-      options?: { id?: string; order?: number }
+      options?: {
+        id?: string
+        order?: number
+        label?: string
+        labelKey?: string
+      }
     ) => Disposer
     mount: (
       name: ExternalSlotName,
       mountFn: ExternalMountFn,
-      options?: { id?: string; order?: number }
+      options?: {
+        id?: string
+        order?: number
+        label?: string
+        labelKey?: string
+      }
     ) => Disposer
     settings: (
       label: string,
@@ -151,6 +161,33 @@ export interface ExternalPluginApp {
       minSize?: { width: number; height: number }
       placement?: 'center' | 'right'
     }) => ExternalWindowHandle
+    showContextMenu: (
+      entries: Array<
+        | {
+            id: string
+            label: string
+            labelKey?: string
+            shortcut?: string
+            checked?: boolean
+            disabled?: boolean
+            danger?: boolean
+            onSelect: () => void | Promise<void>
+          }
+        | { type: 'separator' }
+        | { type: 'label'; label: string; labelKey?: string }
+      >,
+      position: { x: number; y: number }
+    ) => void
+    statusBarMenu: (options: {
+      id?: string
+      label: string
+      labelKey?: string
+      shortcut?: string
+      order?: number
+      checked?: boolean | (() => boolean)
+      disabled?: boolean | (() => boolean)
+      onSelect: () => void | Promise<void>
+    }) => Disposer
     readonly layout: {
       openLeftSidebar: () => void
       closeLeftSidebar: () => void

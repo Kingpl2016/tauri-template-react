@@ -194,6 +194,39 @@
       setFocusMode: function (enabled) {
         return call('ui.setFocusMode', [Boolean(enabled)])
       },
+      showContextMenu: function (entries, position) {
+        const handlers = new Map()
+        const serialized = (Array.isArray(entries) ? entries : []).map(
+          function (entry, idx) {
+            if (!entry || typeof entry !== 'object')
+              return { type: 'separator' }
+            if (entry.type === 'separator' || entry.type === 'label') {
+              return { type: entry.type, label: entry.label }
+            }
+            const id = String(entry.id || 'item-' + idx)
+            if (typeof entry.onSelect === 'function') {
+              handlers.set(id, entry.onSelect)
+            }
+            return {
+              id: id,
+              label: entry.label,
+              shortcut: entry.shortcut,
+              checked: entry.checked,
+              disabled: entry.disabled,
+              danger: entry.danger,
+            }
+          }
+        )
+        return call('ui.showContextMenu', [
+          serialized,
+          position || { x: 0, y: 0 },
+        ]).then(function (selectedId) {
+          if (selectedId && handlers.has(selectedId)) {
+            handlers.get(selectedId)()
+          }
+          return selectedId
+        })
+      },
     },
     commands: {
       list: function () {

@@ -19,7 +19,7 @@
       <stop offset="0" stop-color="#FFFFFF" />
       <stop offset="0.45" stop-color="#67E8F9" />
       <stop offset="1" stop-color="#6366F1" />
-    </linearGradient>
+    </radialGradient>
     <linearGradient id="sm-rim" x1="8" y1="2" x2="56" y2="62" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.32" />
       <stop offset="1" stop-color="#22D3EE" stop-opacity="0.28" />

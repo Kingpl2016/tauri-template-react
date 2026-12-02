@@ -4,3 +4,4 @@ pub mod fs;
 pub mod opener;
 pub mod paths;
 pub mod validation;
+pub mod window_placement;

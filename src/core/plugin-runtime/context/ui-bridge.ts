@@ -1,16 +1,24 @@
 import { Puzzle } from 'lucide-react'
+import i18n from '@/core/i18n/config'
+import { resolvePluginText } from '@/core/i18n'
 import { BUILTIN_LAYOUT_PRESETS } from '@/core/layout/layout-presets'
-import { useUIStore } from '@/core/store/ui-store'
+import {
+  type ResolvedContextMenuEntry,
+  useUIStore,
+} from '@/core/store/ui-store'
 import type {
   Disposer,
   PluginActivityOptions,
   PluginApp,
+  PluginContextMenuEntry,
   PluginLayoutController,
   PluginManifest,
   PluginMenuItemOptions,
   PluginPageHandle,
   PluginPageOptions,
   PluginPageTarget,
+  PluginSlotOptions,
+  PluginStatusBarMenuOptions,
   PluginView,
   PluginWindowHandle,
   PluginWindowOptions,
@@ -431,7 +439,7 @@ export function createUiBridge(
     slot: Parameters<PluginApp['ui']['slot']>[0],
     view: PluginView,
     forceMount: boolean,
-    options?: { id?: string; order?: number }
+    options?: PluginSlotOptions
   ): Disposer => {
     assertPluginPermission(pluginId, declared, 'ui:slots')
     const key = options?.id ? `${pluginId}:${options.id}` : nextKey(slot)
@@ -444,10 +452,79 @@ export function createUiBridge(
       slot,
       component,
       order,
+      label: options?.label,
+      labelKey: options?.labelKey,
     })
 
     return track(() => {
       usePluginStore.getState().removeSlotContribution(slot, key)
+    })
+  }
+
+  const showPluginContextMenu = (
+    entries: PluginContextMenuEntry[],
+    position: { x: number; y: number }
+  ): void => {
+    assertPluginPermission(pluginId, declared, 'ui:slots')
+    const resolved: ResolvedContextMenuEntry[] = entries.map(entry => {
+      if ('type' in entry) {
+        if (entry.type === 'separator') return entry
+        return {
+          type: 'label',
+          label: resolvePluginText(
+            i18n.t.bind(i18n),
+            pluginId,
+            entry.labelKey,
+            entry.label
+          ),
+        }
+      }
+      return {
+        id: `${pluginId}:ctx:${entry.id}`,
+        label: resolvePluginText(
+          i18n.t.bind(i18n),
+          pluginId,
+          entry.labelKey,
+          entry.label
+        ),
+        icon: entry.icon,
+        shortcut: entry.shortcut,
+        checked: entry.checked,
+        disabled: entry.disabled,
+        danger: entry.danger,
+        onSelect: entry.onSelect,
+      }
+    })
+    useUIStore.getState().openContextMenu({
+      x: position.x,
+      y: position.y,
+      entries: resolved,
+    })
+  }
+
+  const registerStatusBarMenu = (
+    options: PluginStatusBarMenuOptions
+  ): Disposer => {
+    assertPluginPermission(pluginId, declared, 'ui:slots')
+    const key = options.id
+      ? `${pluginId}:statusbar-menu:${options.id}`
+      : nextKey('statusbar-menu')
+
+    usePluginStore.getState().addStatusBarMenuContribution({
+      key,
+      pluginId,
+      label: options.label,
+      labelKey: options.labelKey,
+      icon: options.icon,
+      shortcut: options.shortcut,
+      order: options.order ?? 100,
+      checked: options.checked,
+      disabled: options.disabled,
+      onSelect: options.onSelect,
+    })
+
+    return track(() => {
+      usePluginStore.getState().removeStatusBarMenuContribution(key)
     })
   }
 
@@ -478,6 +555,8 @@ export function createUiBridge(
     menu: registerMenuItem,
     page: registerNamedPage,
     window: registerWindow,
+    showContextMenu: showPluginContextMenu,
+    statusBarMenu: registerStatusBarMenu,
     layout: layoutController,
   }
 }

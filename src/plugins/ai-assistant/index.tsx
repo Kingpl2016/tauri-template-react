@@ -106,6 +106,17 @@ export default definePlugin(app => {
     order: 15,
   })
 
+  app.ui.statusBarMenu({
+    id: 'copilot-window',
+    label: 'AI Copilot',
+    labelKey: 'title',
+    icon: Sparkles,
+    shortcut: 'mod+shift+a',
+    order: 10,
+    checked: () => copilotWindow.isOpen(),
+    onSelect: () => copilotWindow.toggle(),
+  })
+
   app.commands.add(
     'ai:toggle-copilot',
     'Toggle AI Copilot',

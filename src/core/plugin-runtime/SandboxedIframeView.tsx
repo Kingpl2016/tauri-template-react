@@ -126,6 +126,7 @@ export function SandboxedIframeView({
   return (
     <iframe
       ref={iframeRef}
+      data-sandbox-instance={instanceId}
       title={`Plugin: ${pluginId}`}
       src={src}
       sandbox="allow-scripts allow-forms"

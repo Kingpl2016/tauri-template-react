@@ -6,6 +6,7 @@ use tauri::{App, AppHandle, Manager, RunEvent, WindowEvent};
 
 use crate::commands::startup::{self, SetupState, StartupTask};
 use crate::utils::paths::AppPaths;
+use crate::utils::window_placement;
 
 const SPLASH_WATCHDOG_TIMEOUT: Duration = Duration::from_secs(8);
 
@@ -96,21 +97,34 @@ pub fn initialize_app(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         app.package_info().name
     );
 
-    match AppPaths::resolve(app.handle()) {
+    let placement_marker = match AppPaths::resolve(app.handle()) {
         Ok(paths) => {
+            let marker = paths.data_dir.join("window-placed.marker");
             app.manage(paths);
+            Some(marker)
         }
         Err(err) => {
             log::warn!("Failed to initialize app workspace directories: {err}");
+            None
         }
+    };
+
+    if let Some(splash) = app.get_webview_window("splashscreen") {
+        window_placement::center_on_primary_monitor(app.handle(), &splash);
     }
 
-    // Use custom frameless title bar on Windows/macOS; keep native decorations on Linux.
-    #[cfg(not(target_os = "linux"))]
     if let Some(window) = app.get_webview_window("main") {
+        // Use custom frameless title bar on Windows/macOS; keep native decorations on Linux.
+        #[cfg(not(target_os = "linux"))]
         if let Err(err) = window.set_decorations(false) {
             log::warn!("Failed to disable native window decorations: {err}");
         }
+
+        window_placement::ensure_initial_or_valid_main_placement(
+            app.handle(),
+            &window,
+            placement_marker.as_deref(),
+        );
     }
 
     spawn_backend_startup_task(app.handle().clone());
